@@ -1,7 +1,6 @@
-"""A default image must not inherit optional VPN engines or stale menu entries."""
+"""Omit bundled VPN engines while preserving official LuCI menus and records."""
 import hashlib
 import io
-import json
 from pathlib import Path
 import runpy
 import subprocess
@@ -51,16 +50,28 @@ class NoVpn(unittest.TestCase):
             self.assertNotIn('cp /in/'+name,text)
         self.assertIn('python3 "$TOP/openwrt/no-vpn-payload.py"',text)
 
-    def test_streaming_cleanup_preserves_upstream_theme_and_removes_empty_menu(self):
+    def test_streaming_cleanup_preserves_official_menu_and_package_records(self):
         with tempfile.TemporaryDirectory() as directory:
             p=Path(directory)/'rootfs.tar.gz'
             theme='www/luci-static/aurora/patches/admin-services-openclash-config.css'
             menu='usr/share/luci/menu.d/luci-base.json'
-            self.archive(p,{theme:b'upstream theme bytes',menu:b'{"admin/vpn":{"title":"VPN"},"admin/network":{"title":"Network"}}'})
+            original=b'{"admin/vpn":{"title":"VPN","order":70,"action":{"type":"firstchild","recurse":true}},"admin/network":{"title":"Network"}}'
+            database='lib/apk/db/installed'
+            records=b'P:luci-base\nF:usr/share/luci/menu.d\nR:luci-base.json\nZ:Q1upstream\n\n'
+            self.archive(p,{theme:b'upstream theme bytes',menu:original,database:records})
             policy['strip'](p)
             with tarfile.open(p) as tar:
                 self.assertEqual(tar.extractfile(theme).read(),b'upstream theme bytes')
-                self.assertEqual(json.loads(tar.extractfile(menu).read()),{'admin/network':{'title':'Network'}})
+                self.assertEqual(tar.extractfile(menu).read(),original)
+                self.assertEqual(tar.extractfile(database).read(),records)
+            child='usr/share/luci/menu.d/luci-app-cloudflared.json'
+            plugin=b'{"admin/vpn/cloudflared":{"title":"Cloudflare Zero Trust Tunnel"}}'
+            self.archive(p,{menu:original,database:records,child:plugin})
+            policy['strip'](p)
+            with tarfile.open(p) as tar:
+                self.assertEqual(tar.extractfile(menu).read(),original)
+                self.assertEqual(tar.extractfile(child).read(),plugin)
+                self.assertEqual(tar.extractfile(database).read(),records)
 
     def test_project_actions_and_default_toolkit_do_not_offer_removed_service(self):
         app=ROOT/'openwrt/luci-app-mu300/root'

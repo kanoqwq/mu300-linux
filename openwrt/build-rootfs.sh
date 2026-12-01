@@ -144,6 +144,7 @@ docker run --rm --platform linux/arm64 \
   -v "$TOP/tools/stage-flow-offload.py":/in/stage-flow-offload.py:ro \
   -v "$TOP/tools/stage-ra-renew.py":/in/stage-ra-renew.py:ro \
   -v "$TOP/tools/stage-ntp.py":/in/stage-ntp.py:ro \
+  -v "$TOP/tools/stage-package-manager.py":/in/stage-package-manager.py:ro \
   -v "$TOP/tools/stage-bluetooth.py":/in/stage-bluetooth.py:ro \
   -v "$TOP/tools/ble-decoder":/in/ble-decoder-source:ro \
   -v "$BT_DECODER":/in/ble-decoder-artifacts:ro \
@@ -398,6 +399,7 @@ cp /in/stock-upgrade-policy $R/usr/libexec/unisoc-modem/disable-stock-upgrade
 chmod 0755 $R/usr/libexec/unisoc-modem/disable-stock-upgrade
 ucode $R/usr/libexec/unisoc-modem/disable-stock-upgrade $R
 python3 /in/ota-source/installer/stage-ota.py --root $R
+python3 /in/stage-package-manager.py --root $R
 python3 /in/euicc-source/openwrt/stage-lpac.py --root $R --artifacts /in/lpac
 cd $R && tar -czf /out/$OUT .
 ls -la /out/$OUT'
