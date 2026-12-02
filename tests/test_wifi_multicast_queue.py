@@ -1,4 +1,4 @@
-"""Run real special-packet filters: IPv6 multicast must retain data-queue flow control."""
+"""Run real packet filters: IPv6 needs neither DHCPv4 nor a command-queue bypass."""
 import unittest
 
 import test_wifi_tx_retry as retry
@@ -70,7 +70,7 @@ static int sprd_xmit_data2cmd_wq(struct sk_buff *s,struct net_device *d) {
 }
 static bool sc2355_is_group(const u8 *p) { return p[0]&1; }
 static u8 sc2355_find_lut_index(struct sprd_hif *h,struct sprd_vif *v) {
-    return sc2355_is_group(h->skb_da) ? 4 : 6;
+    return sc2355_is_group(h->skb_da) ? (v->mode==SPRD_MODE_P2P_GO ? 5 : 4) : 6;
 }
 #define sc2355_pcie_find_lut_index sc2355_find_lut_index
 static bool sc2355_is_vowifi_pkt(struct sk_buff *s,bool *cmd) {
@@ -79,7 +79,7 @@ static bool sc2355_is_vowifi_pkt(struct sk_buff *s,bool *cmd) {
 static void sc2355_vowifi_data_protection(struct sprd_vif *v) {}
 static int ip_hdrlen(struct sk_buff *s) { return 20; }
 static unsigned int tx_do_csum(const unsigned char *p,int len) { return 0xffff; }
-static void dev_kfree_skb(struct sk_buff *s) { assert(!"unexpected drop"); }
+#define dev_kfree_skb(s) assert(!"unexpected drop")
 ''' + body + r'''
 int main(void) {
     struct sprd_priv priv = {0};
@@ -92,38 +92,89 @@ int main(void) {
     struct ipv6hdr *ip6=(void *)(packet+ETH_HLEN);
     struct udphdr *udp=(void *)(packet+ETH_HLEN+sizeof(*ip6));
     priv.hif.hw_type=SPRD_HW_SC2355_PCIE;
-    for (int i=0;i<8;i++) priv.hif.peer_entry[i].ip_acquired=1;
+    // Reported failure: NA for an associated AP peer whose DHCPv4 flag is zero.
+    memset(packet,0,sizeof(before));
+    eth->h_dest[0]=0x02;eth->h_proto=htons(ETH_P_IPV6);
+    ip6->version=6;ip6->nexthdr=IPPROTO_ICMPV6;ip6->hop_limit=255;
+    packet[ETH_HLEN+sizeof(*ip6)]=136;
+    assert(sprd_tx_special_data(&skb,&dev)==1);
+    assert(!commands && !mc_checksum_calls);
+    for (int acquired=0;acquired<2;acquired++)
+    for (int bus=SPRD_HW_SC2355_PCIE;bus<=SPRD_HW_SC2355_SDIO;bus++)
     for (int source=0;source<2;source++)
     for (int mode=SPRD_MODE_AP;mode<=SPRD_MODE_STATION;mode++)
-    for (int proto=0;proto<4;proto++) {
+    for (int proto=0;proto<8;proto++) {
+        priv.hif.hw_type=bus;
+        for (int i=0;i<8;i++) priv.hif.peer_entry[i].ip_acquired=acquired;
         memset(packet,0,sizeof(before));
         eth->h_dest[0]=source ? 0x02 : 0x33;
         eth->h_proto=htons(ETH_P_IPV6);
         ip6->version=6;
-        ip6->nexthdr=(int[]){IPPROTO_UDP,IPPROTO_TCP,IPPROTO_ICMPV6,0}[proto];
+        ip6->nexthdr=(int[]){IPPROTO_UDP,IPPROTO_TCP,0,IPPROTO_ICMPV6,
+            IPPROTO_ICMPV6,IPPROTO_ICMPV6,IPPROTO_ICMPV6,IPPROTO_ICMPV6}[proto];
         udp->source=htons(5353); udp->dest=htons(5353);
+        // RS, RA, NS, NA and echo reply; all must work before IPv4 DHCP.
+        if (proto>=3) packet[ETH_HLEN+sizeof(*ip6)]=(u8[]){133,134,135,136,129}[proto-3];
         vif.mode=mode;commands=mc_checksum_calls=0;
         skb.ip_summed=CHECKSUM_PARTIAL;
         memcpy(before,packet,sizeof(before));
-        assert(sprd_tx_special_data(&skb,&dev)==1);
-        assert(commands==0 && mc_checksum_calls==0);
+        int workaround=bus==SPRD_HW_SC2355_SDIO && !source && mode==SPRD_MODE_AP;
+        assert(sprd_tx_special_data(&skb,&dev)==(workaround ? NETDEV_TX_OK : 1));
+        assert(commands==workaround && mc_checksum_calls==workaround);
         assert(skb.ip_summed==CHECKSUM_PARTIAL);
         assert(!memcmp(before,packet,sizeof(before)));
+        for (int i=0;i<8;i++) assert(priv.hif.peer_entry[i].ip_acquired==acquired);
     }
     // DHCPv6, VoWiFi and EAPOL retain their control-plane command routes.
+    priv.hif.hw_type=SPRD_HW_SC2355_PCIE;
     vif.mode=SPRD_MODE_AP;
     ip6->nexthdr=IPPROTO_UDP;eth->h_dest[0]=0x33;
+    for (int acquired=0;acquired<2;acquired++)
+    for (int source=0;source<2;source++)
     for (int port=546;port<=547;port++) {
+        for (int i=0;i<8;i++) priv.hif.peer_entry[i].ip_acquired=acquired;
+        eth->h_dest[0]=source ? 0x02 : 0x33;
         udp->source=htons(port);commands=0;skb.ip_summed=CHECKSUM_NONE;
         assert(sprd_tx_special_data(&skb,&dev)==NETDEV_TX_OK && commands==1);
     }
     vowifi_command=true;udp->source=udp->dest=htons(4500);commands=0;
     assert(sprd_tx_special_data(&skb,&dev)==NETDEV_TX_OK && commands==1);
     vowifi_command=false;
+    // IPv4 and ARP retain their original paths; DHCP still records acquisition.
+    for (int mode=SPRD_MODE_AP;mode<=SPRD_MODE_STATION;mode++) {
+        vif.mode=mode;eth->h_proto=htons(ETH_P_ARP);commands=0;
+        adap_info.special_data_flag=2;
+        assert(sprd_tx_special_data(&skb,&dev)==(mode==SPRD_MODE_STATION ? NETDEV_TX_OK : 1));
+        assert(commands==(mode==SPRD_MODE_STATION));
+    }
+    vif.mode=SPRD_MODE_AP;adap_info.special_data_flag=SPRD_NPI_NORMAL_ALL;
+    eth->h_proto=htons(ETH_P_IP);
+    struct iphdr *ip4=(void *)(packet+ETH_HLEN);
+    memset(ip4,0,sizeof(*ip4));ip4->version=4;ip4->ihl=5;ip4->protocol=IPPROTO_UDP;
+    struct udphdr *udp4=(void *)(packet+ETH_HLEN+sizeof(*ip4));
+    udp4->source=htons(67);udp4->dest=htons(68);
+    for (int type=3;type<=5;type+=2) {
+        packet[ETH_HLEN+sizeof(*ip4)+250]=type;
+        priv.hif.peer_entry[6].ip_acquired=0;commands=0;
+        assert(sprd_tx_special_data(&skb,&dev)==NETDEV_TX_OK && commands==1);
+        assert(priv.hif.peer_entry[6].ip_acquired==1);
+    }
+    for (int mode=SPRD_MODE_AP;mode<=SPRD_MODE_P2P_GO;mode++) {
+        vif.mode=mode;
+        for (int v6=0;v6<2;v6++) {
+            eth->h_proto=htons(v6 ? ETH_P_IPV6 : ETH_P_IP);
+            if (v6) ip6->nexthdr=IPPROTO_UDP;
+            else ip4->protocol=IPPROTO_UDP;
+            struct udphdr *dns=v6 ? udp : udp4;
+            dns->source=htons(53);dns->dest=htons(12345);commands=0;
+            assert(sprd_tx_special_data(&skb,&dev)==1 && !commands);
+        }
+    }
     skb.protocol=htons(ETH_P_PAE);commands=0;
     assert(sprd_tx_special_data(&skb,&dev)==NETDEV_TX_OK && commands==1);
     // SDIO's existing multicast workaround is deliberately preserved.
     skb.protocol=htons(ETH_P_IPV6);udp->source=udp->dest=htons(5353);
+    eth->h_dest[0]=0x33;eth->h_proto=htons(ETH_P_IPV6);vif.mode=SPRD_MODE_AP;
     priv.hif.hw_type=SPRD_HW_SC2355_SDIO;commands=mc_checksum_calls=0;
     assert(sprd_tx_special_data(&skb,&dev)==NETDEV_TX_OK);
     assert(commands==1 && mc_checksum_calls==1);
