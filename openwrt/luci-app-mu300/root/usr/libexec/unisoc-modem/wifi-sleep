@@ -83,7 +83,7 @@ function status() {
 function changed() {
     let data=status(); object?.notify('update',data);bus.event(OBJECT,data);
 }
-function cancel() {due=null;idle_timer.cancel();}
+function cancel() {due=null;idle_timer?.cancel();idle_timer=null;}
 function wake() {
     cancel();
     if (!owner) {error=null;return true;}
@@ -126,9 +126,10 @@ function refresh() {
         } else {cancel();return;}
     }
     due=policy.deadline(due,state,now(),delay);
-    if (due==null) idle_timer.cancel();
-    else if (due>now()) idle_timer.set(max(1,int((due-now())*1000)));
-    else {
+    // cancel() releases the ucode timer's callback; reschedule a fresh timer.
+    idle_timer?.cancel();idle_timer=null;
+    if (due!=null && due>now()) idle_timer=uloop.timer(max(1,int((due-now())*1000)),refresh);
+    else if (due!=null) {
         // Re-read all BSS client lists at the deadline, never trust a cached zero.
         owner={boot,radios:state.radios,signature:cfg.signature};
         if (!persist()) {owner=null;error='state_write_failed';cancel();changed();return;}
@@ -144,7 +145,6 @@ function refresh() {
     if (previous!=sprintf('%J',[state,delay,owner,error])) changed();
 }
 function schedule() {refresh_timer.set(40);}
-idle_timer=uloop.timer(-1,refresh);
 refresh_timer=uloop.timer(-1,refresh);
 object=bus.publish(OBJECT,{
     get:{call:()=>status()},

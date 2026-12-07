@@ -72,6 +72,7 @@ def main():
         execute(1,r,'policy-input',docker(r,'',command=setup))
     for r in repos:
         execute(2,r,'real-events-deadline-restart',docker(r,'wifi-sleep-native.sh'))
+        execute(2,r,'automatic-deadline-cancel-rearm',docker(r,'wifi-sleep-timers.sh'))
         execute(2,r,'charging-events-and-timers',docker(r,'wifi-sleep-native.sh','power'))
     for r in repos:execute(3,r,'faults-concurrency-rpc',docker(r,'wifi-sleep-native.sh','faults'))
     for r in repos:
