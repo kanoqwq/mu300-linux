@@ -1,8 +1,11 @@
 // Pure decisions shared by the event service and offline regressions.
+// Whole-subject match. From libucode 2026.07.09 a pattern without the s flag is multi-line: ^ and $ also
+// anchor at line breaks, so a match must cover the entire value for the value to be valid.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
 export const choices = [5, 10, 30, 60, 120, 0];
 export function minutes(value) {
     if (value == null || value === '') return 10;
-    if (!match(''+value, /^(0|5|10|30|60|120)$/)) return null;
+    if (!whole(''+value, /^(0|5|10|30|60|120)$/)) return null;
     return int(value);
 };
 
