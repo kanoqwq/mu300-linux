@@ -2266,7 +2266,6 @@ int sprd_tx_filter_packet(struct sk_buff *skb, struct net_device *ndev)
 	struct sprd_vif *vif;
 	struct sprd_hif *hif;
 	struct ethhdr *ethhdr = (struct ethhdr *)skb->data;
-	unsigned char lut_index;
 
 	vif = netdev_priv(ndev);
 	hif = &vif->priv->hif;
@@ -2309,18 +2308,14 @@ int sprd_tx_filter_packet(struct sk_buff *skb, struct net_device *ndev)
 	if (skb->data) {
 		memcpy(hif->skb_da, skb->data, ETH_ALEN);
 	}
-	if (ethhdr->h_proto == htons(ETH_P_IPV6)) {
-		if (hif->hw_type == SPRD_HW_SC2355_PCIE)
-			lut_index = sc2355_pcie_find_lut_index(hif, vif);
-		else
-			lut_index = sc2355_find_lut_index(hif, vif);
-		if ((vif->mode == SPRD_MODE_AP || vif->mode == SPRD_MODE_P2P_GO) &&
-			(lut_index != 4) && hif->peer_entry[lut_index].ip_acquired == 0) {
-			pr_info("ipv6 ethhdr->h_proto=%x\n", ethhdr->h_proto);
-			dev_kfree_skb(skb);
-			return 0;
-		}
-	}
+	/* An AP or GO used to drop unicast IPv6 to a station whose ip_acquired
+	 * was still 0, and that flag is set only when the station's DHCPv4
+	 * REQUEST/ACK passes here.  A station that keeps its IPv4 lease, uses a
+	 * static address or has no IPv4 never got one: its neighbour solicitations
+	 * were answered but every reply was dropped (mu300-linux issue #511,
+	 * confirmed by capture on an F50 with 6.18.60).  IPv6 now goes the same
+	 * way as IPv4.
+	 */
 	if (ethhdr->h_proto == htons(ETH_P_IPV6) && !tx_mc_pkt(skb, ndev))
 		return NETDEV_TX_OK;
 

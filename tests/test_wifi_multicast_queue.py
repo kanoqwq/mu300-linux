@@ -79,7 +79,7 @@ static bool sc2355_is_vowifi_pkt(struct sk_buff *s,bool *cmd) {
 static void sc2355_vowifi_data_protection(struct sprd_vif *v) {}
 static int ip_hdrlen(struct sk_buff *s) { return 20; }
 static unsigned int tx_do_csum(const unsigned char *p,int len) { return 0xffff; }
-static void dev_kfree_skb(struct sk_buff *s) { assert(!"unexpected drop"); }
+// No dev_kfree_skb: none of these filters may drop a frame, so a drop path fails to compile.
 ''' + body + r'''
 int main(void) {
     struct sprd_priv priv = {0};
@@ -127,6 +127,20 @@ int main(void) {
     priv.hif.hw_type=SPRD_HW_SC2355_SDIO;commands=mc_checksum_calls=0;
     assert(sprd_tx_special_data(&skb,&dev)==NETDEV_TX_OK);
     assert(commands==1 && mc_checksum_calls==1);
+    // Issue #511: unicast IPv6 to a station that had no DHCPv4 exchange (ip_acquired 0) leaves on the
+    // data path like any other; it used to be dropped in AP and GO mode.
+    for (int hw=SPRD_HW_SC2355_PCIE;hw<=SPRD_HW_SC2355_SDIO;hw++)
+    for (int mode=SPRD_MODE_AP;mode<=SPRD_MODE_STATION;mode++)
+    for (int acquired=0;acquired<2;acquired++) {
+        memset(packet,0,sizeof(before));
+        eth->h_dest[0]=0x02;eth->h_proto=htons(ETH_P_IPV6);
+        ip6->version=6;ip6->nexthdr=IPPROTO_ICMPV6;
+        for (int i=0;i<8;i++) priv.hif.peer_entry[i].ip_acquired=acquired;
+        priv.hif.hw_type=hw;vif.mode=mode;commands=mc_checksum_calls=0;
+        skb.protocol=htons(ETH_P_IPV6);skb.ip_summed=CHECKSUM_PARTIAL;
+        assert(sprd_tx_filter_packet(&skb,&dev)==1);
+        assert(commands==0 && mc_checksum_calls==0);
+    }
     return 0;
 }
 ''')
