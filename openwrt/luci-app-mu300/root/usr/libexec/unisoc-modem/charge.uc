@@ -1,6 +1,9 @@
 // U30 Air charge policy. The charger driver owns registers, VBUS and OTG.
 import * as fs from 'fs';
 import * as uci from 'uci';
+// Whole-subject match. From libucode 2026.07.09 a pattern without the s flag is multi-line: ^ and $ also
+// anchor at line breaks, so a match must cover the entire value for the value to be valid.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
 
 const ROOT = getenv('MU300_CHARGE_SYS') || '/sys/class/power_supply';
 const STATE = getenv('MU300_CHARGE_STATE') || '/run/mu300-charge.json';
@@ -13,7 +16,7 @@ let saved = false;
 function read(path) { return trim(fs.readfile(path) || ''); }
 function integer(v, low, high) {
     if (type(v) != 'int' && type(v) != 'string') die('charge_invalid');
-    if (!match('' + v, /^[0-9]{1,3}$/) || int(v) < low || int(v) > high) die('charge_invalid');
+    if (!whole('' + v, /^[0-9]{1,3}$/) || int(v) < low || int(v) > high) die('charge_invalid');
     return int(v);
 }
 function settings() {
@@ -36,7 +39,7 @@ function previous() {
 function supported() { return BOARD == 'u30air'; }
 function available() {
     return supported() && read(BAT + '/present') == '1' &&
-        !!match(read(BAT + '/capacity'), /^(100|[0-9]{1,2})$/) &&
+        !!whole(read(BAT + '/capacity'), /^(100|[0-9]{1,2})$/) &&
         !!(fs.stat(CHG + '/charge_type')?.mode & 128);
 }
 function snapshot(c) {
@@ -44,7 +47,7 @@ function snapshot(c) {
     let cap = valid ? int(read(BAT + '/capacity')) : null;
     let current = valid ? read(BAT + '/current_now') : '';
     return { ok: true, supported: supported(), available: valid, capacity: cap,
-        current_ma: match(current, /^-?[0-9]+$/) ? int(current) / 1000 : null,
+        current_ma: whole(current, /^-?[0-9]+$/) ? int(current) / 1000 : null,
         status: valid ? read(CHG + '/status') : '', online: valid && read(CHG + '/online') == '1',
         enabled: !!c.enabled, start: c.start, stop: c.stop, power_on: !!c.power_on, full_once: !!c.full_once,
         paused: !!c.paused, stopped: !!old.stopped, reason: old.reason || '', pending: !!old.pending };

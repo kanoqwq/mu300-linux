@@ -1,11 +1,14 @@
 // One bounded, versioned report/backup format across all platform adapters.
 // No shell commands, filesystem paths or modem identity come from this CSV.
 import * as core from './traffic-core.uc';
+// Whole-subject match. From libucode 2026.07.09 a pattern without the s flag is multi-line: ^ and $ also
+// anchor at line breaks, so a match must cover the entire value for the value to be valid.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
 
 const HEADER = 'format_version,slot,record_type,date,rx_bytes,tx_bytes,total_bytes,exported_at';
 const MAX = 9007199254740991;
 function bytes(value) {
-    if (type(value) == 'string' && match(value, /^(0|[1-9][0-9]*)$/)) value = int(value);
+    if (type(value) == 'string' && whole(value, /^(0|[1-9][0-9]*)$/)) value = int(value);
     if (type(value) != 'int' || value < 0 || value > MAX) die('csv_invalid');
     return value;
 }
@@ -16,7 +19,7 @@ function pair(row) {
 }
 function date_key(value, kind) {
     let pattern = kind == 'day' ? /^[0-9]{4}-[0-9]{2}-[0-9]{2}$/ : /^[0-9]{4}-[0-9]{2}$/;
-    if (!match(value, pattern)) die('csv_invalid');
+    if (!whole(value, pattern)) die('csv_invalid');
     let p = split(value, '-'), day = kind == 'day' ? int(p[2]) : 1;
     let at = timelocal({year:int(p[0]),mon:int(p[1]),mday:day,hour:12,min:0,sec:0,isdst:-1});
     if (substr(core.day_key(at), 0, length(value)) != value) die('csv_invalid');

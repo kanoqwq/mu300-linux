@@ -2,12 +2,15 @@
 import { readfile } from 'fs';
 import { cursor } from 'uci';
 import { connect } from 'ubus';
+// Whole-subject match. From libucode 2026.07.09 a pattern without the s flag is multi-line: ^ and $ also
+// anchor at line breaks, so a match must cover the entire value for the value to be valid.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
 
 export function sample() {
 	const cfg = cursor();
 	const iface = cfg.get('unisoc_modem', 'main', 'data_interface') || 'wan';
 	let status;
-	if (match(iface, /^[A-Za-z0-9_]{1,32}$/)) {
+	if (whole(iface, /^[A-Za-z0-9_]{1,32}$/)) {
 		// Same live interface priority as the full snapshot. Bound an unavailable
 		// netifd without adding AT, retries, or another refresh timer.
 		try {
@@ -17,7 +20,7 @@ export function sample() {
 	}
 	const device = status?.l3_device || status?.device ||
 		cfg.get('unisoc_modem', 'main', 'data_device') || 'sipa_eth0';
-	if (!match(device, /^[A-Za-z0-9_.:-]{1,15}$/)) {
+	if (!whole(device, /^[A-Za-z0-9_.:-]{1,15}$/)) {
 		return {available:false};
 	}
 	const path = '/sys/class/net/' + device + '/';
