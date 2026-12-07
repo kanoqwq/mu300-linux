@@ -1848,6 +1848,8 @@ void sprd_core_free(struct sprd_priv *priv)
 	 */
 	timer_shutdown_sync(&priv->scan_timer);
 	sprd_cmd_deinit(priv);
+	kfree(priv->last_regdom);
+	priv->last_regdom = NULL;
 
 	wiphy = priv->wiphy;
 	if (wiphy)
