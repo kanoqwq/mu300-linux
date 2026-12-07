@@ -7,6 +7,9 @@ import * as core from './traffic-core.uc';
 import * as csv from './traffic-csv.uc';
 import * as policy from './traffic-policy.uc';
 import * as traffic_alert from './traffic-alert.uc';
+// Whole-subject match. From libucode 2026.07.09 a pattern without the s flag is multi-line: ^ and $ also
+// anchor at line breaks, so a match must cover the entire value for the value to be valid.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
 
 const BASE = getenv('MU300_TRAFFIC_DIR') || '/etc/unisoc-modem/traffic';
 const RUN = getenv('MU300_TRAFFIC_RUN') || '/run/unisoc-modem-traffic';
@@ -53,7 +56,7 @@ function resolve_device(now) {
     // follows its own platform-provided mapping (or explicit user override).
     if (dual) {
         let name = mapped_device(slot);
-        return name && match(name, /^[a-zA-Z0-9_.:-]{1,15}$/) ? name : '';
+        return name && whole(name, /^[a-zA-Z0-9_.:-]{1,15}$/) ? name : '';
     }
     if (now >= resolve_at && now < resolve_at + 30 && resolved) return resolved;
     resolve_at = now;
@@ -62,7 +65,7 @@ function resolve_device(now) {
     let iface = cfg.get('unisoc_modem', 'main', 'data_interface') || 'wan';
     let net = explicit ? null : bus.call('network.interface.' + iface, 'status', {});
     let name = explicit || net?.l3_device || net?.device;
-    if (name && match(name, /^[a-zA-Z0-9_.:-]{1,15}$/)) resolved = name;
+    if (name && whole(name, /^[a-zA-Z0-9_.:-]{1,15}$/)) resolved = name;
     return resolved;
 }
 function snapshot(now) {
@@ -74,7 +77,7 @@ function snapshot(now) {
     let rx = trim(fs.readfile(NET + '/' + name + '/statistics/rx_bytes') || '');
     let tx = trim(fs.readfile(NET + '/' + name + '/statistics/tx_bytes') || '');
     let idx = trim(fs.readfile(NET + '/' + name + '/ifindex') || '');
-    if (!match(rx, /^[0-9]+$/) || !match(tx, /^[0-9]+$/) || !match(idx, /^[0-9]+$/)) return null;
+    if (!whole(rx, /^[0-9]+$/) || !whole(tx, /^[0-9]+$/) || !whole(idx, /^[0-9]+$/)) return null;
     return { device: name, boot: boot, ifindex: int(idx), rx: int(rx), tx: int(tx) };
 }
 function view(now) {

@@ -6,9 +6,12 @@ import * as uci from 'uci';
 import * as uloop from 'uloop';
 import * as policy from '../lib/network-recovery.uc';
 import * as roaming from '../lib/roaming.uc';
+// Whole-subject match. From libucode 2026.07.09 a pattern without the s flag is multi-line: ^ and $ also
+// anchor at line breaks, so a match must cover the entire value for the value to be valid.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
 
 const wan = getenv('MU300_WAN') || 'wan';
-if (!match(wan, /^[A-Za-z0-9_]+$/))
+if (!whole(wan, /^[A-Za-z0-9_]+$/))
     die('Invalid cellular interface name\n');
 const root = getenv('MU300_REGISTRATION_DIR') || '/run/mu300-registration';
 const cfg = uci.cursor();

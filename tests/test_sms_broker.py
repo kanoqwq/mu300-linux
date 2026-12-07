@@ -17,8 +17,10 @@ class PduBoundary(unittest.TestCase):
         # Execute the actual validator in ucode, not a Python translation.
         import json
         source = MODEMD.read_text()
+        # the validator matches through whole() (tests/test_ucode_whole_match.py), defined near the top
+        helper = next(line for line in source.splitlines() if line.startswith('function whole('))
         source = source[source.index("const LF ="):source.index('\nfunction answer_file')]
-        code = source + '\nfor (let c in ' + json.dumps(commands) + ') print(one_request(c) ? "1\\n" : "0\\n");'
+        code = helper + '\n' + source + '\nfor (let c in ' + json.dumps(commands) + ') print(one_request(c) ? "1\\n" : "0\\n");'
         result = subprocess.run(ucode() + ['-e', code], capture_output=True, text=True, timeout=8)
         self.assertEqual(result.returncode, 0, result.stderr)
         return result.stdout.splitlines()

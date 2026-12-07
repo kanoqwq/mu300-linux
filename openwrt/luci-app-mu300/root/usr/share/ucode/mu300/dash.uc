@@ -9,14 +9,17 @@ import { connect } from 'ubus';
 import * as uloop from 'uloop';
 import * as hotspot from '/usr/libexec/unisoc-modem/hotspot.uc';
 import * as apn from '/usr/libexec/unisoc-modem/apn.uc';
+// Whole-subject match. From libucode 2026.07.09 a pattern without the s flag is multi-line: ^ and $ also
+// anchor at line breaks, so a match must cover the entire value for the value to be valid.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
 
 const ROOT = getenv('MU300_DASH_SYSROOT') || '';
 const CONFIG = getenv('MU300_DASH_CONFIG') || '/etc/config';
 function rd(path) { return trim(fs.readfile(ROOT + path) || ''); }
 function obj(path) { try { return json(rd(path)); } catch(e) { return null; } }
-function num(v) { return v != null && match(''+v, /^-?[0-9]+(\.[0-9]+)?$/) ? +v : null; }
+function num(v) { return v != null && whole(''+v, /^-?[0-9]+(\.[0-9]+)?$/) ? +v : null; }
 function text(v) { return v == null || v === '' ? null : replace(''+v,/[\r\n]/g,''); }
-function device(v) { return type(v)=='string' && v!='.' && v!='..' && match(v,/^[A-Za-z0-9_.:-]{1,15}$/) ? v : null; }
+function device(v) { return type(v)=='string' && v!='.' && v!='..' && whole(v,/^[A-Za-z0-9_.:-]{1,15}$/) ? v : null; }
 function exists(p) { return fs.stat(ROOT+p)!=null; }
 function executable(p) { return fs.access(ROOT+p,'x')==true; }
 export function sim_state(slot) {
@@ -34,7 +37,7 @@ let equipment_job=null;
 function equipment(atd,slots) {
     let dir='/run/unisoc-modem-equipment', boot_id=rd('/proc/sys/kernel/random/boot_id');
     let valid=boot_id!='' && rd(dir+'/boot_id')==boot_id;
-    let values=map(['0','1'],n=>valid && match(rd(dir+'/imei'+n),/^[0-9]{15}$/)?rd(dir+'/imei'+n):null);
+    let values=map(['0','1'],n=>valid && whole(rd(dir+'/imei'+n),/^[0-9]{15}$/)?rd(dir+'/imei'+n):null);
     let stamp=fs.stat(ROOT+dir+'/attempt')?.mtime, age=stamp==null?null:time()-stamp;
     if(atd && boot_id!='' && !equipment_job && (values[0]==null || (slots=='2' && values[1]==null)) &&
        (!valid || age==null || age<0 || age>=60)) {
@@ -76,7 +79,7 @@ export function power() {
         if(model!='f50' && model!='v50' && !battery &&
            (name=='battery' || name=='sc27xx-fgu' || kind=='Battery') &&
            rd(p+'/present')!='0') {
-            let raw=rd(p+'/capacity'), cap=match(raw,/^[0-9]+$/)?+raw:null;
+            let raw=rd(p+'/capacity'), cap=whole(raw,/^[0-9]+$/)?+raw:null;
             if(cap!=null && cap>=0 && cap<=100)battery=p;
         }
         if(name in ['usb','ac','bq256xx-charger'] || match(kind,/^(USB|Mains)/)) {
@@ -109,7 +112,7 @@ function clients(dev,bus,leases) {
     // Both are sources in this single collector, never an alternate backend.
     for(let s in dump || []) {
         let mac=lc(s.mac || '');
-        if(!match(mac,/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/) || seen[mac])continue;
+        if(!whole(mac,/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/) || seen[mac])continue;
         seen[mac]=true;
         let i=s.sta_info || {}, lease=leases[mac] || {};
         let rate=(r)=>(r?.bitrate32 ?? r?.bitrate)!=null?sprintf('%g Mbit/s',(r.bitrate32 ?? r.bitrate)/10.0):null;
@@ -122,7 +125,7 @@ function clients(dev,bus,leases) {
         if(associated!=null && dump==null)dump=[];
         for(let mac in associated || {}) {
             mac=lc(mac);
-            if(!match(mac,/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/))continue;
+            if(!whole(mac,/^([0-9a-f]{2}:){5}[0-9a-f]{2}$/))continue;
             let lease=leases[mac] || {};
             push(rows,{mac,host:lease.host,ip:lease.ip,signal:null,tx:null,rx:null,conn:null});
         }
@@ -131,7 +134,7 @@ function clients(dev,bus,leases) {
 };
 export function conntrack() {
     let raw=rd('/proc/sys/net/netfilter/nf_conntrack_count');
-    let scalar=match(raw,/^[0-9]+$/)?+raw:null;
+    let scalar=whole(raw,/^[0-9]+$/)?+raw:null;
     if(scalar!=null)return scalar;
     // Older kernels may expose only the table. Count it in bounded chunks,
     // as wc -l did, rather than allocating a potentially huge connection table.
@@ -152,8 +155,8 @@ export function info(slot) {
     const c=cursor(CONFIG), bus=connect(null,2), now=time();
     function cfg(k,d) { return c.get('unisoc_modem','main',k) || d; }
     let iface=cfg('data_interface','wan'), iface6=cfg('data_interface_v6','wan6');
-    let wan=match(iface,/^[A-Za-z0-9_]{1,32}$/)?call(bus,'network.interface.'+iface,'status'):{};
-    let wan6=match(iface6,/^[A-Za-z0-9_]{1,32}$/)?call(bus,'network.interface.'+iface6,'status'):{};
+    let wan=whole(iface,/^[A-Za-z0-9_]{1,32}$/)?call(bus,'network.interface.'+iface,'status'):{};
+    let wan6=whole(iface6,/^[A-Za-z0-9_]{1,32}$/)?call(bus,'network.interface.'+iface6,'status'):{};
     let mobile=device(wan.l3_device || wan.device || cfg('data_device','sipa_eth0'));
     let lan=device(cfg('lan_device','br-lan')), usb=device(cfg('usb_device','usb0'));
     let wifi=hotspot.status(c,call(bus,'network.wireless','status'),cfg('wifi_iface',null),cfg('wifi_device','wlan0'));
@@ -214,7 +217,7 @@ export function info(slot) {
     let atd=false;
     for(let p in ['/run/mu300-at','/run/mu300-at4']) {
         let pid=rd(p+'/owner/pid');
-        if(match(pid,/^[1-9][0-9]*$/) && exists('/proc/'+pid) && fs.stat(ROOT+p+'/cmd')?.type=='fifo')atd=true;
+        if(whole(pid,/^[1-9][0-9]*$/) && exists('/proc/'+pid) && fs.stat(ROOT+p+'/cmd')?.type=='fifo')atd=true;
     }
     let urc=fs.stat(ROOT+'/run/mu300-at/urc/stty_nr0.log');
     let ht=replace(wifi.htmode || '',/[^0-9]/g,'');
@@ -240,7 +243,7 @@ export function info(slot) {
 function age(path) { let s=fs.stat(ROOT+path); return s?.size>0?time()-s.mtime:-1; }
 function owner(dir) {
     let pid=rd(dir+'/pid');
-    return match(pid,/^[1-9][0-9]*$/) && exists('/proc/'+pid) &&
+    return whole(pid,/^[1-9][0-9]*$/) && exists('/proc/'+pid) &&
         !!match(join(' ',split(rd('/proc/'+pid+'/cmdline'),'\x00')),/unisoc-modem\/cell|mu300-modemd/);
 };
 export function status(slot,cells) {
@@ -273,5 +276,5 @@ export function sms_head(slot) {
         return {error:'Invalid SMS pool'};
     if(slot=='1')pool+='/sim1';
     let s=fs.stat(ROOT+pool+'/msg');
-    return {source:pool,next_id:num(rd(pool+'/next_id')),count:length(filter(fs.lsdir(ROOT+pool+'/msg') || [],f=>!!match(f,/^[0-9]+$/))),mtime:s?.mtime ?? null};
+    return {source:pool,next_id:num(rd(pool+'/next_id')),count:length(filter(fs.lsdir(ROOT+pool+'/msg') || [],f=>!!whole(f,/^[0-9]+$/))),mtime:s?.mtime ?? null};
 };

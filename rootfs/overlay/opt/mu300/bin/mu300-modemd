@@ -32,6 +32,9 @@ import { readfile, open, stat, lstat, mkdir, unlink, rename, chmod, popen, rmdir
 import * as cp from 'mu300.cellparse';
 import { cache } from 'mu300.registration';
 import * as signalq from 'mu300.signal-queue';
+// Whole-subject match. From libucode 2026.07.09 a pattern without the s flag is multi-line: ^ and $ also
+// anchor at line breaks, so a match must cover the entire value for the value to be valid.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
 
 // ------------------------------------------------------------------ small things
 function log(msg) { warn('mu300-modemd: ' + msg + '\n'); }
@@ -43,7 +46,7 @@ function executable(path) { let s = stat(path); return s != null && s.type == 'f
 function shq(s) { return "'" + replace('' + s, "'", "'\\''") + "'"; }
 function now_ms() { let c = clock(true); return c[0] * 1000 + int(c[1] / 1000000); }
 function basename(p) { return substr(p, rindex(p, '/') + 1); }
-function alive(pid) { return match('' + pid, /^[0-9]+$/) && exists('/proc/' + pid); }
+function alive(pid) { return whole('' + pid, /^[0-9]+$/) && exists('/proc/' + pid); }
 function cmdline(pid) { let c = readfile('/proc/' + pid + '/cmdline'); return (c == null) ? '' : join(' ', split(c, '\x00')); }
 function rm_rf(path) {
 	let l = lstat(path);
@@ -96,7 +99,7 @@ for (let i = 0; i < length(ARGV); i++) {
 		if (j > 0)
 			b[substr(kv, 0, j)] = substr(kv, j + 1);
 	}
-	if (!b.name || !match(b.dev ?? '', /^\/dev\/[A-Za-z0-9_]+$/) || !match(b.dir ?? '', /^\/[A-Za-z0-9_\/.-]+$/)) {
+	if (!b.name || !whole(b.dev ?? '', /^\/dev\/[A-Za-z0-9_]+$/) || !whole(b.dir ?? '', /^\/[A-Za-z0-9_\/.-]+$/)) {
 		log('ignored broker argument: ' + ARGV[i]);
 		continue;
 	}
@@ -158,7 +161,7 @@ for (let s in specs) {
 	push(brokers, b);
 	chans[b.chan] = { name: b.chan, dev: b.dev, kind: 'cmd', broker: b, log: b.cmdlog, state: 'unknown', partial: '', cmt: null };
 	for (let n in split(s.urc ?? '', '+')) {
-		if (!match(n, /^[0-9]$/))
+		if (!whole(n, /^[0-9]$/))
 			continue;
 		let dev = prefix + n;
 		let name = basename(dev);
@@ -274,7 +277,7 @@ function one_request(cmd) {
 	if (c < 0)
 		return true;
 	let head = substr(cmd, 0, c), body = substr(cmd, c + 1);
-	if (!match(head, /^AT(\+SPACTCARD=[01];)?\+CMG[SW]=[0-9]{1,3}$/))
+	if (!whole(head, /^AT(\+SPACTCARD=[01];)?\+CMG[SW]=[0-9]{1,3}$/))
 		return false;
 	if (substr(body, -1) != SUB)
 		return false;
@@ -306,7 +309,7 @@ function lock_take(b, budget) {
 		if (o != '' && !alive(o)) { rm_rf(lock); continue; }
 		if (o != '' && index(owner_command, 'mu300-atd') >= 0) { rm_rf(lock); continue; }
 		let due = rd(lock + '/until');
-		if (o != '' && match(due, /^[0-9]+$/) && time() > +due && index(owner_command, 'mu300-at') >= 0) {
+		if (o != '' && whole(due, /^[0-9]+$/) && time() > +due && index(owner_command, 'mu300-at') >= 0) {
 			log('pid ' + o + ' held the AT lock past its own deadline; ending it');
 			system('kill -9 ' + o + ' 2>/dev/null');
 			rm_rf(lock);
@@ -486,7 +489,7 @@ function cmd_line(b, c, line) {
 		if (line == '')
 			return;
 		push(b.reply, line);
-		if (match(line, FINAL_LINE))
+		if (whole(line, FINAL_LINE))
 			finish(b, true);
 		return;
 	}
@@ -532,9 +535,9 @@ function fifo_request(b, line) {
 	let sp2 = index(rest, ' ');
 	let answer = (sp2 >= 0) ? substr(rest, 0, sp2) : rest;
 	let cmd = (sp2 >= 0) ? substr(rest, sp2 + 1) : rest;
-	if (!match(t, /^[1-9][0-9]?$/)) { log('malformed request (timeout), dropped'); return; }
+	if (!whole(t, /^[1-9][0-9]?$/)) { log('malformed request (timeout), dropped'); return; }
 	let pre = b.dir + '/answer.';
-	if (substr(answer, 0, length(pre)) != pre || !match(substr(answer, length(pre)), /^[0-9]+$/)) {
+	if (substr(answer, 0, length(pre)) != pre || !whole(substr(answer, length(pre)), /^[0-9]+$/)) {
 		log('malformed request (answer file), dropped');
 		return;
 	}
