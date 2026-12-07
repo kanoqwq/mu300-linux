@@ -6,6 +6,7 @@ import * as uci from 'uci';
 import * as core from './traffic-core.uc';
 import * as csv from './traffic-csv.uc';
 import * as policy from './traffic-policy.uc';
+import * as traffic_alert from './traffic-alert.uc';
 // Whole-subject match. From libucode 2026.07.09 a pattern without the s flag is multi-line: ^ and $ also
 // anchor at line breaks, so a match must cover the entire value for the value to be valid.
 function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
@@ -15,6 +16,7 @@ const RUN = getenv('MU300_TRAFFIC_RUN') || '/run/unisoc-modem-traffic';
 const NET = getenv('MU300_TRAFFIC_SYS') || '/sys/class/net';
 const BUS = getenv('MU300_TRAFFIC_BUS') || 'unisoc.traffic';
 const boot = trim(fs.readfile('/proc/sys/kernel/random/boot_id') || '');
+let alerts;
 fs.mkdir('/etc/unisoc-modem', 448);
 fs.mkdir(BASE, 448); fs.mkdir(RUN, 448);
 function read_json(path) {
@@ -94,6 +96,7 @@ function checkpoint(force) {
         else storage_error = true;
     }
     atomic(RUN + '/view.json', view(now));
+    alerts?.changed();
 }
 function sample(force) {
     let now = time();
@@ -114,6 +117,7 @@ function get_data() {
 }
 return {
     device: resolve_device,
+    status: view,
     sample: sample,
     get: { call: function(req) { return get_data(); } },
     clear: { args: { confirm: false }, call: function(req) {
@@ -198,6 +202,7 @@ const obj = bus.publish(BUS, {
     flush: {call:function(req) {let ok=true; for(let l in ledgers) if(!l.flush.call(req).ok) ok=false; return {ok:ok};}}
 });
 if (!obj) die('Traffic service already running or publish failed\n');
+alerts=traffic_alert.attach(bus,BUS,slot=>ledgers[slot]?.status(time()),()=>dual?traffic_alert.active_slot():0);
 for(let l in ledgers) l.sample(true);
 // Reuse the accounting tick; never block ubus on a modem restart.
 let policy_job;

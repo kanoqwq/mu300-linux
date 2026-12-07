@@ -417,6 +417,8 @@ do_list() {
 	"forward_log_clear": { },
 	"traffic_export": { "slot": "String", "backup": false },
 	"traffic_import": { "slot": "String", "csv": "String", "mode": "String", "confirm": false },
+	"wifi_sleep_get": { },
+	"wifi_sleep_set": { "minutes": "String" },
 	"traffic_policy_get": { "slot": "String" },
 	"traffic_policy_set": { "payload": "String" },
 	"traffic_policy_run": { "confirm": false },
@@ -546,6 +548,8 @@ call)
             case "$2" in traffic_export) method=export_csv;; *) method=import_csv;; esac
             ubus -t 5 call unisoc.traffic "$method" "$params" 2>/dev/null || printf '{"ok":0,"error":"traffic_unavailable"}\n'
             ;;
+        wifi_sleep_get) ucode "$DASH/wifi-sleep" get ;;
+        wifi_sleep_set) ucode "$DASH/wifi-sleep" set "$(inp '@.minutes')" ;;
         traffic_policy_get)
             printf '%s' "$INPUT" | ucode "$DASH/traffic-policy" get || : ;;
         traffic_policy_set)

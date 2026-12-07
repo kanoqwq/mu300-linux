@@ -31,6 +31,8 @@ return view.extend({
 .mud-tr-line{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:10px 0}.mud-tr-line>span{overflow-wrap:anywhere}
 .mud-tr-warn{color:var(--warning,#b76d00)}.mud-tr-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
 .mud-tr-scroll{overflow-x:auto}.mud-tr-table{width:100%;table-layout:fixed;border-collapse:collapse;font-size:.8rem}
+.mud-tr-days-card{align-self:start}.mud-tr-days-scroll{max-height:32rem;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-gutter:stable}
+.mud-tr-days-scroll thead th{position:sticky;top:0;z-index:1;background:var(--surface,var(--background-alt,var(--background,#fff)))}
 .mud-tr-table th,.mud-tr-table td{padding:8px 4px;text-align:right;overflow-wrap:anywhere;border-bottom:1px solid var(--hairline,var(--border,#ddd))}.mud-tr-table th:first-child,.mud-tr-table td:first-child{text-align:left;width:30%}
 @media(max-width:1000px){.mud-tr-title{margin:0 0 16px;font-size:1.3rem}.mud-tr-toggle{display:flex;align-items:center;gap:10px;margin:12px 0}.mud-tr-toggle input{margin:0;flex:none}
 .mud-tr-summary{grid-template-columns:repeat(2,minmax(0,1fr))}.mud-tr-grid{grid-template-columns:minmax(0,1fr)}}
@@ -65,9 +67,9 @@ return view.extend({
   <div class="mud-note">校准只调整当前套餐周期，不修改每日和自然月历史；下个周期自动恢复实际统计。</div>
   <div class="mud-tr-actions"><button class="mud-btn on" id="mud-tr-save">保存设置</button><button class="mud-btn" id="mud-tr-refresh">刷新状态</button></div>
  </section>
- <section class="mud-card">
+ <section class="mud-card mud-tr-days-card">
   <h3>最近每日用量</h3>
-  <div class="mud-tr-scroll"><table class="mud-tr-table"><thead><tr><th>日期</th><th>下行</th><th>上行</th><th>合计</th></tr></thead><tbody id="mud-tr-days"></tbody></table></div>
+  <div class="mud-tr-scroll mud-tr-days-scroll"><table class="mud-tr-table"><thead><tr><th>日期</th><th>下行</th><th>上行</th><th>合计</th></tr></thead><tbody id="mud-tr-days"></tbody></table></div>
  </section>
 </div>
 <section class="mud-card" style="margin-top:14px">

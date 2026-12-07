@@ -1,0 +1,4 @@
+#!/bin/sh
+case "$ACTION" in add|change|remove) ;; *) exit 0;; esac
+# Reuse procd's kernel event dispatch; no separate uevent reader or polling.
+ubus send unisoc.wifi-power '{}' >/dev/null 2>&1

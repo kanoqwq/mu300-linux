@@ -6,6 +6,8 @@
 'use strict';
 
 import * as uloop from 'uloop';
+import { connect as ubus_connect } from 'ubus';
+let wifi_bus=null;
 import * as socket from 'socket';
 import { readfile, writefile, open, stat, lstat, mkdir, unlink, lsdir, dup2, access, popen, fdopen, basename,
 	dirname, rmdir } from 'fs';
@@ -407,6 +409,10 @@ let helper = null, helper_sock = null, helper_h = null, helper_buf = '';
 let helper_gone = false, helper_said = false;
 function on_line(line) {
 	let f = split(line, ' ');
+    if (parts.keys && exists(R+'/proc/device-tree/charger_policy_service') && (f[1]=='short' || f[1]=='long') && +f[0]>0 && +f[0]<256) {
+        wifi_bus ??= ubus_connect(null,1);
+        wifi_bus?.event('unisoc.wifi-wake',{});
+    }
 	if (f[0] == 'uevent') {   // the charger or the fuel gauge; "uevent overflow": some were lost
 		if (parts.led)
 			led_soon();

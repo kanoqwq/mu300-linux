@@ -46,6 +46,9 @@ define Package/luci-app-mu300/install
 	$(INSTALL_DIR) $(1)/www
 	$(CP) ./htdocs/. $(1)/www/
 	$(CP) ./root/. $(1)/
+	chmod 0755 $(1)/etc/init.d/unisoc-wifi-sleep $(1)/etc/uci-defaults/98-unisoc-wifi-sleep
+	chmod 0755 $(1)/etc/hotplug.d/power_supply/90-unisoc-wifi-sleep $(1)/etc/hotplug.d/extcon/90-unisoc-wifi-sleep
+	chmod 0755 $(1)/usr/libexec/unisoc-modem/wifi-sleep
 	chmod 0755 $(1)/etc/init.d/unisoc-battery-history $(1)/usr/libexec/unisoc-modem/battery-history
 	chmod 0644 $(1)/usr/share/rpcd/ucode/*.uc $(1)/usr/share/ucode/mu300/*.uc
 	chmod 0755 $(1)/etc/init.d/unisoc-cpu-cores $(1)/usr/libexec/rpcd/unisoc-cpu-cores $(1)/usr/libexec/unisoc-modem/cpu-cores
@@ -97,6 +100,8 @@ define Package/luci-app-mu300/postinst
 	/etc/init.d/mu300-charge start 2>/dev/null || true
 	/etc/init.d/unisoc-sms-forward enable 2>/dev/null || true
 	/etc/init.d/unisoc-sms-forward start 2>/dev/null || true
+	/etc/init.d/unisoc-wifi-sleep enable
+	/etc/init.d/unisoc-wifi-sleep start
 	/etc/init.d/unisoc-traffic enable 2>/dev/null || true
 	/etc/init.d/unisoc-traffic start 2>/dev/null || true
 	/etc/init.d/unisoc-cpu enable 2>/dev/null || true
@@ -111,6 +116,8 @@ define Package/luci-app-mu300/prerm
 #!/bin/sh
 [ -n "$${IPKG_INSTROOT}" ] || {
     if [ "$$1" = remove ]; then
+        /etc/init.d/unisoc-wifi-sleep stop
+        /etc/init.d/unisoc-wifi-sleep disable
         /usr/libexec/unisoc-modem/ttl-engine off || exit 1
         /etc/init.d/unisoc-ttl disable
     fi
@@ -126,6 +133,8 @@ define Package/luci-app-mu300/postrm
 		/etc/init.d/unisoc-modem-ui disable 2>/dev/null || true
 		/etc/init.d/unisoc-sms-forward stop 2>/dev/null || true
 		/etc/init.d/unisoc-sms-forward disable 2>/dev/null || true
+		/etc/init.d/unisoc-wifi-sleep stop
+		/etc/init.d/unisoc-wifi-sleep disable
 		/etc/init.d/unisoc-traffic stop 2>/dev/null || true
 		/etc/init.d/unisoc-traffic disable 2>/dev/null || true
 		/etc/init.d/unisoc-cpu disable 2>/dev/null || true

@@ -1,0 +1,185 @@
+#!/usr/bin/ucode
+// Hostapd/netifd notifications and one idle deadline; no periodic sampler.
+import * as fs from 'fs';
+import * as uloop from 'uloop';
+import { cursor } from 'uci';
+import { connect, error as bus_error } from 'ubus';
+import * as policy from './wifi-sleep.uc';
+import * as input from './wifi-sleep-input.uc';
+
+const ROOT=getenv('WIFI_SLEEP_ROOT') || '';
+const CONFIG=getenv('WIFI_SLEEP_CONFIG') || '/etc/config';
+const RUN=getenv('WIFI_SLEEP_RUN') || '/run/unisoc-wifi-sleep';
+const OBJECT='unisoc.wifi-sleep';
+function read(p) { return trim(fs.readfile(ROOT+p) || ''); }
+function supported() {
+    let model=read('/etc/mu300/model');
+    if (model in ['f50','v50','f50pro']) return false;
+    if (read('/usr/share/unisoc-wifi-sleep/keys')=='events' &&
+        read('/etc/mu300/platform')!='u30pro' && !fs.stat(ROOT+'/proc/device-tree/charger_policy_service')) return false;
+    for (let path in fs.glob(ROOT+'/sys/class/power_supply/*/type') || [])
+        if (trim(fs.readfile(path) || '')=='Battery') return true;
+    return false;
+}
+if (ARGV[0]=='supported') exit(supported()?0:1);
+let bus=connect(getenv('WIFI_SLEEP_BUS'),3);
+if (ARGV[0]!='daemon') {
+    if (!supported()) {print('{"ok":true,"supported":false}\n');exit(0);}
+    let action=ARGV[0] || 'get', args={};
+    if (action=='set') {
+        let n=policy.minutes(ARGV[1]);
+        if (ARGV[1]==null || n==null) {print('{"ok":false,"error":"invalid_timeout"}\n');exit(1);}
+        args.minutes=n;
+    }
+    let result=bus?.call(OBJECT,action,args);
+    if (result==null) result={ok:false,supported:true,error:'service_unavailable'};
+    printf('%J\n',result);exit(result.ok===false?1:0);
+}
+if (!supported()) exit(0);
+if (!bus) die('wifi-sleep: ubus unavailable\n');
+uloop.init();
+fs.mkdir(RUN,448);
+let lock=fs.open(RUN+'/lock','w');
+if (!lock || !lock.lock('xn')) die('wifi-sleep: already running\n');
+const boot=read('/proc/sys/kernel/random/boot_id');
+let owner=null, due=null, state={reason:'unknown',radios:[],clients:0}, delay=10, error=null;
+let object, idle_timer, refresh_timer;
+let powered=null;
+function now() { return +split(read('/proc/uptime'),' ')[0]; }
+function external_power() {
+    let supplies=[], source=false;
+    for (let path in fs.glob(ROOT+'/sys/class/power_supply/*/type') || []) {
+        let base=substr(fs.dirname(path),length(ROOT));
+        push(supplies,{type:read(base+'/type'),online:read(base+'/online'),usb_type:read(base+'/usb_type')});
+    }
+    for (let path in fs.glob(ROOT+'/sys/class/typec/port*/power_role') || []) {
+        let role=trim(fs.readfile(path) || '');
+        if (role=='source' || match(role,/\[source\]/)) source=true;
+    }
+    return policy.external_power(supplies,source);
+}
+function configuration() {
+    let c=cursor(CONFIG), radios=[],ifaces=[];
+    c.foreach('wireless','wifi-device',r=>push(radios,{name:r['.name'],disabled:r.disabled}));
+    c.foreach('wireless','wifi-iface',r=>push(ifaces,{name:r['.name'],device:r.device,mode:r.mode,disabled:r.disabled}));
+    return {c,radios,ifaces,signature:sprintf('%J',[radios,ifaces])};
+}
+function persist() {
+    if (owner) {
+        if (!fs.writefile(RUN+'/sleep.json.tmp',sprintf('%J',owner)) || !fs.rename(RUN+'/sleep.json.tmp',RUN+'/sleep.json'))
+            return false;
+    } else fs.unlink(RUN+'/sleep.json');
+    return true;
+}
+function call(method,radio) {
+    bus.call('network.wireless',method,{device:radio});
+    return !bus_error(true);
+}
+function status() {
+    return {ok:true,supported:true,minutes:delay,sleeping:owner!=null,
+        state:owner?'sleeping':state.reason,clients:state.clients,
+        remaining:due==null?null:max(0,int(due-now())),error};
+}
+function changed() {
+    let data=status(); object?.notify('update',data);bus.event(OBJECT,data);
+}
+function cancel() {due=null;idle_timer.cancel();}
+function wake() {
+    cancel();
+    if (!owner) {error=null;return true;}
+    let cfg=configuration(), failed=[];
+    for (let radio in owner.radios) {
+        // A manual disable made while asleep takes precedence over our marker.
+        let r=filter(cfg.radios,r=>r.name==radio && r.disabled!='1')[0];
+        if (r && filter(cfg.ifaces,i=>i.device==radio && i.mode=='ap' && i.disabled!='1')[0] && !call('up',radio)) push(failed,radio);
+    }
+    if (length(failed)) {owner.radios=failed;persist();error='wake_failed';changed();return false;}
+    owner=null;persist();error=null;return true;
+}
+function counts(runtime) {
+    let out={};
+    for (let radio,rs in runtime || {}) for (let i in rs.interfaces || []) {
+        if (!i.ifname) continue;
+        let result=bus.call('hostapd.'+i.ifname,'get_clients',{});
+        if (type(result?.clients)=='object') out[i.ifname]=length(keys(result.clients));
+    }
+    return out;
+}
+function refresh() {
+    let old_delay=delay;
+    let cfg=configuration(), n=policy.minutes(cfg.c.get('unisoc_modem','main','wifi_sleep_minutes'));
+    delay=n ?? 10;
+    if(delay!=old_delay)cancel();
+    let runtime=bus.call('network.wireless','status',{});
+    let next=policy.inspect(cfg.radios,cfg.ifaces,runtime,counts(runtime));
+    if (fs.stat('/run/unisoc-modem-hotspot.lock')) next.reason='pending';
+    if (input_keys && !input_keys.ready())next.reason='unknown';
+    powered=external_power(); // Check after the client/status RPCs, before sleeping.
+    if (powered && next.reason!='off')next.reason='power';
+    let previous=sprintf('%J',[state,delay,owner,error]);
+    state=next;
+    if (owner && (owner.signature!=cfg.signature || !delay || state.reason in ['relay','off','power'])) wake();
+    if (owner) {
+        // An external wifi reload/up has superseded our transient down.
+        if (filter(owner.radios,r=>runtime?.[r]?.up===true && !runtime[r].pending)[0]) {
+            owner=null;persist();
+        } else {cancel();return;}
+    }
+    due=policy.deadline(due,state,now(),delay);
+    if (due==null) idle_timer.cancel();
+    else if (due>now()) idle_timer.set(max(1,int((due-now())*1000)));
+    else {
+        // Re-read all BSS client lists at the deadline, never trust a cached zero.
+        owner={boot,radios:state.radios,signature:cfg.signature};
+        if (!persist()) {owner=null;error='state_write_failed';cancel();changed();return;}
+        let down=[];
+        for (let radio in owner.radios) {
+            if (!call('down',radio)) {
+                owner.radios=down;wake();error='sleep_failed';cancel();changed();return;
+            }
+            push(down,radio);
+        }
+        cancel();error=null;
+    }
+    if (previous!=sprintf('%J',[state,delay,owner,error])) changed();
+}
+function schedule() {refresh_timer.set(40);}
+idle_timer=uloop.timer(-1,refresh);
+refresh_timer=uloop.timer(-1,refresh);
+object=bus.publish(OBJECT,{
+    get:{call:()=>status()},
+    set:{args:{minutes:0},call:req=>{
+        let msg=req.args || {};
+        let n=policy.minutes(msg.minutes);
+        if (msg.minutes==null || n==null) return {ok:false,error:'invalid_timeout'};
+        let c=cursor(CONFIG);
+        if (!c.set('unisoc_modem','main','wifi_sleep_minutes',''+n) || !c.commit('unisoc_modem')) return {ok:false,error:'save_failed'};
+        cancel();delay=n;error=null;
+        if (!n && !wake()) return status();
+        refresh();changed();return status();
+    }},
+    wake:{call:()=>{let ok=wake();schedule();changed();return {ok};}},
+    // A manual on/off is about to reload netifd; ownership must not revive it.
+    manual:{call:()=>{owner=null;persist();cancel();schedule();changed();return {ok:true};}},
+    refresh:{call:()=>{schedule();return {ok:true};}}
+});
+if (!object) die('wifi-sleep: publish failed\n');
+const clients=bus.subscriber(()=>schedule(),()=>schedule(),['hostapd.*']);
+const topology=bus.listener('ubus.object.*',(event,msg)=>{if(msg?.path=='network.wireless' || index(msg?.path || '','hostapd.')==0)schedule();});
+const network=bus.listener('network.*',schedule);
+const power=bus.listener('unisoc.wifi-power',()=>{
+    let next=external_power();
+    if (next===powered) return; // Fuel-gauge updates must not query hostapd.
+    powered=next;cancel();schedule();
+});
+const config=bus.listener('config.change',(event,msg)=>{if(msg?.package=='wireless')wake();if(msg?.package in ['wireless','unisoc_modem'])schedule();});
+const key=bus.listener('unisoc.wifi-wake',()=>{wake();schedule();changed();});
+const panel=bus.listener('u30pro.panel.request',(event,msg)=>{if(msg?.request=='wifi_wake'){wake();schedule();changed();}});
+const input_keys=input.attach(bus,()=>{wake();schedule();changed();},ROOT);
+const hup=uloop.signal(1,schedule);
+const term=uloop.signal(15,()=>{wake();uloop.end();});
+const intr=uloop.signal(2,()=>{wake();uloop.end();});
+try {owner=json(fs.readfile(RUN+'/sleep.json') || 'null');} catch(e) {owner=null;}
+if (owner?.boot!=boot || type(owner?.radios)!='array') owner=null;
+// Recover only this boot's owned transient down after a daemon crash/update.
+wake();schedule();uloop.run();

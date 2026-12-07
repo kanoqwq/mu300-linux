@@ -2009,6 +2009,11 @@ html.mud-bootstrap-theme{--surface:var(--background-color-high);--surface-sunken
 `;
 
 function injectCss() {
+    // Bootstrap a newly installed official preload in an already-open LuCI session.
+    if (typeof L !== 'undefined' && typeof L.require === 'function' && !window.unisocTrafficPreload) {
+        window.unisocTrafficPreload = true;
+        L.require('preload.unisoc-traffic-alert').catch(function() { window.unisocTrafficPreload = false; });
+    }
 	localizeMenu();
 	// Discard our own aliases before probing, otherwise the second LuCI page
 	// would mistake this bridge for Aurora and turn it off.

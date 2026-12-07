@@ -1,0 +1,6 @@
+{
+  "luci-app-unisoc-traffic-alert": {
+    "description": "Read-only global traffic alerts",
+    "read": { "ubus": { "unisoc.traffic-alerts": [ "get", ":subscribe" ] } }
+  }
+}
