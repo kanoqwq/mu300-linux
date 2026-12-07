@@ -1,4 +1,5 @@
 config core 'main'
+	option wifi_sleep_minutes '10'
 	option at_backend 'auto'
 	option at_port '/dev/stty_nr1'
 	option at_command ''

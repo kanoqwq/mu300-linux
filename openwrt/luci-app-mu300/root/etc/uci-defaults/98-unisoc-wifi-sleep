@@ -1,0 +1,4 @@
+#!/bin/sh
+# The service also gates runtime support; no user settings are rewritten.
+/etc/init.d/unisoc-wifi-sleep enable
+/etc/init.d/unisoc-wifi-sleep start

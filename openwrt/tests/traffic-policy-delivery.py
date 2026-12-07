@@ -83,6 +83,9 @@ class Delivery(unittest.TestCase):
                 result = analyze(base/str(start), base/str(start+1), output)
                 self.assertTrue(result['can_export'], result['blockers'])
                 with Patch(output) as patch: Engine(live).apply(patch)
+                for name, content in current.items():
+                    expected = content + (b'\n// subsequent update\n' if start == 2 and name == 'usr/libexec/unisoc-modem/traffic-policy' else b'')
+                    self.assertEqual((live/name).read_bytes(), expected, name)
                 self.assertEqual((live/'usr/libexec/unisoc-modem/traffic-policy').read_bytes(),
                                  current['usr/libexec/unisoc-modem/traffic-policy'] + (b'\n// subsequent update\n' if start == 2 else b''))
                 self.assertEqual((live/'usr/libexec/unisoc-modem/traffic-policy.uc').read_bytes(),
@@ -100,6 +103,8 @@ class Delivery(unittest.TestCase):
                 for name, content in originals.items(): self.assertEqual((live/name).read_bytes(),content)
                 for name, content in user.items(): self.assertEqual((live/name).read_bytes(),content)
                 if start == 1:
+                    for name in current.keys() - previous.keys():
+                        self.assertFalse((live/name).exists(), name)
                     if 'usr/libexec/unisoc-modem/traffic-policy.uc' not in previous:
                         self.assertFalse((live/'usr/libexec/unisoc-modem/traffic-policy.uc').exists())
                     with Patch(output) as patch: Engine(live).apply(patch)

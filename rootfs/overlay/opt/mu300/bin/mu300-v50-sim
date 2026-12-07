@@ -305,9 +305,20 @@ wait_down() {
     done
     return 1
 }
+# A previous absent card can leave netifd unavailable. Preserve the WAN intent
+# captured before ifdown, but release that stale registration wait before ifup.
+start_wan() {
+    [ "$autostart" != false ] || return 0
+    local status
+    status=$(ubus -t 3 call "network.interface.$wan" status) || return 1
+    if [ "$(printf '%s' "$status" | jsonfilter -e '@.available')" = false ]; then
+        ubus -t 3 call "network.interface.$wan" notify_proto '{"action":5,"available":true}' >/dev/null || return 1
+    fi
+    ifup "$wan"
+}
 ifdown "$wan" || fail data_disconnect_failed
 if ! wait_down; then
-    [ "$autostart" = false ] || ifup "$wan" || true
+    start_wan || true
     fail data_disconnect_failed
 fi
 mkdir -p "$R/mu300"; : > "$R/mu300/v50-switch-incomplete"
@@ -318,12 +329,12 @@ restore() {
     "$BIN/mobile-data" radio-locked "$BIN/mu300-v50-sim" --pair-route "$previous" && logical "$old_actual" || return 1
     restore_preference || return 1
     rm -f "$R/mu300/v50-switch-incomplete"
-    [ "$autostart" = false ] || ifup "$wan"
+    start_wan
 }
 trap 'restore || echo sim_rollback_failed >&2; exit 143' INT TERM
 if route "$target" && logical "$stack" && save_preference; then
     rm -f "$R/mu300/v50-switch-incomplete"
-    [ "$autostart" = false ] || ifup "$wan" || logger -t mu300-v50-sim 'Card selected; netifd start failed'
+    start_wan || logger -t mu300-v50-sim 'Card selected; netifd start failed'
     exit 0
 fi
 restore || fail sim_rollback_failed

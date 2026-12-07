@@ -371,6 +371,9 @@ if [ -d /in/luci-plugin ]; then
     ln -sf ../init.d/unisoc-traffic $R/etc/rc.d/S$n"unisoc-traffic"
     ln -sf ../init.d/unisoc-ttl $R/etc/rc.d/S97unisoc-ttl
     ln -sf ../init.d/unisoc-traffic $R/etc/rc.d/K01unisoc-traffic
+    chmod 0755 $R/etc/init.d/unisoc-wifi-sleep $R/etc/uci-defaults/98-unisoc-wifi-sleep
+    ln -sf ../init.d/unisoc-wifi-sleep $R/etc/rc.d/S97unisoc-wifi-sleep
+    ln -sf ../init.d/unisoc-wifi-sleep $R/etc/rc.d/K01unisoc-wifi-sleep
     ln -sf ../init.d/unisoc-cpu $R/etc/rc.d/S99unisoc-cpu
     ln -sf ../init.d/unisoc-cpu-cores $R/etc/rc.d/S99unisoc-cpu-cores
     ln -sf ../init.d/unisoc-cpu-idle $R/etc/rc.d/S99unisoc-cpu-idle

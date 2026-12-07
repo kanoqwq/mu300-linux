@@ -1,0 +1,4 @@
+#!/bin/sh
+case "$ACTION" in add|change|remove) ;; *) exit 0;; esac
+# A Type-C source/sink change may precede the power-supply notification.
+ubus send unisoc.wifi-power '{}' >/dev/null 2>&1

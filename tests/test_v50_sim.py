@@ -44,13 +44,13 @@ if name=='uci':
  elif a[:2]==['-q','delete']:s.pop(a[2].split('.')[-1],None);save()
 elif name=='ubus':
  if 'notify_proto' in a:
-  s['available']=json.loads(a[-1])['available'];save();print('{}')
+  log('available true');s['available']=json.loads(a[-1])['available'];save();print('{}')
  else:print(json.dumps(dict(up=s['up'],pending=False,autostart=s['autostart'],available=s.get('available',True))))
 elif name=='jsonfilter':
  try:print(str(json.load(sys.stdin)[a[-1][2:]]).lower())
  except Exception:sys.exit(1)
 elif name in ('ifdown','ifup'):
- log(name);s['up']=name=='ifup'
+ log(name);s['up']=name=='ifup' and s.get('available',True)
  if os.environ.get('REAL_NETIFD')=='1':s['autostart']=name=='ifup'
  save()
 elif name=='mu300-device':print(os.environ.get('TEST_MODEL','v50'))
@@ -181,6 +181,20 @@ else:sys.exit(2)
         self.assertIn('CONFIG_ZTE_V50_SIM=y',(TOP/'upstream/mu300-mainline.config').read_text())
         assembly=(TOP/'openwrt/build-rootfs.sh').read_text()
         self.assertIn('chmod 0755 $R/opt/mu300/bin/mu300-v50-card-pair',assembly)
+
+    def test_physical_switch_releases_old_registration_wait_preserving_data_intent(self):
+        for shell in self.each_shell():
+            for enabled in (True,False):
+                self.state.write_text(json.dumps(dict(self.initial,up=False,available=False,autostart=enabled)))
+                (self.hw/'chip_select').write_text('0\n');(self.hw/'psim_select').write_text('0\n')
+                (self.tmp/'commands').unlink(missing_ok=True)
+                result=self.call(shell,'apply','2',REAL_NETIFD='1')
+                self.assertEqual(result.returncode,0,result.stderr)
+                state=json.loads(self.state.read_text())
+                self.assertEqual((state['data_sim'],state['up'],state['autostart']),(1,enabled,enabled))
+                calls=(self.tmp/'commands').read_text()
+                self.assertEqual('available true' in calls,enabled)
+                self.assertEqual('ifup' in calls,enabled)
 
     def test_production_shell_syntax(self):
         import subprocess
