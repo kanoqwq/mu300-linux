@@ -12,7 +12,8 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from unittest.mock import AsyncMock, patch
+from types import SimpleNamespace
+from unittest.mock import AsyncMock, Mock, patch
 
 TOP = Path(__file__).resolve().parents[1]
 sys.dont_write_bytecode = True
@@ -429,5 +430,33 @@ class AsyncTests(unittest.IsolatedAsyncioTestCase):
             fake.disconnect();process.terminate();await process.wait()
             if old is None:os.environ.pop('DBUS_SYSTEM_BUS_ADDRESS',None)
             else:os.environ['DBUS_SYSTEM_BUS_ADDRESS']=old
+
+class ClientDisconnectTests(unittest.IsolatedAsyncioTestCase):
+    async def test_requester_that_left_before_the_reply_is_not_an_error(self):
+        # U30 Air first boot: the requester closed first, drain() and then wait_closed() raised, and asyncio
+        # logged an unhandled exception with two tracebacks for an ordinary early disconnect.
+        reader = asyncio.StreamReader()
+        reader.feed_data(b'{"action":"status"}\n')
+        reader.feed_eof()
+        writer = Mock()
+        writer.drain = AsyncMock(side_effect=ConnectionResetError('Connection lost'))
+        writer.wait_closed = AsyncMock(side_effect=BrokenPipeError(32, 'Broken pipe'))
+        gateway = SimpleNamespace(dispatch=AsyncMock(return_value={'ok': True}))
+        await Gateway.client(gateway, reader, writer)
+        gateway.dispatch.assert_awaited_once_with({'action': 'status'})
+        writer.write.assert_called_once_with(b'{"ok": true}\n')
+        writer.close.assert_called_once_with()
+
+    async def test_other_write_failures_still_surface(self):
+        reader = asyncio.StreamReader()
+        reader.feed_data(b'{"action":"status"}\n')
+        reader.feed_eof()
+        writer = Mock()
+        writer.drain = AsyncMock(side_effect=RuntimeError('loop closed'))
+        writer.wait_closed = AsyncMock()
+        gateway = SimpleNamespace(dispatch=AsyncMock(return_value={'ok': True}))
+        with self.assertRaises(RuntimeError):
+            await Gateway.client(gateway, reader, writer)
+        writer.close.assert_called_once_with()
 
 if __name__=='__main__':unittest.main(verbosity=2)

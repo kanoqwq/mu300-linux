@@ -483,9 +483,14 @@ class Gateway:
         try:
             writer.write(json.dumps(result).encode() + b'\n')
             await writer.drain()
+        except ConnectionError:
+            pass  # the requester left first (its own timeout); there is no one to answer
         finally:
             writer.close()
-            await writer.wait_closed()
+            try:
+                await writer.wait_closed()
+            except ConnectionError:
+                pass
 
     async def initialize(self):
         await self.bluez.start()
