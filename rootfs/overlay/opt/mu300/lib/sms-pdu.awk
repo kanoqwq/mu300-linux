@@ -81,11 +81,14 @@ function septet_esc(sept, langx) {
     if (sept in EXT) return EXT[sept]
     return GSM[sept + 1]
 }
-# UTF-8 for one code point
+# UTF-8 for one code point; a lone UTF-16 surrogate or a value past U+10FFFF, which UTF-8 cannot carry, is
+# written as U+FFFD so the pool stays valid UTF-8
 function utf8(c) {
+    if ((c >= 55296 && c < 57344) || c > 1114111) c = 65533
     if (c < 128) return sprintf("%c", c)
     if (c < 2048) return sprintf("%c%c", 192 + int(c / 64), 128 + (c % 64))
-    return sprintf("%c%c%c", 224 + int(c / 4096), 128 + int(c / 64) % 64, 128 + (c % 64))
+    if (c < 65536) return sprintf("%c%c%c", 224 + int(c / 4096), 128 + int(c / 64) % 64, 128 + (c % 64))
+    return sprintf("%c%c%c%c", 240 + int(c / 262144), 128 + int(c / 4096) % 64, 128 + int(c / 64) % 64, 128 + (c % 64))
 }
 
 # ---- decoding --------------------------------------------------------------
@@ -105,9 +108,18 @@ function gsm7_decode(h, off, n, skip, lang, langx,    i, bit, byte, sept, out, e
     }
     return out
 }
-function ucs2_decode(h, off, n,    i, c, out) {
+# UCS-2 text, which is UTF-16 in practice: a surrogate pair (an emoji, anything above U+FFFF) is one character
+# (dikeckaan/mu300-linux#507: each half used to become a three-byte sequence of its own, invalid UTF-8)
+function ucs2_decode(h, off, n,    i, c, lo, out) {
     out = ""
-    for (i = 0; i < n; i += 2) out = out utf8(byteat(h, off + i) * 256 + byteat(h, off + i + 1))
+    for (i = 0; i < n; i += 2) {
+        c = byteat(h, off + i) * 256 + byteat(h, off + i + 1)
+        if (c >= 55296 && c < 56320 && i + 3 < n) {
+            lo = byteat(h, off + i + 2) * 256 + byteat(h, off + i + 3)
+            if (lo >= 56320 && lo < 57344) { c = 65536 + (c - 55296) * 1024 + (lo - 56320); i += 2 }
+        }
+        out = out utf8(c)
+    }
     return out
 }
 # semi-octet (BCD) telephone number, `digits` digits starting at byte `off`
@@ -237,10 +249,20 @@ function gsm7_pack(cp, n,    i, sept, k, bit, byte, bits, out, val, hi) {
     if (bits > 0) out = out sprintf("%02X", b_and(val, 255))
     return out
 }
-function ucs2_pack(cp, n,    i, out, v) {
-    out = ""
-    for (i = 1; i <= n; i++) { v = cp[i] + 0; out = out sprintf("%02X%02X", int(v / 256), v % 256) }
-    UNITS = n * 2
+# UCS-2 (UTF-16) user data; UNITS is its length in octets. A character above U+FFFF is a surrogate pair, two
+# units (#507: it used to be written as an odd number of hex digits, a corrupt PDU the modem still accepted).
+# A value UTF-16 cannot carry (a surrogate on its own, past U+10FFFF) is sent as U+FFFD.
+function ucs2_pack(cp, n,    i, out, v, u) {
+    out = ""; u = 0
+    for (i = 1; i <= n; i++) {
+        v = cp[i] + 0
+        if ((v >= 55296 && v < 57344) || v > 1114111) v = 65533
+        if (v >= 65536) {
+            v -= 65536
+            out = out sprintf("%04X%04X", 55296 + int(v / 1024), 56320 + v % 1024); u += 2
+        } else { out = out sprintf("%04X", v); u++ }
+    }
+    UNITS = u * 2
     return out
 }
 
