@@ -77,8 +77,13 @@ unset LD_PRELOAD
 export LD_LIBRARY_PATH=/apex/com.android.runtime/lib64/bionic:/system/lib64:/vendor/lib64
 mark vendor-chroot-ready
 if [ "$(/opt/mu300/bin/mu300-device)" = v50 ]; then
-    # Restore saved wiring before modem_control initializes the SIM/SMS stacks.
-    /opt/mu300/bin/mu300-v50-sim preinit
+    # Restore saved wiring before modem_control initializes the SIM/SMS stacks. A saved route that cannot be
+    # applied keeps the bootloader wiring, as an unknown board does; it must not stop the CP, without which
+    # the PM watchdog cuts power (see the top of this file).
+    if ! /opt/mu300/bin/mu300-v50-sim preinit; then
+        mark v50-sim-preinit-failed
+        echo 'mu300-v50-sim preinit failed; the modem starts with the bootloader SIM wiring' >&2
+    fi
     : > /run/mu300-v50-cp-started
 fi
 exec chroot $A "$modem_exe"
