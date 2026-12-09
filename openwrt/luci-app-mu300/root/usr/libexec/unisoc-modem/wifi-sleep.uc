@@ -1,8 +1,11 @@
 // Pure decisions shared by the event service and offline regressions.
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 export const choices = [5, 10, 30, 60, 120, 0];
 export function minutes(value) {
     if (value == null || value === '') return 10;
-    if (!match(''+value, /^(0|5|10|30|60|120)$/)) return null;
+    if (!whole(''+value, /^(0|5|10|30|60|120)$/)) return null;
     return int(value);
 };
 

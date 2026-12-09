@@ -1,21 +1,24 @@
 // Standard thermal sysfs only. No sensor numbers, PMIC writes or AT dependencies.
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 import * as fs from 'fs';
 const ROOT=getenv('MU300_THERMAL_SYS') || '/sys/class/thermal';
 function text(path) { return trim(fs.readfile(path) || ''); }
-function num(path) { let v=text(path); return match(v,/^-?[0-9]+$/)?int(v):null; }
+function num(path) { let v=text(path); return whole(v,/^-?[0-9]+$/)?int(v):null; }
 export function zones() {
     let out=[];
     for (let id in sort(fs.lsdir(ROOT) || [])) {
-        if (!match(id,/^thermal_zone[0-9]+$/)) continue;
+        if (!whole(id,/^thermal_zone[0-9]+$/)) continue;
         let path=ROOT+'/'+id, cooling=[], trips=[];
         for (let entry in sort(fs.lsdir(path) || [])) {
-            if (!match(entry,/^cdev[0-9]+$/)) continue;
+            if (!whole(entry,/^cdev[0-9]+$/)) continue;
             let kind=text(path+'/'+entry+'/type');
             if (!length(kind)) continue;
             push(cooling,{id:entry,type:kind,state:num(path+'/'+entry+'/cur_state'),max_state:num(path+'/'+entry+'/max_state'),trip:num(path+'/'+entry+'_trip_point'),cpu:!!match(kind,/^cpufreq/)});
         }
         for (let entry in fs.lsdir(path) || []) {
-            let m=match(entry,/^trip_point_([0-9]+)_temp$/);
+            let m=whole(entry,/^trip_point_([0-9]+)_temp$/);
             if (!m) continue;
             let index=int(m[1]), kind=text(path+'/trip_point_'+index+'_type'), value=num(path+'/'+entry);
             push(trips,{id:index,type:kind,temp:value,hysteresis:num(path+'/trip_point_'+index+'_hyst'),

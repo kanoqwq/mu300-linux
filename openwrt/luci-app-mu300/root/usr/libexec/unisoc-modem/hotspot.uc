@@ -1,5 +1,8 @@
 // Single source of AP selection for dashboard display and quick actions.
 // Runtime data is used only for matching/status, never as a source of secrets.
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 export function status(c, runtime, selected, device) {
     let aps=[], matches=[];
     c.foreach('wireless','wifi-iface',s=>{ if(s.mode=='ap') push(aps,s); });
@@ -18,11 +21,11 @@ export function status(c, runtime, selected, device) {
     else if(length(aps)==1) ap=aps[0];
     else return {available:false,up:false,error:length(aps)?'存在多个热点，请在适配设置选择目标 AP':'没有配置热点'};
     let name=ap['.name'], radio=ap.device;
-    if(!match(name,/^[a-zA-Z0-9_]+$/) || !radio || c.get('wireless',radio)!='wifi-device')
+    if(!whole(name,/^[a-zA-Z0-9_]+$/) || !radio || c.get('wireless',radio)!='wifi-device')
         return {available:false,up:false,error:'热点所属无线电无效'};
     let rs=runtime?.[radio], iface=ap.ifname, present=false;
     for(let i in rs?.interfaces ?? []) if(i.section==name) {iface=i.ifname || iface;present=true;}
-    if(iface && !match(iface,/^[a-zA-Z0-9_.:-]{1,15}$/)) iface=null;
+    if(iface && !whole(iface,/^[a-zA-Z0-9_.:-]{1,15}$/)) iface=null;
     let enabled=ap.disabled!='1' && c.get('wireless',radio,'disabled')!='1';
     return {available:true,section:name,radio,device:iface,enabled,
         up:enabled && rs?.up==true && present,pending:rs?.pending==true,

@@ -1,4 +1,7 @@
 // Profiles contain no modem commands. netifd remains the owner of the bearer.
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 const cfg = 'unisoc_apn';
 export function reconnect(bus,last_error,iface) {
     if(!bus)return false;
@@ -11,7 +14,7 @@ export function reconnect(bus,last_error,iface) {
     return true;
 };
 function fail(error) { return {ok:0,error}; }
-function valid_id(id) { return type(id)=='string' && match(id,/^[A-Za-z0-9_]{1,64}$/); }
+function valid_id(id) { return type(id)=='string' && whole(id,/^[A-Za-z0-9_]{1,64}$/); }
 function auth(p) { return p.auth || 'none'; }
 function credentials(p) {
     let user=p.username || '', password=p.password || '';
@@ -19,7 +22,7 @@ function credentials(p) {
         !match(user+password,/["\\[:cntrl:]]/) && !match(user+password,/[^ -~]/);
 }
 // Preserve the modem's identifier, including vendor/card letters and padding.
-export function valid_identity(p) { return type(p)=='object' && type(p.iccid)=='string' && match(p.iccid,/^[A-Za-z0-9]{18,22}$/); };
+export function valid_identity(p) { return type(p)=='object' && type(p.iccid)=='string' && whole(p.iccid,/^[A-Za-z0-9]{18,22}$/); };
 function options(p) { return {apn:p.apn || '',pdptype:p.pdptype || 'IP',auth:auth(p),username:p.username || '',password:p.password || '',roaming:p.roaming || p.pdptype || 'IP',attach:p.attach=='1'?'1':'0'}; }
 function same(a,b) { return sprintf('%J',options(a))==sprintf('%J',options(b)); }
 function binding(c,identity) {
@@ -30,7 +33,7 @@ function binding(c,identity) {
 // The small rule list is independently maintained. It deliberately excludes
 // IMS/MMS, IoT/private/test APNs and ambiguous MVNO guesses.
 export function automatic(imsi) {
-    if(type(imsi)!='string' || !match(imsi,/^[0-9]{14,16}$/))return null;
+    if(type(imsi)!='string' || !whole(imsi,/^[0-9]{14,16}$/))return null;
     let numeric=substr(imsi,0,5), apn=null;
     if(numeric in ['46000','46002','46004','46007','46008'])apn='cmnet';
     if(numeric in ['46001','46006','46009','46030'])apn='3gnet';
@@ -43,7 +46,7 @@ export function validate(p) {
        length(p.name)>64 || match(p.name,/[[:cntrl:]]/)) return false;
     let value=p.apn ?? '';
     if(type(value)!='string' || length(value)>100 ||
-       (value!='' && !match(value,/^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*$/))) return false;
+       (value!='' && !whole(value,/^[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?(\.[A-Za-z0-9]([A-Za-z0-9-]*[A-Za-z0-9])?)*$/))) return false;
     for(let label in split(value,'.'))if(length(label)>63)return false;
     // The granted bearer may be IPv4, IPv6 or dual-stack.
     return p.pdptype in ['IP','IPV6','IPV4V6'] && (p.roaming || p.pdptype) in ['IP','IPV6','IPV4V6'] &&
@@ -65,7 +68,7 @@ export function resolve(c,identity,base) {
 };
 export function get(c,identity) {
     let iface=c.get('unisoc_modem','main','data_interface') || 'wan';
-    if(!match(iface,/^[A-Za-z0-9_]{1,32}$/) || c.get('network',iface)!='interface' ||
+    if(!whole(iface,/^[A-Za-z0-9_]{1,32}$/) || c.get('network',iface)!='interface' ||
        c.get('network',iface,'proto')!='mu300cell') return fail('apn_unsupported');
     let current=options(c.get_all('network',iface));
     let selected=binding(c,identity), resolved=resolve(c,identity,current);

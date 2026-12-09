@@ -1,4 +1,7 @@
 // procd userspace placement only. No CPU hotplug, DVFS, IRQ or thermal writes.
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 import * as fs from 'fs';
 export function apply(root,mode) {
     if(!(mode in ['little','all']))return {ok:false,error:'Expected little or all'};
@@ -10,7 +13,7 @@ export function apply(root,mode) {
     let cpus=[], lowest=null;
     for(let dir in fs.glob(cpu+'/cpu[0-9]*') || []) {
         let value=rd(dir+'/cpu_capacity');
-        if(!match(value,/^[0-9]+$/))continue;
+        if(!whole(value,/^[0-9]+$/))continue;
         let capacity=+value;
         if(lowest==null || capacity<lowest) {lowest=capacity;cpus=[];}
         if(capacity==lowest && rd(dir+'/online')!='0')push(cpus,replace(dir,/.*\/cpu/,''));

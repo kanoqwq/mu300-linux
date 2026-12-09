@@ -11,6 +11,9 @@
 // hop limit, reachable time and retransmit timer are left unspecified (0) and the M and O flags clear; the next
 // relayed RA sets the flags again. The source address is IFACE's link-local, the same one odhcpd relays from.
 // Needs ucode-mod-socket. Exit status 0 when the advertisement went out.
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 import * as socket from 'socket';
 import { readfile } from 'fs';
 
@@ -24,7 +27,7 @@ function fail(msg) {
 }
 
 let iface = ARGV[0], rlt = +ARGV[1];
-if (length(ARGV) < 3 || !match(iface ?? '', /^[A-Za-z0-9_.-]{1,15}$/) || !match(ARGV[1], /^[0-9]+$/) ||
+if (length(ARGV) < 3 || !whole(iface ?? '', /^[A-Za-z0-9_.-]{1,15}$/) || !whole(ARGV[1], /^[0-9]+$/) ||
     rlt < 1 || rlt > 9000)
 	fail('usage: ra-deprecate IFACE ROUTER_LIFETIME(1-9000) PREFIX/64...');
 let ifindex = +trim(readfile(`/sys/class/net/${iface}/ifindex`) ?? '');
@@ -39,7 +42,7 @@ function u32(n) { return u16(n >> 16) + u16(n & 65535); }
 // reachable time, retransmit timer
 let pkt = u8(ND_ROUTER_ADVERT) + u8(0) + u16(0) + u8(0) + u8(0) + u16(rlt) + u32(0) + u32(0);
 for (let i = 2; i < length(ARGV); i++) {
-	let m = match(ARGV[i], /^([0-9a-f:]+)\/64$/);
+	let m = whole(ARGV[i], /^([0-9a-f:]+)\/64$/);
 	let a = m ? iptoarr(m[1]) : null;
 	// global unicast only (2000::/3), and only the /64 itself
 	if (length(a) != 16 || (a[0] & 0xe0) != 0x20 || a[8] || a[9] || a[10] || a[11] || a[12] || a[13] || a[14] || a[15])

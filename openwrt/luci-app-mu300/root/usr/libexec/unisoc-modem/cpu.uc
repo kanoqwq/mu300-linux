@@ -1,4 +1,7 @@
 // Standard cpufreq and passive thermal trips; voltage is a separate backend.
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 import * as fs from 'fs';
 import * as thermal from './cpu-thermal.uc';
 const ROOT=getenv('MU300_CPU_SYS') || '/sys/devices/system/cpu/cpufreq';
@@ -8,11 +11,11 @@ const BOOT=getenv('MU300_CPU_BOOT_ID') || '/proc/sys/kernel/random/boot_id';
 let failed_write=null;
 function read(id,key) { return trim(fs.readfile(ROOT+'/'+id+'/'+key) || ''); }
 function words(s) { return length(trim(s)) ? split(trim(s), /\s+/) : []; }
-function number(id,key) { let v=read(id,key); return match(v,/^[0-9]+$/)?int(v):null; }
+function number(id,key) { let v=read(id,key); return whole(v,/^[0-9]+$/)?int(v):null; }
 function policies() {
     let out=[];
     for(let id in sort(fs.lsdir(ROOT) || [])) {
-        if(!match(id,/^policy[0-9]+$/)) continue;
+        if(!whole(id,/^policy[0-9]+$/)) continue;
         let p={id,cpus:read(id,'related_cpus') || read(id,'affected_cpus'),driver:read(id,'scaling_driver'),
             governors:words(read(id,'scaling_available_governors')),governor:read(id,'scaling_governor'),
             min:number(id,'scaling_min_freq'),max:number(id,'scaling_max_freq'),
@@ -78,7 +81,7 @@ function write(id,key,value) {
     // scaling_max_freq reports the effective policy cap, not the caller's QoS
     // request. A successfully accepted max request may remain thermally capped.
     if(!ok && key=='scaling_max_freq' && written==length(s)+1 &&
-       match(actual,/^[0-9]+$/) && int(actual)<int(s) && thermal.cpu_clamped(id)) ok=true;
+       whole(actual,/^[0-9]+$/) && int(actual)<int(s) && thermal.cpu_clamped(id)) ok=true;
     if(!ok && !failed_write) failed_write={policy:id,field:key,requested:s,actual,written};
     return ok;
 }

@@ -74,7 +74,9 @@ def main():
         execute(2,r,'real-events-deadline-restart',docker(r,'wifi-sleep-native.sh'))
         execute(2,r,'automatic-deadline-cancel-rearm',docker(r,'wifi-sleep-timers.sh'))
         execute(2,r,'charging-events-and-timers',docker(r,'wifi-sleep-native.sh','power'))
-    for r in repos:execute(3,r,'faults-concurrency-rpc',docker(r,'wifi-sleep-native.sh','faults'))
+    for r in repos:
+        execute(3,r,'faults-concurrency-rpc',docker(r,'wifi-sleep-native.sh','faults'))
+        execute(3,r,'wake-event-bursts',docker(r,'wifi-sleep-native.sh','wake-events'))
     for r in repos:
         win='D:'+str(r).split('/mnt/d',1)[1] if str(r).startswith('/mnt/d/') else str(r)
         execute(4,r,'browser',[a.windows_python,'-X','utf8',win+'/openwrt/tests/wifi-sleep-browser.py','--repository',win])

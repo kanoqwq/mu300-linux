@@ -6,12 +6,15 @@
 // no longer a concern (ucode's are 64-bit), but the cell ids stay strings, as the page expects them.
 'use strict';
 
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 function safe_iface(name, dflt) {
-	return (type(name) == 'string' && match(name, /^[A-Za-z0-9][A-Za-z0-9_.-]*$/) && length(name) <= 15) ? name : dflt;
+	return (type(name) == 'string' && whole(name, /^[A-Za-z0-9][A-Za-z0-9_.-]*$/) && length(name) <= 15) ? name : dflt;
 }
 
 function safe_state_dir(path, dflt) {
-	if (type(path) != 'string' || !match(path, /^\/etc\/(unisoc-modem|mu300)(\/.*)?$/))
+	if (type(path) != 'string' || !whole(path, /^\/etc\/(unisoc-modem|mu300)(\/.*)?$/))
 		return dflt;
 	if (match(path, /\/\./) || index(path, '//') >= 0 || substr(path, -1) == '/' || match(path, /[^A-Za-z0-9_.\/-]/))
 		return dflt;
@@ -19,7 +22,7 @@ function safe_state_dir(path, dflt) {
 }
 
 function data_cid(dev, slot) {
-	let m = match(dev, /^sipa_eth([0-9]+)$/);
+	let m = whole(dev, /^sipa_eth([0-9]+)$/);
 	if (!m)
 		return null;
 	let n = +m[1];
@@ -53,7 +56,7 @@ function eng_line(text) {
 	return '';
 }
 
-function n_or_null(s) { return match(s ?? '', /^[0-9]+$/) ? +s : null; }
+function n_or_null(s) { return whole(s ?? '', /^[0-9]+$/) ? +s : null; }
 
 // ---------------------------------------------------------------- awk's numbers
 // x+0 as awk takes it: the leading number of the text, 0 for none
@@ -97,7 +100,7 @@ function cnum_number(text) {
 			continue;
 		let f = split(l, '"');
 		let n = replace(f[3] ?? '', /[ ()-]/g, '');
-		if (!match(n, /^\+?[0-9][0-9]+[0-9]$/))
+		if (!whole(n, /^\+?[0-9][0-9]+[0-9]$/))
 			continue;
 		let d = replace(n, /^\+/, '');
 		if (length(d) > 15)
@@ -121,7 +124,7 @@ function ims_number(text) {
 				continue;
 			let n = replace(replace(replace(uri, /^[^:]*:/, ''), /[@;?].*$/, ''), /[ ().-]/g, '');
 			let d = replace(n, /^\+/, '');
-			if (!match(d, /^[0-9]+$/) || length(d) < 3 || length(d) > 15)
+			if (!whole(d, /^[0-9]+$/) || length(d) < 3 || length(d) > 15)
 				continue;
 			if (match(lower, /^tel:/))
 				return n;
@@ -261,10 +264,10 @@ function nr_neighbours(line, source) {
         if (length(rows) < 6) return out;
         let count = min(...map(slice(rows,0,6), (r) => length(r)));
         for (let i=0; i<count; i++) {
-            if (!match(rows[0][i], /^[0-9]+$/) || !match(rows[1][i], /^[0-9]+$/) || !match(rows[2][i], /^[0-9]+$/)) continue;
+            if (!whole(rows[0][i], /^[0-9]+$/) || !whole(rows[1][i], /^[0-9]+$/) || !whole(rows[2][i], /^[0-9]+$/)) continue;
             if (+rows[0][i] == 0 || +rows[1][i] == 0) continue;
             let valid = true;
-            for (let j in [3,4,5]) if (!match(rows[j][i], /^\+?[0-9]+$/)) valid=false;
+            for (let j in [3,4,5]) if (!whole(rows[j][i], /^\+?[0-9]+$/)) valid=false;
             if (!valid) continue;
             push(out,{rat:'nr',band:+rows[0][i],arfcn:+rows[1][i],pci:+rows[2][i],
                 rsrp:c1(f(rows[3][i])),rsrq:c1(f(rows[4][i])),sinr:c1(f(rows[5][i]))});
@@ -293,7 +296,7 @@ function reg_fragment(line) {
 	if (line == '')
 		return null;
 	let f = split(replace(replace(line, /^\+C5*EREG: */, ''), /"/g, ''), ',');
-	let rn = (x) => { x = replace(x ?? '', / /g, ''); return match(x, /^[0-9]+$/) ? +x : null; };
+	let rn = (x) => { x = replace(x ?? '', / /g, ''); return whole(x, /^[0-9]+$/) ? +x : null; };
 	let rs = (x) => (x == null || x == '') ? null : x;
 	return { stat: rn(f[1]), tac: rs(f[2]), cid: rs(f[3]), act: rn(f[4]) };
 }
@@ -311,9 +314,9 @@ function hexv(s) {
 }
 
 function ucs2(s, strict) {
-	if (length(s) % 4 || !match(s, /^[0-9A-Fa-f]+$/))
+	if (length(s) % 4 || !whole(s, /^[0-9A-Fa-f]+$/))
 		return null;
-	if (strict && (length(s) < 8 || match(s, /^[0-9]+$/)))
+	if (strict && (length(s) < 8 || whole(s, /^[0-9]+$/)))
 		return null;
 	let out = '', hi = false, units = [];
 	for (let i = 0; i < length(s); i += 4) {
@@ -342,7 +345,7 @@ function ucs2(s, strict) {
 }
 
 function cops_parse(l) {
-	let m = match(l ?? '', /^\+COPS: *[0-9]+ *, *([0-9]+) *, *"([^"]*)"(.*)$/);
+	let m = whole(l ?? '', /^\+COPS: *[0-9]+ *, *([0-9]+) *, *"([^"]*)"(.*)$/);
 	if (!m)
 		return null;
 	let a = replace(replace(m[3], /^ *, */, ''), /[^0-9].*$/, '');
@@ -360,7 +363,7 @@ function cops_fragment(line, named, charset) {
     let m = match(line, /\+COPS: *([0-9]+), *([0-9]+), *"([^"]*)"(, *([0-9]+))?/);
     if (!m) return null;
     let name = m[3] || null;
-    if (name && (m[2]=='0' || m[2]=='1') && uc(charset ?? '')=='UCS2' && match(name,/^([0-9A-Fa-f]{4})+$/)) {
+    if (name && (m[2]=='0' || m[2]=='1') && uc(charset ?? '')=='UCS2' && whole(name,/^([0-9A-Fa-f]{4})+$/)) {
         let decoded = ucs2(name);
         if (decoded != null) name = decoded;
     }
@@ -381,7 +384,7 @@ function qos_fragment(line) {
 	if (line == '')
 		return null;
 	let f = split(replace(replace(line, /OK$/, ''), /^\+CGEQOSRDP: */, ''), ',');
-	if (!match(trim(f[0] ?? ''), /^[0-9]+$/) || !match(trim(f[1] ?? ''), /^[0-9]+$/) || +f[1] < 1 || +f[1] > 255)
+	if (!whole(trim(f[0] ?? ''), /^[0-9]+$/) || !whole(trim(f[1] ?? ''), /^[0-9]+$/) || +f[1] < 1 || +f[1] > 255)
 		return null;
 	let v7 = f[6] ?? '', v8 = f[7] ?? '';
 	return { qci: int(anum(f[1])), dl: (v7 != '' && anum(v7) > 0) ? fmt1(anum(v7) / 1000.0) : null,

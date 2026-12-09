@@ -1,4 +1,7 @@
 // Pure accounting rules shared by the daemon and deterministic boundary tests.
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 export const defaults = { plan_name: '', monthly_gb: 0, daily_gb: 0,
     reset_day: 1, count_mode: 'total', device: '' };
 
@@ -9,7 +12,7 @@ export function config(input) {
     if (type(c.plan_name) != 'string' || length(c.plan_name) > 128 ||
         match(c.plan_name, /[[:cntrl:]]/)) die('invalid_config');
     if (type(c.device) != 'string' || (c.device != '' &&
-        !match(c.device, /^[a-zA-Z0-9_.:-]{1,15}$/))) die('invalid_config');
+        !whole(c.device, /^[a-zA-Z0-9_.:-]{1,15}$/))) die('invalid_config');
     for (let k in ['monthly_gb', 'daily_gb']) {
         if ((type(c[k]) != 'int' && type(c[k]) != 'double') ||
             !(c[k] >= 0 && c[k] <= 100000)) die('invalid_config');

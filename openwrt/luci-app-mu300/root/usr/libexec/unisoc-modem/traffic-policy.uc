@@ -1,4 +1,7 @@
 // Shared policy state machine: no daemon, AT reader or independent timer.
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 export function config(value) {
     if (type(value) != 'object' || 'slots' in value && type(value.slots) != 'object') die('invalid_config');
     let result={slots:{},schedule:'schedule' in value ? value.schedule : {enabled:false,time:'07:00'}};
@@ -10,7 +13,7 @@ export function config(value) {
     }
     let s=result.schedule;
     if (type(s) != 'object' || type(s.enabled) != 'bool' || type(s.time) != 'string' ||
-        !match(s.time,/^([01][0-9]|2[0-3]):[0-5][0-9]$/)) die('invalid_config');
+        !whole(s.time,/^([01][0-9]|2[0-3]):[0-5][0-9]$/)) die('invalid_config');
     result.schedule={enabled:s.enabled,time:s.time};
     return result;
 };
@@ -84,7 +87,7 @@ export function controller(io) {
         let now=io.now(), settings=config(io.settings()), state=io.state(), before=sprintf('%J',state);
         if (state.last?.result=='running') { state.last.result='failed'; state.last.detail='interrupted'; }
         let slot=io.active_slot(), iface=io.uci('unisoc_modem.main.data_interface','wan');
-        if (!match(iface,/^[a-zA-Z0-9_]{1,32}$/)) die('invalid_interface');
+        if (!whole(iface,/^[a-zA-Z0-9_]{1,32}$/)) die('invalid_interface');
         if (io.switching()) return;
         let status=io.bus(iface,'status');
         if (io.active_slot()!=slot) return;

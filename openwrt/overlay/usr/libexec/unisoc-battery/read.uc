@@ -1,3 +1,6 @@
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 import * as fs from 'fs';
 
 export function text(path) {
@@ -7,7 +10,7 @@ export function text(path) {
 
 export function number(path, maximum) {
     const value = text(path);
-    if (value == null || !match(value, /^(0|[1-9][0-9]*)$/)) return null;
+    if (value == null || !whole(value, /^(0|[1-9][0-9]*)$/)) return null;
     const result = int(value);
     return result >= 0 && (maximum == null || result <= maximum) ? result : null;
 };

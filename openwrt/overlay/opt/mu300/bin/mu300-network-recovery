@@ -1,5 +1,8 @@
 #!/usr/bin/ucode
 // Resume an unmet data request after EPS registration, preserving user intent.
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 import * as fs from 'fs';
 import * as ubus from 'ubus';
 import * as uci from 'uci';
@@ -8,7 +11,7 @@ import * as policy from '../lib/network-recovery.uc';
 import * as roaming from '../lib/roaming.uc';
 
 const wan = getenv('MU300_WAN') || 'wan';
-if (!match(wan, /^[A-Za-z0-9_]+$/))
+if (!whole(wan, /^[A-Za-z0-9_]+$/))
     die('Invalid cellular interface name\n');
 const root = getenv('MU300_REGISTRATION_DIR') || '/run/mu300-registration';
 const cfg = uci.cursor();

@@ -1,5 +1,8 @@
 #!/usr/bin/ucode
 // Actual associations only. Leases and AP-wide metrics are not peers.
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 import { readfile } from 'fs';
 
 try {
@@ -8,7 +11,7 @@ try {
         exit(1);
     let peers = {};
     for (let mac, client in data.clients) {
-        if (!match(mac, /^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$/))
+        if (!whole(mac, /^([0-9a-fA-F]{2}:){5}[0-9a-fA-F]{2}$/))
             continue;
         mac = lc(mac);
         if ((int(substr(mac, 0, 2), 16) & 1) || mac == '00:00:00:00:00:00')

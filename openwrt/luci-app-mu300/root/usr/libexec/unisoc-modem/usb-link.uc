@@ -1,5 +1,8 @@
 #!/usr/bin/ucode
 // Negotiated data links only. Root-hub/UDC maximum speed is not a cable speed.
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 import { readfile, realpath, glob } from 'fs';
 
 let role = ARGV[0], role_file = ARGV[1], gadgets = ARGV[2], bus = ARGV[3];
@@ -57,19 +60,19 @@ if (!controller) {
 if (!controller) { result('unavailable'); exit(0); }
 let roots = [];
 for (let root in glob(bus + '/usb*')) {
-    if (!match(name(root), /^usb[0-9]+$/)) continue;
+    if (!whole(name(root), /^usb[0-9]+$/)) continue;
     let path = realpath(root);
     if (path && index(path, controller + '/') == 0) push(roots, path);
 }
 if (!length(roots)) { result('unavailable'); exit(0); }
 let links = [], seen = [], peers = 0, unknown = false;
 for (let entry in glob(bus + '/*')) {
-    if (!match(name(entry), /^[0-9]+-[0-9]+$/)) continue;
+    if (!whole(name(entry), /^[0-9]+-[0-9]+$/)) continue;
     let path = realpath(entry);
     if (!path || index(roots, parent(path)) < 0) continue;
     peers++;
     let rate = text(entry + '/speed');
-    if (!match(rate, /^[0-9]+(\.[0-9]+)?$/) || +rate <= 0 || +rate > 100000) {
+    if (!whole(rate, /^[0-9]+(\.[0-9]+)?$/) || +rate <= 0 || +rate > 100000) {
         unknown = true; continue;
     }
     if (index(seen, +rate) >= 0) continue;

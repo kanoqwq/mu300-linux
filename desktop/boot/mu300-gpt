@@ -9,6 +9,9 @@
 //   mu300-gpt add DISK NAME SECTORS      a Linux partition in the largest free gap, 1 MiB aligned: N START END
 //   mu300-gpt resize DISK NAME SECTORS   an existing partition to a new size (shrink, or into free space)
 //   mu300-gpt plan DISK NAME:SECTORS|resize:NAME:SECTORS ... simulate requests, read-only: NAME N START END
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 let fs = require('fs');
 
 function die(msg) {
@@ -153,7 +156,7 @@ function available() {
 	return gaps;
 }
 function allocation(name, want) {
-	if (!match(name ?? '', /^[A-Za-z0-9_-]{1,36}$/) || type(want) != 'int' || want < 2048 || want % factor)
+	if (!whole(name ?? '', /^[A-Za-z0-9_-]{1,36}$/) || type(want) != 'int' || want < 2048 || want % factor)
 		die('invalid partition request: name and integer size >= 2048 sectors required');
 	for (let x in parts)
 		if (x.name == name)

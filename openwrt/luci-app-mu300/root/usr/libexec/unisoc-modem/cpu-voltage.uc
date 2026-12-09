@@ -1,5 +1,8 @@
 // Boot-only voltage profiles. No arbitrary shell arguments, live voltage
 // writes, AT access, polling worker, or firmware/boot partition modifications.
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 import * as fs from 'fs';
 const DIR=getenv('MU300_CPU_VOLTAGE_DIR') || '/etc/unisoc-modem';
 const RUN=getenv('MU300_CPU_VOLTAGE_RUN') || '/run';
@@ -28,7 +31,7 @@ function supported(force) {
     if(!force && BOOT && c?.boot==BOOT) return c.supported===true;
     // The installed adapter checks the matching native boot-offset driver ABI.
     // Environment overrides are test-only, never RPC/user configuration.
-    if(!fs.access(PLATFORM,'x') || !match(PLATFORM,/^[\/a-zA-Z0-9_.-]+$/)) return false;
+    if(!fs.access(PLATFORM,'x') || !whole(PLATFORM,/^[\/a-zA-Z0-9_.-]+$/)) return false;
     let p=fs.popen(PLATFORM+' check >/dev/null 2>&1','r');
     let ok=p && p.close()==0;
     // Do not pin a transient early-boot discovery failure for the whole boot.
@@ -38,14 +41,14 @@ function supported(force) {
 function current() {
     let domains=[], seen={};
     for(let id in sort(fs.lsdir(ROOT)||[])) {
-        if(!match(id,/^policy[0-9]+$/)) continue;
+        if(!whole(id,/^policy[0-9]+$/)) continue;
         let path=ROOT+'/'+id+'/', d=trim(fs.readfile(path+'scaling_voltage_domain')||''),
             offset=trim(fs.readfile(path+'scaling_voltage_offset')||'');
-        if(!match(d,/^[012]$/) || !match(offset,/^-?[0-9]+$/) || seen[d]) continue;
+        if(!whole(d,/^[012]$/) || !whole(offset,/^-?[0-9]+$/) || seen[d]) continue;
         seen[d]=true;
         let table=[];
         for(let line in split(trim(fs.readfile(path+'scaling_voltage_table')||''),'\n')) {
-            let pair=match(line,/^([0-9]+) ([0-9]+)$/);
+            let pair=whole(line,/^([0-9]+) ([0-9]+)$/);
             if(pair) push(table,{khz:int(pair[1]),uv:int(pair[2])});
         }
         push(domains,{id:int(d),policy:id,cpus:trim(fs.readfile(path+'related_cpus')||fs.readfile(path+'affected_cpus')||''),offset:int(offset),table});

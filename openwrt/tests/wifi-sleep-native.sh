@@ -32,6 +32,7 @@ check() {
 }
 refresh() { ubus call unisoc.wifi-sleep refresh '{}' >/dev/null;sleep 1; }
 start
+if [ "${WIFI_SLEEP_TEST_CASE:-}" = wake-events ]; then . /tests/wifi-sleep-wake-events.sh; exit 0; fi
 if [ "${WIFI_SLEEP_TEST_CASE:-}" = faults ]; then . /tests/wifi-sleep-faults.sh; exit 0; fi
 if [ "${WIFI_SLEEP_TEST_CASE:-}" = stress ]; then . /tests/wifi-sleep-stress.sh; exit 0; fi
 if [ "${WIFI_SLEEP_TEST_CASE:-}" = power ]; then . /tests/wifi-sleep-power.sh; exit 0; fi

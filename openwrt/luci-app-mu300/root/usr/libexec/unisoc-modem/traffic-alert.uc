@@ -1,5 +1,8 @@
 // Shared, read-only alert projection and native uhttpd/ubus SSE endpoint.
 // Accounting and policy retain ownership of sampling, persistence and WAN control.
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 import * as fs from 'fs';
 import * as uci from 'uci';
 import * as uloop from 'uloop';
@@ -11,8 +14,8 @@ function amount(v) { return type(v) in ['int','double'] && v>=0 && v<=1e17; }
 export function project(s,quota,runtime,wan,slot,now) {
     if (!(slot in [0,1]) || s?.slot!==slot || s.clock_ok!==true || s.mapping_error ||
         !amount(s.cycle_used) || !amount(s.monthly_limit) || !amount(s.today_used) ||
-        !amount(s.daily_limit) || !match(s.cycle_start || '',/^\d{4}-\d{2}-\d{2}$/) ||
-        !match(s.cycle_end || '',/^\d{4}-\d{2}-\d{2}$/)) return {available:false};
+        !amount(s.daily_limit) || !whole(s.cycle_start || '',/^\d{4}-\d{2}-\d{2}$/) ||
+        !whole(s.cycle_end || '',/^\d{4}-\d{2}-\d{2}$/)) return {available:false};
     let enabled=quota?.enabled===true && amount(quota.limit_gb) && quota.limit_gb>0;
     let cutoff=enabled && policy.exceeded(quota,s)===true;
     let blocked=cutoff && !runtime?.error && runtime?.active_slot===slot && runtime.blocked===true &&

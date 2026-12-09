@@ -1,11 +1,14 @@
 // One bounded, versioned report/backup format across all platform adapters.
 // No shell commands, filesystem paths or modem identity come from this CSV.
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 import * as core from './traffic-core.uc';
 
 const HEADER = 'format_version,slot,record_type,date,rx_bytes,tx_bytes,total_bytes,exported_at';
 const MAX = 9007199254740991;
 function bytes(value) {
-    if (type(value) == 'string' && match(value, /^(0|[1-9][0-9]*)$/)) value = int(value);
+    if (type(value) == 'string' && whole(value, /^(0|[1-9][0-9]*)$/)) value = int(value);
     if (type(value) != 'int' || value < 0 || value > MAX) die('csv_invalid');
     return value;
 }

@@ -43,7 +43,7 @@ let lock=fs.open(RUN+'/lock','w');
 if (!lock || !lock.lock('xn')) die('wifi-sleep: already running\n');
 const boot=read('/proc/sys/kernel/random/boot_id');
 let owner=null, due=null, state={reason:'unknown',radios:[],clients:0}, delay=10, error=null;
-let object, idle_timer, refresh_timer;
+let object, idle_timer, refresh_timer, wake_timer;
 let powered=null;
 function now() { return +split(read('/proc/uptime'),' ')[0]; }
 function external_power() {
@@ -145,6 +145,16 @@ function refresh() {
     if (previous!=sprintf('%J',[state,delay,owner,error])) changed();
 }
 function schedule() {refresh_timer.set(40);}
+function request_wake() {
+    // Screen-on, unlock and key events may describe the same interaction.
+    // One queued wake owns netifd; notifications after recovery are no-ops.
+    if (wake_timer) return;
+    cancel(); // A wake arriving at the idle deadline must win before dispatch.
+    wake_timer=uloop.timer(40,()=>{
+        wake_timer=null;
+        wake();schedule();changed();
+    });
+}
 refresh_timer=uloop.timer(-1,refresh);
 object=bus.publish(OBJECT,{
     get:{call:()=>status()},
@@ -173,9 +183,9 @@ const power=bus.listener('unisoc.wifi-power',()=>{
     powered=next;cancel();schedule();
 });
 const config=bus.listener('config.change',(event,msg)=>{if(msg?.package=='wireless')wake();if(msg?.package in ['wireless','unisoc_modem'])schedule();});
-const key=bus.listener('unisoc.wifi-wake',()=>{wake();schedule();changed();});
-const panel=bus.listener('u30pro.panel.request',(event,msg)=>{if(msg?.request=='wifi_wake'){wake();schedule();changed();}});
-const input_keys=input.attach(bus,()=>{wake();schedule();changed();},ROOT);
+const key=bus.listener('unisoc.wifi-wake',request_wake);
+const panel=bus.listener('u30pro.panel.request',(event,msg)=>{if(msg?.request=='wifi_wake')request_wake();});
+const input_keys=input.attach(bus,request_wake,ROOT);
 const hup=uloop.signal(1,schedule);
 const term=uloop.signal(15,()=>{wake();uloop.end();});
 const intr=uloop.signal(2,()=>{wake();uloop.end();});

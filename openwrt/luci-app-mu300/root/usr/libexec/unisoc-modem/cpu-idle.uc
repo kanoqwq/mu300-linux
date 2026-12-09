@@ -1,4 +1,7 @@
 // CPU0 deep idle on UMS9620 (T157/T760). WFI and other CPUs are untouched.
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 import * as fs from 'fs';
 const ROOT=getenv('UNISOC_IDLE_ROOT') || '';
 const CONFIG=getenv('UNISOC_IDLE_CONFIG') || ROOT+'/etc/unisoc-cpu-idle.json';
@@ -8,7 +11,7 @@ function states() {
     if(index(compat,'sprd,ums9620')<0) return [];
     let base=ROOT+'/sys/devices/system/cpu/cpu0/cpuidle', out=[];
     for(let id in sort(fs.lsdir(base) || [])) {
-        if(!match(id,/^state[0-9]+$/))continue;
+        if(!whole(id,/^state[0-9]+$/))continue;
         let path=base+'/'+id, name=read(path+'/name'), value=read(path+'/disable');
         if(name!='cluster-pd' && !match(name,/^core-sleep-/))continue;
         if(value!='0' && value!='1')die('无法读取 CPU0 深度休眠状态');

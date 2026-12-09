@@ -1,4 +1,7 @@
 // Explicit CPU hotplug requests only. No daemon, governor or radio changes.
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 import * as fs from 'fs';
 const ROOT = getenv('UNISOC_CORES_SYS') || '/sys/devices/system/cpu';
 const CONFIG = getenv('UNISOC_CORES_CONFIG') || '/etc/unisoc-cpu-cores.json';
@@ -8,7 +11,7 @@ function text(path) { return trim(fs.readfile(path) || ''); }
 function cores() {
     let out = [], present = text(ROOT + '/present');
     for (let name in fs.lsdir(ROOT) || []) {
-        if (!match(name, /^cpu[0-9]+$/)) continue;
+        if (!whole(name, /^cpu[0-9]+$/)) continue;
         let id = int(substr(name, 3)), path = ROOT + '/' + name + '/online';
         if (length(present) && !length(filter(split(present, ','), range => {
             let pair = split(range, '-');
@@ -112,7 +115,7 @@ try {
     } else die('cpu_cores_invalid');
 } catch (e) {
     let message = trim(e.message || ''+e);
-    result = {ok:0, error: match(message, /^cpu_cores_(invalid|topology|fixed|save)$/) ? message : 'cpu_cores_invalid'};
+    result = {ok:0, error: whole(message, /^cpu_cores_(invalid|topology|fixed|save)$/) ? message : 'cpu_cores_invalid'};
 }
 if (action == 'boot' && !result.ok) fs.writefile(ERROR, result.error + '\n');
 printf('%J\n', result);

@@ -5,6 +5,9 @@
 // --round runs one thermal round for offline tests; MU300_SYSROOT is a fake root.
 'use strict';
 
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 import * as uloop from 'uloop';
 import { connect as ubus_connect } from 'ubus';
 let wifi_bus=null;
@@ -354,7 +357,7 @@ let led_hint=null, led_seen=null;
 function led_hint_load() {
     led_hint=null;
     let lines=split(readfile(LEDDIR+'/.tick-hint') ?? '', '\n');
-    if(!match(lines[0] ?? '',/^due [0-9]+$/))return;
+    if(!whole(lines[0] ?? '',/^due [0-9]+$/))return;
     led_hint={due:+substr(lines[0],4),battery:substr(lines[1] ?? '',8)};
 }
 function led_observe() {

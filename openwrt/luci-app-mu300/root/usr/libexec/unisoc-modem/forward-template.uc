@@ -1,5 +1,8 @@
 // E5-compatible placeholders, adapted to MU300's pinned HTTPS transport.
 // This helper only validates/renders data. It never runs commands or sends mail.
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 import { readfile } from 'fs';
 function fail() { print('{"ok":0}\n'); exit(1); }
 function urlenc(s) {
@@ -35,14 +38,14 @@ try {
         type(headers) != 'string' || length(headers) > 4096 ||
         (method != 'GET' && method != 'POST') ||
         index(['application/json', 'application/x-www-form-urlencoded', 'text/plain'], ct) < 0 ||
-        !match(`${timeout}`, /^[0-9]+$/) || +timeout < 1 || +timeout > 120) fail();
+        !whole(`${timeout}`, /^[0-9]+$/) || +timeout < 1 || +timeout > 120) fail();
     // Placeholders may appear in path/query, never the TLS/DNS authority.
     let authority = match(url, /^https:\/\/([^\/?#]+)/);
     if (url && (!authority || match(authority[1], /[{}@]/) || match(url, /[[:space:][:cntrl:]#]/))) fail();
     let hs = [];
     for (let h in split(headers, '\n')) {
         if (!length(h)) continue;
-        if (length(hs) >= 16 || !match(h, /^[A-Za-z0-9!#$%&'*+.^_`|~-]+:[^[:cntrl:]]+$/)) fail();
+        if (length(hs) >= 16 || !whole(h, /^[A-Za-z0-9!#$%&'*+.^_`|~-]+:[^[:cntrl:]]+$/)) fail();
         let name = lc(split(h, ':')[0]);
         if (index(['host', 'content-length', 'content-type', 'transfer-encoding', 'connection', 'expect'], name) >= 0) fail();
         push(hs, h);

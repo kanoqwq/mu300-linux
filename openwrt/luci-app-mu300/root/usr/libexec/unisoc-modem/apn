@@ -1,4 +1,7 @@
 #!/usr/bin/ucode
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 import * as fs from 'fs';
 import { cursor } from 'uci';
 import { connect, error } from 'ubus';
@@ -31,7 +34,7 @@ else {
     let acquired=fs.mkdir(lock,448);
     if(!acquired) {
         let pid=trim(fs.readfile(lock+'/pid') || '');
-        if(match(pid,/^[1-9][0-9]*$/) && !fs.stat('/proc/'+pid)) {
+        if(whole(pid,/^[1-9][0-9]*$/) && !fs.stat('/proc/'+pid)) {
             fs.unlink(lock+'/pid');fs.rmdir(lock);acquired=fs.mkdir(lock,448);
         }
     }

@@ -1,4 +1,7 @@
 // Global TCP policy only. No AT, interface restart, live qdisc replacement or daemon.
+// Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
+
 import * as fs from 'fs';
 const ROOT=getenv('UNISOC_NET_ROOT') || '';
 const CONFIG=ROOT+'/etc/unisoc-network-performance.json';
@@ -6,7 +9,7 @@ const BASE=ROOT+'/run/unisoc-network-performance-defaults.json';
 const SYS=ROOT+'/proc/sys/';
 const CC='net/ipv4/tcp_congestion_control', QDISC='net/core/default_qdisc';
 function read(path) { return trim(fs.readfile(path) ?? ''); }
-function token(v) { return type(v)=='string' && !!match(v,/^[a-z][a-z0-9_]{0,31}$/); }
+function token(v) { return type(v)=='string' && !!whole(v,/^[a-z][a-z0-9_]{0,31}$/); }
 function store(path,value) {
     let text=sprintf('%J\n',value), temp=path+'.new';
     if(fs.writefile(temp,text)==length(text) && fs.chmod(temp,384) && fs.rename(temp,path))return true;
