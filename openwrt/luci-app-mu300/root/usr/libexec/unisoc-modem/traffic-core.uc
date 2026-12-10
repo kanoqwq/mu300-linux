@@ -62,7 +62,7 @@ function add(db, at, rx, tx) {
 }
 function prune(obj, keep) {
     let list = sort(keys(obj));
-    for (let i = 0; i < length(list) - keep; i++) delete(obj, list[i]);
+    for (let i = 0; i < length(list) - keep; i++) delete obj[list[i]];
 }
 export function advance(db, sample, now) {
     db.updated_at = now;

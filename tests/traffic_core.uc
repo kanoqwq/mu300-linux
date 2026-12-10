@@ -100,4 +100,27 @@ c.update_config(again,{device:'other0'},now+110);
 check(again.last==null,'MU300 configurable interface resets baseline');
 c.advance(again,{device:'other0',rx:99999,tx:99999,boot:'A',ifindex:42},now+120);
 check(c.status(again,now+120).today_used==0,'changed interface does not import preexisting counters');
+
+// Retention: once there are more than 93 days or 24 months, advance prunes the oldest.
+let start = stamp(2026, 1, 1, 12), pruned = true, kept;
+db = c.fresh(start);
+c.advance(db, sample(0, 0), start);
+try {
+    for (let d = 1; d <= 100; d++) c.advance(db, sample(d * 10, d), stamp(2026, 1, 1 + d, 12));
+} catch (e) { pruned = false; }
+check(pruned, 'advance prunes more than 93 days');
+kept = sort(keys(db.days));
+check(length(kept) == 93 && kept[0] == '2026-01-09' && kept[92] == '2026-04-11', 'keeps the 93 newest days');
+check(db.days['2026-04-11'].rx == 10 && db.days['2026-04-11'].tx == 1, 'newest day intact after pruning');
+let month_rx = 0;
+for (let m, v in db.months) month_rx += v.rx;
+check(length(keys(db.months)) == 4 && month_rx == 1000, 'pruned days stay in their months');
+db = c.fresh(start);
+c.advance(db, sample(0, 0), start);
+try {
+    for (let m = 1; m <= 30; m++) c.advance(db, sample(m * 10, m), stamp(2026, 1 + m, 1, 12));
+} catch (e) { pruned = false; }
+check(pruned, 'advance prunes more than 24 months');
+kept = sort(keys(db.months));
+check(length(kept) == 24 && kept[0] == '2026-08' && kept[23] == '2028-07', 'keeps the 24 newest months');
 printf('traffic accounting: %d checks passed\n', checks);
