@@ -4,7 +4,9 @@
 # IPv6 is supplied by RA, so address and route netlink notifications are the
 # authoritative source (including lifetime refreshes). IPv4 and peer DNS are
 # supplied by CGCONTRDP; nr0 announces PDP changes with +CGEV, at which point a
-# state/address check refreshes them. This process is owned by netifd via
+# state/address check refreshes them. A different IPv4 address, or a context
+# that stays inactive, ends this process with status 2: netifd then tears the
+# bearer down and sets it up again. This process is owned by netifd via
 # proto_run_command and also implements the standard WAN renew signal (USR1).
 #
 # Every update is sent address-external (matching the setup in mu300cell.sh):
@@ -22,6 +24,11 @@
 case "${1:-}-${2:-}" in
 	*-dump|dump-*) exit 0 ;;
 esac
+# netifd records a renew that arrives during teardown or setup and sends its USR1 as soon as the setup
+# script exits, while this process is still starting (after a hand-over, mobile-data's watch can ask
+# for one in that window). Without a handler SIGUSR1 would end it, and netifd would read that as
+# another lost link. The scoped read that opens the main loop covers a renew received before it.
+trap 'renew_pending=1' USR1
 
 . /lib/functions.sh
 . /lib/netifd/netifd-proto.sh
@@ -173,15 +180,27 @@ refresh_bearer() {
 		logger -t "$logtag" "$reason: PDP active address is not available; keeping the last netifd state"
 		return 1
 	fi
+	# One IPv4 address replacing another is taken as a PDN the network rebuilt. On an F50 the downlink
+	# stayed silent after an in-place update until the next ifup, and ifup recovered it 5 of 5 times in
+	# about 3 s (dikeckaan/mu300-linux#573); netifd's teardown and setup repeat CGACT, CGDATA, the link
+	# and the addresses (which of them brings the downlink back is unknown). AOSP's old data stack
+	# (DcController, Android 11) also tears such a call down; Android 13's default DataNetwork only
+	# re-creates the network agent, and what the stock build and its RIL do is unchecked. A gained or
+	# lost IPv4, new DNS and the same address with a new mask (no new address, no stall seen) stay in
+	# place. Nothing is applied before the hand-over.
+	if [ -n "$old_ip4" ] && [ -n "$BEARER_IP4" ] && [ "$BEARER_IP4" != "$old_ip4" ]; then
+		logger -t "$logtag" "$reason: IPv4 address replaced ($old_ip4 -> $BEARER_IP4); requesting netifd recovery"
+		return 2
+	fi
 	ip4=$BEARER_IP4; prefix4=$BEARER_PREFIX4
 	dns1=$BEARER_DNS1; dns2=$BEARER_DNS2
 	kernel_addresses=$(ip -4 -o addr show dev "$ifname" scope global 2>/dev/null | awk '{print $4}')
 	if [ "$old" != "$ip4/$prefix4 $dns1 $dns2" ] ||
 		{ [ -n "$ip4" ] && ! printf '%s\n' "$kernel_addresses" | grep -Fxq "$ip4/$prefix4"; } ||
 		{ [ -z "$ip4" ] && [ -n "$kernel_addresses" ]; }; then
-		# Add the replacement before deleting the old address. There is no
-		# ifdown, CGACT cycle or USB event, so an address handover only loses
-		# packets during the carrier's own transition.
+		# The same address with a new prefix or DNS, a gained or lost IPv4 or
+		# an address the kernel lost: add first, then delete what else is on
+		# the interface. There is no ifdown, CGACT cycle or USB event.
 		local applied=0
 		if [ -z "$ip4" ] || { ip -4 addr add "$ip4/$prefix4" dev "$ifname" 2>/dev/null ||
 			ip -4 addr replace "$ip4/$prefix4" dev "$ifname"; }; then
@@ -296,7 +315,10 @@ exec 3<>"$events"
 renew_pending=0
 cleanup() {
 	local rc=$1
-	trap - INT TERM EXIT USR1
+	# A renew can still arrive while we exit (mobile-data's watch sees the same new address as the
+	# hand-back); ignore it so the producers are still reaped and netifd gets this status.
+	trap '' USR1
+	trap - INT TERM EXIT
 	kill "$addrmon" "$routemon" "$urcmon" 2>/dev/null
 	# Killing a subshell does not kill the pipeline it feeds; reap the
 	# monitor and tail processes by command line so nothing survives us.
@@ -310,7 +332,6 @@ cleanup() {
 }
 trap 'cleanup 0' INT TERM
 trap 'cleanup $?' EXIT
-trap 'renew_pending=1' USR1
 
 # Close the setup/subscription gap with one scoped state read. There is no
 # timer: all subsequent refreshes are driven by modem/netlink/renew events.
