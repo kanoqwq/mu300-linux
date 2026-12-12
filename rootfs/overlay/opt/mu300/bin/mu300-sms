@@ -232,7 +232,7 @@ peer_decode() {
 
 # ------------------------------------------------------------------ codecs
 # UCS-2 hex -> "\ooo" escapes (printf %b turns them into bytes). Backslash itself is doubled.
-# Surrogate pairs join; an unpaired one decodes to '?'. All string ops are byte-wise (LC_ALL=C).
+# Surrogate pairs join; an unpaired one becomes U+FFFD. Byte-wise (LC_ALL=C).
 ucs2_to_esc() {
     LC_ALL=C awk '
         BEGIN {
@@ -245,7 +245,6 @@ ucs2_to_esc() {
             if (cp < 128) return e(cp)
             if (cp < 2048) return e(192 + int(cp / 64)) e(128 + cp % 64)
             if (cp < 65536) return e(224 + int(cp / 4096)) e(128 + int(cp / 64) % 64) e(128 + cp % 64)
-            cp -= 65536
             return e(240 + int(cp / 262144)) e(128 + int(cp / 4096) % 64) \
                    e(128 + int(cp / 64) % 64) e(128 + cp % 64)
         }
@@ -253,10 +252,11 @@ ucs2_to_esc() {
             s = tolower($0); gsub(/[^0-9a-f]/, "", s); n = length(s); out = ""; i = 1
             while (i + 3 <= n) {
                 cp = h4(s, i)
-                if (cp >= 55296 && cp <= 56319 && i + 7 <= n) {
-                    lo = h4(s, i + 4)
+                if (cp >= 55296 && cp <= 56319) {
+                    lo = (i + 7 <= n) ? h4(s, i + 4) : 0
                     if (lo >= 56320 && lo <= 57343) { cp = 65536 + (cp - 55296) * 1024 + (lo - 56320); i += 4 }
-                }
+                    else cp = 65533
+                } else if (cp >= 56320 && cp <= 57343) cp = 65533
                 out = out u8(cp)
                 i += 4
             }

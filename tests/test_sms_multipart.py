@@ -45,6 +45,14 @@ class Multipart(unittest.TestCase):
         self.assertEqual([self.body(f) for f in self.messages()],['前半后半'])
         self.assertEqual(list((self.pool/'multipart').iterdir()),[])
 
+    def test_unicode_parts_survive_reverse_order_and_restart(self):
+        self.receive('尾👍', part=2)
+        self.assertEqual(self.messages(), [])
+        self.receive('😀中文', part=1)
+        self.assertEqual([self.body(f) for f in self.messages()], ['😀中文尾👍'])
+        self.receive('尾👍', part=2)
+        self.assertEqual(len(self.messages()), 1)
+
     def test_interleaved_three_messages_same_sender_same_second(self):
         for text,ref,part in [('B2',2,2),('A3',1,3),('C1',3,1),('A1',1,1),('B1',2,1),('C3',3,3),('A2',1,2),('B3',2,3),('C2',3,2)]:
             self.receive(text,ref,part,3)

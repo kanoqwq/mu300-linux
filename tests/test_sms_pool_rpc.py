@@ -32,10 +32,13 @@ esac''')
         self.assertEqual(r.returncode,0,r.stderr+r.stdout)
         return json.loads(r.stdout)
 
-    def receive(self,shell,slot=0):
+    def receive(self,shell,slot=0,text=None):
         env=dict(self.extra)
         if slot: env['MU300_SMS_POOL']=str(self.current/'sim1')
         raw='00040481214300006201702143652305E8329BFD06'
+        if text is not None:
+            payload=text.encode('utf-16-be')
+            raw='000404812143000862017021436523'+f'{len(payload):02X}'+payload.hex()
         result=self.script(shell,BIN/'mu300-cmt-spool',stdin='+CMT: ,20\n'+raw+'\n',**env)
         self.assertEqual(result.returncode,0,result.stderr)
         pool=self.current/('sim1' if slot else '')
@@ -60,6 +63,20 @@ esac''')
             self.assertEqual(self.call(shell)['unread'],0)
             self.assertEqual(self.call(shell,1)['unread'],1)
             self.assertEqual(self.saved.read_text(),'old sent message, keep me')
+            import shutil
+            shutil.rmtree(self.current);(self.current/'msg').mkdir(parents=True)
+
+    def test_unicode_direct_receive_reaches_web_rpc_for_each_slot(self):
+        for shell in self.shells:
+            for slot, text in ((0, '中文😀👍'), (1, '𠀀第二卡😀')):
+                self.receive(shell, slot, text)
+                rows=self.call(shell, slot)
+                self.assertEqual(rows['total'], 1)
+                self.assertEqual(rows['msgs'][0]['preview'], text)
+                shown=self.script(shell,RPC,'call','sms_show',stdin=json.dumps({'slot':str(slot),'id':'1'}),**self.extra)
+                self.assertEqual(shown.returncode, 0, shown.stderr)
+                self.assertIn(text, json.dumps(json.loads(shown.stdout), ensure_ascii=False))
+            self.assertEqual(self.saved.read_text(), 'old sent message, keep me')
             import shutil
             shutil.rmtree(self.current);(self.current/'msg').mkdir(parents=True)
 

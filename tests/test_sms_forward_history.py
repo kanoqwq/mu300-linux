@@ -1,8 +1,9 @@
 """History imports are not live SMS events, including on legacy adapters."""
 from datetime import datetime
+import shlex
 import subprocess
 
-from helpers import ShellTest, TOP
+from helpers import ShellTest, TOP, ucode
 
 
 FORWARD = TOP / 'openwrt/luci-app-mu300/root/usr/libexec/unisoc-modem/sms-forward'
@@ -100,6 +101,17 @@ class ForwardHistory(ShellTest):
                 self.assertNotEqual(result.returncode, 0)
 
     def test_mixed_batch_downtime_restart_blacklist_and_no_replay(self):
+        interpreter = ucode()
+        if not interpreter:
+            self.skipTest('real ucode required for current forwarding filters')
+        self.stub('ucode', 'exec ' + shlex.join(interpreter) + ' "$@"')
+        # This is a history/cursor fixture. Feed the current production filter
+        # its JSON input; retired blacklist_keywords no longer enables filtering.
+        self.stub('sms-filter-input', 'exec python3 -c ' + shlex.quote(
+            'import json,os; print(json.dumps(dict(number_filter_mode="off", '
+            'text_filter_mode="blacklist", text_filter_regex="BLOCKME", '
+            'number=os.environ["FILTER_NUMBER"], text=os.environ["FILTER_TEXT"])))'))
+        filter_input = '\nsms_filter_input() { FILTER_NUMBER="$1" FILTER_TEXT="$2" sms-filter-input; }\n'
         for index, shell in enumerate(self.each_shell()):
             base = self.tmp / str(index)
             pool = base / 'pool'
@@ -126,8 +138,9 @@ class ForwardHistory(ShellTest):
             state.write_text(f'0|{self.barrier}|-1|none\n')
             env = dict(BASE=base, POOL=pool, STATE=state, RESULT=base / 'result',
                        DELIVERIES=base / 'sent', enabled=1, power_last_result='idle',
-                       blacklist_phone='', blacklist_keywords='BLOCKME')
-            run = self.code + '\nload_state\nfor pass in 1 2 3 4 5 6 7 8 9 10; do process_sms; done'
+                       number_filter_mode='off', text_filter_mode='blacklist',
+                       FILTER=FORWARD.with_name('forward-filter.uc'))
+            run = self.code + filter_input + '\nload_state\nfor pass in 1 2 3 4 5 6 7 8 9 10; do process_sms; done'
             for _ in range(2):  # restart: use saved cursor, not an in-memory flag
                 result = self.sh(shell, run, **env)
                 self.assertEqual(result.returncode, 0, result.stderr)

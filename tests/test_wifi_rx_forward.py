@@ -44,6 +44,8 @@ static struct sk_buff *pskb_copy(struct sk_buff *s, int flags) {
     copied = *s; return &copied;
 }
 static void dev_queue_xmit(struct sk_buff *s) { assert(s->dev); forwarded++; }
+/* Header semantics are executed separately by test_wifi_rx_metadata.py. */
+static void rx_skb_forward(void *ndev, struct sk_buff *s) { s->dev=ndev; dev_queue_xmit(s); }
 static void run(int mode, int uc, int bc, unsigned short proto) {
     struct vif v = {mode}, *vif = &v;
     struct desc d = {uc, bc}, *msdu_desc = &d;
@@ -106,10 +108,20 @@ int main(int argc, char **argv) {
         old = old.replace('eth->h_proto != htons(ETH_P_IP)', 'eth->h_proto != ETH_P_IP')
         old = old.replace('eth->h_proto != htons(ETH_P_IPV6)', 'eth->h_proto != ETH_P_IPV6')
         original = text.replace(fixed, old, 1)
+        begin = original.index('static void rx_skb_forward(')
+        end = original.index('static void rx_skb_process(', begin)
+        original = original[:begin] + original[end:]
+        original = original.replace('\t\trx_skb_forward(ndev, skb);',
+                                    '\t\tskb->dev = ndev;\n\t\tdev_queue_xmit(skb);')
+        original = original.replace('\t\t\t\t\trx_skb_forward(ndev, tx_skb);',
+                                    '\t\t\t\t\ttx_skb->dev = ndev;\n\t\t\t\t\tdev_queue_xmit(tx_skb);')
         with tempfile.TemporaryDirectory(prefix='mu300-legacy-forward-') as temp:
             source = Path(temp) / 'sc2355/rx.c'
             source.parent.mkdir(); source.write_text(original)
             patch = (TOP / 'kernel/patches/wlan_combo-rx-ip-multicast-endian.patch').read_bytes()
+            subprocess.run(['patch', '-p1', '--batch'], input=patch, cwd=temp,
+                           check=True, capture_output=True)
+            patch = (TOP / 'kernel/patches/wlan_combo-rx-w2w-metadata.patch').read_bytes()
             subprocess.run(['patch', '-p1', '--batch'], input=patch, cwd=temp,
                            check=True, capture_output=True)
             self.assertEqual(source.read_text(), text)

@@ -1,0 +1,5138 @@
+{
+  "snapshot_utc": "2026-12-10",
+  "report_local_date": "2026-12-11",
+  "repository": "https://github.com/dikeckaan/mu300-linux",
+  "upstream_main": "c488e1b55c0d3188953ff84f6a76555df0a95ff0",
+  "local_branch": "minikano-openwrt-feats",
+  "local_head": "aedb8e6cdbd9f4db116a46115e9972af4ba811b1",
+  "counts": {
+    "issues": 113,
+    "prs": 456,
+    "total": 569,
+    "open": 7,
+    "closed": 562
+  },
+  "items": [
+    {
+      "number": 1,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Question: does this project support F50 units with built-in eSIM (eUICC)?",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/1",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 2,
+      "kind": "issue",
+      "state": "closed",
+      "title": "adb exec-out \"su -c ...\" corrupts every binary read (LF→CRLF via a pty): broken boot image, silently no Wi-Fi",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/2",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 3,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Windows install.ps1 fails to detect Python due to function name shadowing",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/3",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 4,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Bug: \"su does not work on the device\" false positive due to PowerShell 5.1 stderr redirection",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/4",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 5,
+      "kind": "issue",
+      "state": "closed",
+      "title": "mainline kernel: install lands in standalone mode when the release's kernel bundle is older than the checkout",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/5",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 6,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Windows: `install.ps1` dies on `/dev/__properties__` and the GPU closure pull is unusable",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/6",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 7,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Windows: install.ps1 always fails with an empty device log — the .sh files pushed from the working tree have CRLF endings",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/7",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 8,
+      "kind": "issue",
+      "state": "closed",
+      "title": "OpenWrt: LuCI \"已连接站点\" is always empty — hostapd has the clients, the vendor driver exposes no station table",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/8",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 9,
+      "kind": "issue",
+      "state": "closed",
+      "title": "u30air",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/9",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 10,
+      "kind": "pr",
+      "state": "closed",
+      "title": "ZTE U30 Air support",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/10",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 11,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Tests for every system's scripts; U30 Air buttons and LED timeout",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/11",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 12,
+      "kind": "pr",
+      "state": "closed",
+      "title": "U30 Air USB host; installers ask which adb device",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/12",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 13,
+      "kind": "pr",
+      "state": "closed",
+      "title": "U30 Air: every LED under control as in ZTE's firmware; a heat alarm on the battery LED",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/13",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 14,
+      "kind": "pr",
+      "state": "closed",
+      "title": "U30 Air: mu300-nfc writes its NFC tag (the hotspot's Wi-Fi, a URL, text)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/14",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 15,
+      "kind": "pr",
+      "state": "closed",
+      "title": "OpenWrt build: no apostrophe inside the docker sh -c script; a test for it",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/15",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 16,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Windows installs push LF scripts; the AP lists its stations; stale trial guards disarmed; mu300-nfc on|off",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/16",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 17,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Drop the daily traffic statistics; the README keeps its badges",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/17",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 18,
+      "kind": "pr",
+      "state": "closed",
+      "title": "F50: the heat alarm no longer reads a battery that is not there",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/18",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 19,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Wi-Fi scan mode lasts one boot and gives the hotspot back; devices note a newer release at login",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/19",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 20,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Kernel panic: soft lockup in `sipa_dele` (`cp_dele_on_commad`) causes automatic reboot on Unisoc UMS9620",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/20",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 21,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Install OpenWrt to TF with Linux 7.2 from Magisk",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/21",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 22,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Add standalone LuCI modem app with Bootstrap dark mode and dashboard i18n",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/22",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 23,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Improve TF networking, USB management, and dual-kernel images",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/23",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 24,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Request for ZTE F50 Pro support",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/24",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 26,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Mainline kernels: 6.18.55 and 7.2.9",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/26",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 27,
+      "kind": "pr",
+      "state": "closed",
+      "title": "The Linux filesystem on the SD card",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/27",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 28,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Driver fixes from the overnight device tests and kanoqwq's fork",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/28",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 29,
+      "kind": "issue",
+      "state": "closed",
+      "title": "suggestion of esim management",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/29",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 30,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Magisk-flashable installer, built by CI for every system and kernel",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/30",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 31,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-extra: the VPN engines are an optional download; every command on the PATH",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/31",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 33,
+      "kind": "pr",
+      "state": "closed",
+      "title": "The eMMC stays mmc0, and init finds eMMC and card by type",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/33",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 34,
+      "kind": "pr",
+      "state": "closed",
+      "title": "F50 LEDs like the U30 Air's; update cleanup, quiet IPA threads, the whole boot in the journal, a fixed 5.4 Wi-Fi MAC",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/34",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 35,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Magisk installer on the device: the unmount Android already did, and a password file that keeps both systems",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/35",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 36,
+      "kind": "pr",
+      "state": "closed",
+      "title": "wifi-client: share the Wi-Fi uplink, WPA3 told apart, password off the command line, disconnect lasts",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/36",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 37,
+      "kind": "pr",
+      "state": "closed",
+      "title": "OpenWrt with the MU300 control panel as a third system; kanoqwq's fixes for every system",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/37",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 38,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-update keeps the vendor files when it runs from OpenWrt",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/38",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 39,
+      "kind": "pr",
+      "state": "closed",
+      "title": "init: an arm from Android after LK's own fallback boots Linux",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/39",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 40,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Magisk installer: an update keeps the accounts and passwords; never a default or empty one",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/40",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 41,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Wi-Fi: serialise WCN power transitions; no panic on RX without a context (FINDINGS 31n)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/41",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 42,
+      "kind": "pr",
+      "state": "closed",
+      "title": "make-release.sh: --prerelease option",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/42",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 43,
+      "kind": "issue",
+      "state": "closed",
+      "title": "During installation, `region_find_existing` executes very slowly.",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/43",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 44,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-atd: a T-second reply budget is at least T seconds (macOS Atd flake)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/44",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 45,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Switching to RNDIS breaks the LAN: rndis0 keeps the LAN address while br-lan holds the same one",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/45",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 46,
+      "kind": "pr",
+      "state": "closed",
+      "title": "luci-app-mu300: battery tile on the U30 Air under mainline, with watts",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/46",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 47,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mainline: KVM (/dev/kvm) and the module set a router needs, shipped in the kernel bundle",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/47",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 48,
+      "kind": "pr",
+      "state": "closed",
+      "title": "LuCI languages: a language switch in both OpenWrt systems, 46 languages, the lang extra and its web page",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/48",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 49,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-vpn: Tailscale's own traffic through the tunnel",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/49",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 50,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-ussd: the answer budget of T seconds is at least T seconds",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/50",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 51,
+      "kind": "pr",
+      "state": "closed",
+      "title": "make-release: the lang extra's audit allows its manifest",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/51",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 52,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Magisk installer hangs on large `dd bs=1 skip=...` while installing OpenWrt to SD card",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/52",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 53,
+      "kind": "pr",
+      "state": "closed",
+      "title": "kernel: the driver trees are remade from the pristine copy when their patches change",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/53",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 54,
+      "kind": "issue",
+      "state": "closed",
+      "title": "OpenWrt, it is limited to USB 2.0 (480 Mbps)",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/54",
+      "disposition": "driver_candidate",
+      "reason": "USB3-CC：源码缺口，未宣称本机复现"
+    },
+    {
+      "number": 55,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mainline: bq256xx drives the U30 Air's charger (untested on hardware)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/55",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 56,
+      "kind": "pr",
+      "state": "closed",
+      "title": "README: a hobby project, at your own risk",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/56",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 57,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Mainline: system suspend - tickless idle, PMIC watchdog, PCIe WAKE#, the Wi-Fi firmware assert",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/57",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 58,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-ttl: tc backend on mainline (flow offloading stays on); LuCI Cellular > TTL",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/58",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 59,
+      "kind": "pr",
+      "state": "closed",
+      "title": "README: refresh every stale claim against the code and FINDINGS",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/59",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 60,
+      "kind": "pr",
+      "state": "closed",
+      "title": "FINDINGS: contents table with section status, dated notes where later work superseded a claim",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/60",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 61,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Stuck on openwrt with no way to reboot to Android",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/61",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 62,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Power profiles: idle radios when nobody is connected, the charging boot, the charge guard",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/62",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 63,
+      "kind": "pr",
+      "state": "closed",
+      "title": "sc27xx-fgu: UMP9620 saved capacity in Android's format, 100 % on the charger's Full",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/63",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 64,
+      "kind": "issue",
+      "state": "closed",
+      "title": "ipv6 relay or nat66",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/64",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 65,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Installer hangs and the device overheats on an F50 whose GPT ends at the end of the eMMC",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/65",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 66,
+      "kind": "pr",
+      "state": "closed",
+      "title": "luci-app-mu300: the dashboard's SIM identity is validated before it is cached",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/66",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 67,
+      "kind": "issue",
+      "state": "closed",
+      "title": "openwrt-luci: LAN firewall/NAT rules missing after every boot (fw4 flowtable reload failure on 5.4 kernel)",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/67",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 68,
+      "kind": "issue",
+      "state": "closed",
+      "title": "RFC: quiet 5.4 vendor driver log spam (~700 to ~10 lines/min) - patches available",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/68",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 69,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Users' reports: the region probe never reads past the eMMC, RNDIS joins the bridge first, fw4's LAN rules on 5.4",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/69",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 70,
+      "kind": "issue",
+      "state": "closed",
+      "title": "smsforward",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/70",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 71,
+      "kind": "issue",
+      "state": "closed",
+      "title": "要是能把中兴MU5002 给刷了就完美了",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/71",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 72,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Add F50 internal/external SIM selection and restore slot 1 data routing",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/72",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 73,
+      "kind": "pr",
+      "state": "closed",
+      "title": "OpenWrt: U30 Air native dual-SIM boot and persistent live switching",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/73",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 74,
+      "kind": "pr",
+      "state": "closed",
+      "title": "OpenWrt: opt-in U30 Air SC2355 SAE offload and private-log suppression",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/74",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 75,
+      "kind": "issue",
+      "state": "closed",
+      "title": "BUG: SMS reception silently stops once the SIM storage fills up",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/75",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 76,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-vpn: profiles and engine drivers - Xray, sing-box, mihomo, WireGuard, OpenVPN behind one command (VPN toolkit ①)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/76",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 77,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-power: the F50 has no battery, whatever its fuel gauge says",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/77",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 78,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Handoff 2026-10-09: what is in flight and what comes next",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/78",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 79,
+      "kind": "pr",
+      "state": "closed",
+      "title": "CI: a Release workflow publishes a prerelease from main on request",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/79",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 80,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Users' reports: the region probe never reads past the eMMC, RNDIS joins the bridge first, fw4's LAN rules on 5.4",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/80",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 81,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Codex/v50 tf pages",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/81",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 82,
+      "kind": "pr",
+      "state": "closed",
+      "title": "stock/: the trustos image moves to the Internet Archive; OpenWrt images take the feed's package updates",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/82",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 83,
+      "kind": "pr",
+      "state": "closed",
+      "title": "stock/README, README: the trustos note without the permission sentence",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/83",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 84,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-sms: sync moves what it pooled off the SIM, so a full SIM never costs the next message",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/84",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 85,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-update: rollback-boot brings back the modules of the image it restores",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/85",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 86,
+      "kind": "issue",
+      "state": "closed",
+      "title": "[bug] install.sh rejects devices where Android runs from slot b, although build-boot-image.py and Magisk installer already support it",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/86",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 87,
+      "kind": "issue",
+      "state": "closed",
+      "title": "IPv6 relay does not withdraw stale prefixes after cellular /64 changes",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/87",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 88,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-sms: a hook for every received message, for forwarding (#70)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/88",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 89,
+      "kind": "pr",
+      "state": "closed",
+      "title": "ndp-learn routes every /64 the bearer holds to the LAN after a renumber (#87)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/89",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 90,
+      "kind": "pr",
+      "state": "closed",
+      "title": "kernel 5.4: quiet the vendor drivers' log spam (#68)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/90",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 91,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Locked Linux: mu300-next-boot lock keeps Linux for good, Android only by hand",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/91",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 92,
+      "kind": "pr",
+      "state": "closed",
+      "title": "install.sh: install Linux on slot a when Android runs from slot b (#86)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/92",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 93,
+      "kind": "pr",
+      "state": "closed",
+      "title": "The VPN toolkit becomes a module: dikeckaan/mu300-linux-vpn",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/93",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 94,
+      "kind": "issue",
+      "state": "closed",
+      "title": "[bug]u30air reboot unexpectedly",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/94",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 95,
+      "kind": "issue",
+      "state": "closed",
+      "title": "fw4 restart fails with Resource busy and No such file or directory on 5.4 kernel when flow_offloading is enabled",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/95",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 96,
+      "kind": "issue",
+      "state": "closed",
+      "title": "No Service",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/96",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 97,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300cell: IPv6 comes back after a WAN restart",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/97",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 98,
+      "kind": "pr",
+      "state": "closed",
+      "title": "fw4 reload and restart work on the 5.4 kernel with flow offloading (#95)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/98",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 99,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Panel: one-click reset of the modem locks, and a warning that they stay in Android (#96)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/99",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 100,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Wi-Fi: recover from a stuck WCN instead of a soft lockup and panic (#94)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/100",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 101,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Panel: an n78 cell is n78, not n77",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/101",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 102,
+      "kind": "issue",
+      "state": "closed",
+      "title": "U30 Air (firmware variant ABSSV): I2C bus 6 dead under mainline (no pinctrl driver in the build) - charger never binds, no charging on 7.2/6.18",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/102",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 103,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Kernel 5.4 panics in xfrm_sysctl_fini during network namespace cleanup",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/103",
+      "disposition": "not_applicable",
+      "reason": "仅上游5.4路径，本分支发布6.18/7.2"
+    },
+    {
+      "number": 104,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Ubuntu: Wi-Fi client mode comes back after a WCN reset (#94)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/104",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 105,
+      "kind": "issue",
+      "state": "closed",
+      "title": "F50: v2026.10.16 and v2026.10.15 kernels hard-power-off at ~13s; v2026.10.11 works",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/105",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 106,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Relay IPv6: withdraw a renumbered /64 from the LAN (#87)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/106",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 107,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Website (GitHub Pages) and wiki",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/107",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 108,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Magisk zips for OpenWrt with the control panel",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/108",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 109,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Ubuntu 26.04 is no longer beta",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/109",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 110,
+      "kind": "pr",
+      "state": "closed",
+      "title": "README: what you lose is nothing",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/110",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 111,
+      "kind": "pr",
+      "state": "closed",
+      "title": "CPU performance profiles (mu300-cpu + LuCI System > CPU); voltage offsets deferred",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/111",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 112,
+      "kind": "pr",
+      "state": "closed",
+      "title": "SMS: durable pooling, incomplete long messages, SMS forwarding page",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/112",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 113,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Data usage (per day/cycle, cap), live rates every second, operator names, event-driven Wi-Fi LED",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/113",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 114,
+      "kind": "pr",
+      "state": "closed",
+      "title": "test: fetch_addr's budget check is not flaky on a fast runner",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/114",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 115,
+      "kind": "pr",
+      "state": "closed",
+      "title": "[ImgBot] Optimize images",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/115",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 116,
+      "kind": "issue",
+      "state": "closed",
+      "title": "mu300-update does not preserve third-party packages but keeps their configuration",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/116",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 117,
+      "kind": "pr",
+      "state": "closed",
+      "title": "test: a release has 11 Magisk zips",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/117",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 118,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Website: every page in three languages, and the v2026.10.18 features",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/118",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 119,
+      "kind": "pr",
+      "state": "closed",
+      "title": "README: the Magisk zips of OpenWrt with the control panel",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/119",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 120,
+      "kind": "pr",
+      "state": "closed",
+      "title": "update: install packages added on the device again, set their settings aside (fixes #116)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/120",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 121,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Update: keep the device's OpenWrt settings, add the image's new config files",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/121",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 122,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Panel page audit: board.json LAN port usb0, SQM default queue on the uplink",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/122",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 123,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Wi-Fi driver fixes from kanoqwq's clean-tf-7.2 fork",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/123",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 124,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Hotspot: never on a DFS channel (the SC2355 driver cannot detect radar)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/124",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 125,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Panel: a VPN section (Overview, Profiles, Subscriptions, Engines, Settings, Logs) over the module's --json CLI",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/125",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 126,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Toolkit: show the installed release; mu300-update version",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/126",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 127,
+      "kind": "issue",
+      "state": "closed",
+      "title": "[F50 / OpenWrt] Imported Android files installed as 0700 block modem startup; fixing permissions restores connectivity on 7.2.9",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/127",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 128,
+      "kind": "pr",
+      "state": "closed",
+      "title": "kano review: AT request framing, one Wi-Fi reopen per WCN reset",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/128",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 129,
+      "kind": "pr",
+      "state": "closed",
+      "title": "kano review: panel home page readouts (Wi-Fi clients, DNS, connection count)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/129",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 130,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Review: kanoqwq clean-tf-7.2, every commit classified",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/130",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 131,
+      "kind": "pr",
+      "state": "closed",
+      "title": "VPN engine extras: vpn-xray, vpn-singbox, vpn-dae in mu300-extra and mu300-update",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/131",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 133,
+      "kind": "pr",
+      "state": "closed",
+      "title": "U30 Air: 0-100 % charge limit, Type-C Rp input current, host on outside power, Wi-Fi phy address (based on oswaldxdd's charge2)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/133",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 132,
+      "kind": "pr",
+      "state": "closed",
+      "title": "test: a zombie counts as killed in the suspend/resume timing test",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/132",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 134,
+      "kind": "issue",
+      "state": "closed",
+      "title": "[F50 B13] v2026.10.18 / 7.2.9 trial returns to Android; LK boot verification returns 0x3",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/134",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 135,
+      "kind": "issue",
+      "state": "closed",
+      "title": "F50 (eSIM variant + user-added nano-SIM slot): no cellular on OpenWrt — modem (CP) never boots",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/135",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 136,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Panel: System > Terminal (ttyd), LAN-only, LuCI-session tokens",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/136",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 137,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Panel: one stuck AT command no longer wedges the control panel",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/137",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 138,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Ubuntu: optional web panel (Cockpit + MU300 page), the panel extra",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/138",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 139,
+      "kind": "pr",
+      "state": "closed",
+      "title": "sms delete: only a message index reaches the modem",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/139",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 140,
+      "kind": "issue",
+      "state": "closed",
+      "title": "[request] Excessive use of KERN_ERR for routine messages",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/140",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 141,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Mainline: BTF and the eBPF hooks dae needs (6.18, 7.2)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/141",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 142,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Installers: copy the boot chain of Android's slot to the Linux slot",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/142",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 143,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Vendor daemons get their own account; no node writable by the login user",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/143",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 144,
+      "kind": "issue",
+      "state": "closed",
+      "title": "[Feature request / hardware test results] Enable BPF JIT and BTF on MU300/F50 for honk",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/144",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 145,
+      "kind": "pr",
+      "state": "closed",
+      "title": "audio: port kano's e5-linux call audio (5.4 kernel fixes, E5 call sequence, Bluetooth headset output)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/145",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 146,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Unloading sprd_wlan_combo while idle panics in __run_timers (a timer left in freed module memory)",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/146",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 147,
+      "kind": "pr",
+      "state": "closed",
+      "title": "docs: VoWiFi (Wi-Fi calling) feasibility study",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/147",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 148,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Panel Power: the last change's reason in the page's language",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/148",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 149,
+      "kind": "pr",
+      "state": "closed",
+      "title": "voice API: call control with JSON, call events (socket, feed, hooks), audio pipes, LAN-only SIP drop-ins",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/149",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 150,
+      "kind": "pr",
+      "state": "closed",
+      "title": "adb over USB to Linux: static adbd in the gadget, keys always required (mu300-usb adb on|off)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/150",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 151,
+      "kind": "pr",
+      "state": "closed",
+      "title": "FINDINGS 42: the references to the DFS section follow its new number",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/151",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 152,
+      "kind": "pr",
+      "state": "closed",
+      "title": "CI: the unix suite in four shards per OS",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/152",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 153,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Mainline kernels: 6.18.56 and 7.2.10",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/153",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 154,
+      "kind": "pr",
+      "state": "closed",
+      "title": "CI quick mode: pull requests under busybox sh only, no macOS job",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/154",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 155,
+      "kind": "pr",
+      "state": "closed",
+      "title": "build-rootfs: the ttyd check reads the config, not its comments",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/155",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 156,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Installers: refuse early on a locked bootloader (ro.boot.flash.locked=1) with the LK verify_ret:0x3 explanation",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/156",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 157,
+      "kind": "pr",
+      "state": "closed",
+      "title": "sprd_wlan_combo: routine per-packet, per-poll and per-peer events are not errors",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/157",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 158,
+      "kind": "pr",
+      "state": "closed",
+      "title": "F50 internal/external SIM selection and slot 1 data routing (PR #72 rebased)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/158",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 159,
+      "kind": "pr",
+      "state": "closed",
+      "title": "sprd_wlan_combo: tear the driver down on remove (rmmod panicked in __run_timers)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/159",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 160,
+      "kind": "pr",
+      "state": "closed",
+      "title": "kernel 5.4: enable_xfrm_fragment sysctl registered per network namespace (fixes #103 netns teardown panic)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/160",
+      "disposition": "not_applicable",
+      "reason": "仅上游5.4路径，本分支发布6.18/7.2"
+    },
+    {
+      "number": 161,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-update: one run at a time",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/161",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 162,
+      "kind": "pr",
+      "state": "closed",
+      "title": "docs: v2026.10.20",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/162",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 163,
+      "kind": "pr",
+      "state": "closed",
+      "title": "[ImgBot] Optimize images",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/163",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 164,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mainline: the UMS9620 pin controller, and the U30 Air's i2c6 pads (issue #102)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/164",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 165,
+      "kind": "pr",
+      "state": "closed",
+      "title": "OpenWrt: opt-in U30 Air SC2355 SAE offload and private-log suppression (#74 rebased)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/165",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 166,
+      "kind": "pr",
+      "state": "closed",
+      "title": "OpenWrt: U30 Air native dual-SIM boot and persistent live switching (#73 rebased, review fixes)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/166",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 167,
+      "kind": "issue",
+      "state": "closed",
+      "title": "A system added later by mu300-update has an unusable root password: mu300-os openwrt-luci locks the user out",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/167",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 168,
+      "kind": "pr",
+      "state": "closed",
+      "title": "A system added later gets the running system's password; mu300-os refuses one nobody can log in to",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/168",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 169,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Enable CONFIG_NFT_QUEUE in the kernel (needed by kmod-nft-queue / sing-box nftables mode on OpenWrt)",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/169",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 170,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Modem CP never starts on mainline kernels (6.18.55, 7.2.9) on ZTE F50 — vendor 5.4 works",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/170",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 171,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Allow Custom Webhook Body for SMS Forwarding",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/171",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 172,
+      "kind": "issue",
+      "state": "closed",
+      "title": "[U20/F50, 7.2.9] Unused SD host keeps logging command interrupts long after boot",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/172",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 173,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-update: no promise of a reboot that starts Android",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/173",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 174,
+      "kind": "issue",
+      "state": "closed",
+      "title": "[Feature Request] Add MSISDN display and improve Carrier name decoding in the OpenWrt panel",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/174",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 175,
+      "kind": "pr",
+      "state": "closed",
+      "title": "docs: v2026.10.21",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/175",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 176,
+      "kind": "issue",
+      "state": "closed",
+      "title": "[OpenWrt SMS] China Broadnet sends fail with IMS 600; unchanged SMSC refresh + serialized send succeeds",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/176",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 177,
+      "kind": "pr",
+      "state": "closed",
+      "title": "sms: one AT transaction per send, same-value SMSC refresh, panel result survives rpcd's timeout (#176)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/177",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 178,
+      "kind": "pr",
+      "state": "closed",
+      "title": "magisk installer: fixed default passwords - ubuntu/ubuntu, OpenWrt root without one (#167)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/178",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 179,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Telegram: releases and Magisk zips announced on the channel",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/179",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 180,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Telegram: a plainer layout for the announcements",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/180",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 181,
+      "kind": "issue",
+      "state": "closed",
+      "title": "7.2.10 (F50): mmc1 \"Got command interrupt 0x00000001 even though no command operation was in progress\" with a full SDHCI register dump every few minutes",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/181",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 182,
+      "kind": "pr",
+      "state": "closed",
+      "title": "panels: the VPN section only when the VPN module is installed",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/182",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 183,
+      "kind": "pr",
+      "state": "closed",
+      "title": "sms (Ubuntu): one AT transaction and the SMSC refresh, as on OpenWrt (#176); zip log line true when the images' password is applied",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/183",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 184,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mainline: no spurious command interrupt from the F50's empty SD slot (#181)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/184",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 185,
+      "kind": "pr",
+      "state": "closed",
+      "title": "docs: v2026.10.22",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/185",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 186,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Telegram: English only",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/186",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 187,
+      "kind": "pr",
+      "state": "closed",
+      "title": "CI: the Magisk workflow parses again, and the lock test's holder stays a mu300-update",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/187",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 188,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Is there a plan to support the U30pro SoC, which is the Unisoc T780?",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/188",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 189,
+      "kind": "pr",
+      "state": "closed",
+      "title": "panel: show the SIM's own number (CNUM, else the IMS identity) on full rounds only",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/189",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 190,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mainline: the stock virtual thermal zone (mu300_thermal), thermal-guard hands over to the kernel",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/190",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 191,
+      "kind": "pr",
+      "state": "closed",
+      "title": "installers: boot image read back from the medium, bounded SD-card stages, no re-run in the same boot (FINDINGS 48)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/191",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 192,
+      "kind": "pr",
+      "state": "closed",
+      "title": "luci-app-mu300: verified lock reset (writes checked, read back, saved locks deleted only then; tombstone)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/192",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 193,
+      "kind": "pr",
+      "state": "closed",
+      "title": "SMS: direct delivery (+CMT) with the SIM path as the fallback",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/193",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 194,
+      "kind": "issue",
+      "state": "closed",
+      "title": "U30 Air internal SIM rejected by mu300-sim despite being selectable in LuCI",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/194",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 195,
+      "kind": "pr",
+      "state": "closed",
+      "title": "panel: decode a carrier name given as UCS2 hex under another character set (#174)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/195",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 196,
+      "kind": "pr",
+      "state": "closed",
+      "title": "kernel 5.4: enable CONFIG_NFT_QUEUE (#169)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/196",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 197,
+      "kind": "pr",
+      "state": "closed",
+      "title": "panel: a webhook body of the user's own for SMS forwarding (#171)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/197",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 198,
+      "kind": "pr",
+      "state": "closed",
+      "title": "LuCI: do not offer the internal SIM where mu300-sim does not support it (#194)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/198",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 199,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Imported Android files unreadable by the vendor daemons: the CP was never loaded (#127, #170)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/199",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 200,
+      "kind": "pr",
+      "state": "closed",
+      "title": "VPN page: a refused config shows its reason, and the check calls a command every module has",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/200",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 201,
+      "kind": "pr",
+      "state": "closed",
+      "title": "wiki: what v2026.10.23 changes",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/201",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 202,
+      "kind": "issue",
+      "state": "closed",
+      "title": "sing-box driver: server domain not resolved, missing server-ip routing exclusion, no IPv6 in auto mode",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/202",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 203,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mainline: the U30 Air's charger may be an SGM41513 at 0x1a (issue #102)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/203",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 204,
+      "kind": "pr",
+      "state": "closed",
+      "title": "install.ps1: make room by shrinking userdata, as install.sh does (#32)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/204",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 205,
+      "kind": "pr",
+      "state": "closed",
+      "title": "SMS: a reused reference number no longer mixes long messages or keeps them apart",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/205",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 206,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-update: the panel's saved locks survive an update",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/206",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 207,
+      "kind": "pr",
+      "state": "closed",
+      "title": "The project's Telegram channel in the README, wiki, site and release notes",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/207",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 208,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Mobile data: an APN with a user name and a password (AT+CGPCO)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/208",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 209,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Installers: a beta question, an answers mode with a progress stream, and a graphical installer",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/209",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 210,
+      "kind": "pr",
+      "state": "closed",
+      "title": "OpenWrt image build: a package download that breaks off is tried again",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/210",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 211,
+      "kind": "pr",
+      "state": "closed",
+      "title": "panel: SMS webhook checks the service's answer; a Clear button for the delivery log (#171)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/211",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 212,
+      "kind": "pr",
+      "state": "closed",
+      "title": "adb to Linux: on by default and open to every computer; keys and off for those who want it closed",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/212",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 213,
+      "kind": "pr",
+      "state": "closed",
+      "title": "VPN page: what IPV6=auto means now that the module asks the tunnel (#202)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/213",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 214,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Web installer (beta): install and manage Linux from the browser over WebUSB",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/214",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 215,
+      "kind": "pr",
+      "state": "closed",
+      "title": "ci: test pre-releases are not announced and get no Magisk zips",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/215",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 216,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Integration: build retry, lock state, SMS references, APN credentials, adb default, CI test tags",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/216",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 217,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Two faults of the v2026.10.24 pre-release: the updater's own lock, and adb missing on OpenWrt after a boot",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/217",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 218,
+      "kind": "pr",
+      "state": "closed",
+      "title": "wiki: what v2026.10.25 changes",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/218",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 219,
+      "kind": "pr",
+      "state": "closed",
+      "title": "install.ps1, uninstall.ps1: the Linux-device check no longer throws on Android",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/219",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 220,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Both mainline kernels (7.2.10 AND 6.18.56) hard-hang at ~17 s on this ZTE F50 (B09) — identical failure: sipc-pmsys can't parse \"mboxes\" + sprd_serial DMA ENODEV, log ends with no panic",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/220",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 221,
+      "kind": "pr",
+      "state": "closed",
+      "title": "panel: System > Update - update the device from the browser, from GitHub or from a release file",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/221",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 222,
+      "kind": "issue",
+      "state": "closed",
+      "title": "[Bug] WiFi connection fails when switching encryption protocols (Only WPA2-PSK works)",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/222",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 223,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Web installer: first run on an F50, the device downloads the release itself, out of beta",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/223",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 224,
+      "kind": "pr",
+      "state": "closed",
+      "title": "An update keeps everything the user made (mu300-update, the installers, the Magisk zip)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/224",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 225,
+      "kind": "issue",
+      "state": "closed",
+      "title": "[Bug][F50] Kernel v2026.10.25 false-probes SGM41513 at 0x1a on ZTE F50, causing phantom charger binding & PMIC over-voltage reboot loop",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/225",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 226,
+      "kind": "issue",
+      "state": "closed",
+      "title": "mu300-atd exits when modem TTY devices are not ready yet — no wait/retry (like mu300-adbd has for FunctionFS)",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/226",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 227,
+      "kind": "pr",
+      "state": "closed",
+      "title": "power: reject dummy 0x00 part reads for SGM41513 at 0x1a on ZTE F50 (fixes #225)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/227",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 228,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mainline: expand VM, routing, storage and USB modules",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/228",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 229,
+      "kind": "issue",
+      "state": "closed",
+      "title": "5.4 kernel: sprd_cpu_cooling fails to bind thermal zones — no CPU throttling, device overheats and thermally shuts down",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/229",
+      "disposition": "not_applicable",
+      "reason": "仅上游5.4路径，本分支发布6.18/7.2"
+    },
+    {
+      "number": 230,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-update: an update keeps the jobs of System > Scheduled Tasks",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/230",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 231,
+      "kind": "issue",
+      "state": "closed",
+      "title": "[Bug] Carrier name translation fails when letter case differs",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/231",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 232,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mainline: the SGM41513 at 0x1a only on a board with a battery (fixes #225)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/232",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 233,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mobile-data watch: a modem that does not answer is not a lost bearer (FINDINGS 90)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/233",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 234,
+      "kind": "pr",
+      "state": "closed",
+      "title": "relay monitor: the active card's channels, a validated bearer, no lost hint (FINDINGS 91)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/234",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 235,
+      "kind": "pr",
+      "state": "closed",
+      "title": "wlan: per-frame TX log lines bounded; the AP multicast branch documented (FINDINGS 92)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/235",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 236,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mainline: sdhci-sprd accessors with the generic SDHCI ordering (FINDINGS 93)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/236",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 237,
+      "kind": "pr",
+      "state": "closed",
+      "title": "U30 Air: add experimental mixed WPA2-PSK/WPA3-SAE AP offload integration",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/237",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 238,
+      "kind": "pr",
+      "state": "closed",
+      "title": "FINDINGS 72: the browser's download from the real release mirror, measured",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/238",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 239,
+      "kind": "pr",
+      "state": "closed",
+      "title": "ZTE V50 (MU3351): experimental third device, ported from kano's line",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/239",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 240,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-next-boot: misc first, then the default boot; one change at a time (FINDINGS 100)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/240",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 241,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Magisk switch: no file on the way to misc, misc resolved once (FINDINGS 101)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/241",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 242,
+      "kind": "pr",
+      "state": "closed",
+      "title": "sipa_eth: a busy retry gets the skb back as it came (FINDINGS 102)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/242",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 243,
+      "kind": "pr",
+      "state": "closed",
+      "title": "wlan (mainline): TX keeps the caller's skb; AP IPv6 multicast by data queue; EDMA backpressure (FINDINGS 103)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/243",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 244,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Web installer: a device manager for MU300 Linux (mu300-api)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/244",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 245,
+      "kind": "pr",
+      "state": "closed",
+      "title": "[ImgBot] Optimize images",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/245",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 246,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Magisk zips: also an offline installer when unpacked on a computer",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/246",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 247,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Make room on an encrypted Android: reset by recovery, then resume the install (EXPERIMENTAL, kano's flow)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/247",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 248,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Data roaming switch: held back in the dial and its watchdog, in every front end (FINDINGS 120)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/248",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 249,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Release names: vYYYY.MM.DD.N (the real day and its number)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/249",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 250,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Integration: kano ports 233-236 and 240-243, device-tested",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/250",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 251,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Make room: the region is the size asked for; plan figures right on macOS (first device run, FINDINGS 112)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/251",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 252,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Make-room resume on a device (F50-C): two installer fixes, FINDINGS 112",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/252",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 253,
+      "kind": "issue",
+      "state": "closed",
+      "title": "U30air modem does not start  from a cold start",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/253",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 254,
+      "kind": "pr",
+      "state": "closed",
+      "title": "magisk.yml: download the images' manifests too (Magisk zips of v2026.10.16.1)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/254",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 255,
+      "kind": "pr",
+      "state": "closed",
+      "title": "An update asks whether to keep the password, and checks the current one on the device",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/255",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 256,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Mainline 6.18.57 and 7.2.11 with every module the boards can use; KVM and dockur checked (FINDINGS 130)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/256",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 257,
+      "kind": "pr",
+      "state": "closed",
+      "title": "docs: validate U30 Air SAE clients on Linux 7.2.10",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/257",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 258,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Docker in the images (Ubuntu installed, OpenWrt ready), data beside the systems; no shared uhttpd key",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/258",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 259,
+      "kind": "issue",
+      "state": "closed",
+      "title": "SMS webhook \"Custom body\" placeholder uses Feishu format — fails for WeCom (企业微信) group bots",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/259",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 260,
+      "kind": "pr",
+      "state": "closed",
+      "title": "U30 Air live SIM switch: mobile data switched off stays off (FINDINGS 104)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/260",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 261,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mainline: the U30 Air's battery capacity kept at a power-off (FINDINGS 105)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/261",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 262,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Add GitHub Actions workflow for kernel build",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/262",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 263,
+      "kind": "pr",
+      "state": "closed",
+      "title": "wlan (SC2355): a command never sent is an error; get_station's reply zeroed (FINDINGS 106)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/263",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 264,
+      "kind": "pr",
+      "state": "closed",
+      "title": "No shared uhttpd TLS key: out of the image, and removed on devices that got it (security, FINDINGS 132)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/264",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 265,
+      "kind": "pr",
+      "state": "closed",
+      "title": "the release source: a Mirror (release files) field, and a fallback when it is unreachable",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/265",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 266,
+      "kind": "pr",
+      "state": "closed",
+      "title": "An update writes only what changed: unchanged binaries are linked, the room is counted first, nothing is left behind",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/266",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 267,
+      "kind": "pr",
+      "state": "closed",
+      "title": "panel: a carrier name in another case is still translated (fixes #231)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/267",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 268,
+      "kind": "pr",
+      "state": "closed",
+      "title": "SMS forwarding: body presets per service; the placeholder is no longer Feishu's (fixes #259)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/268",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 269,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-atd: wait for a SIPC tty that is not ready instead of dying at the first open (#226)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/269",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 270,
+      "kind": "pr",
+      "state": "closed",
+      "title": "thermal-guard: ask the vendor 5.4 kernel too whether it throttles (#229)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/270",
+      "disposition": "not_applicable",
+      "reason": "仅上游5.4路径，本分支发布6.18/7.2"
+    },
+    {
+      "number": 271,
+      "kind": "pr",
+      "state": "closed",
+      "title": "U30 Air Wi-Fi LED: white on 5 GHz, blue on 2.4 GHz, as ZTE's firmware (FINDINGS 152)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/271",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 272,
+      "kind": "pr",
+      "state": "closed",
+      "title": "CPU voltage offset (EXPERIMENTAL): built-in DVFS waits for the initramfs, kernel limits, crash revert, CLI and panels (FINDINGS 133, from kano)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/272",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 273,
+      "kind": "pr",
+      "state": "closed",
+      "title": "U30 Air: USB-C power delivery under TCPM, experimental and off by default (FINDINGS 150)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/273",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 274,
+      "kind": "pr",
+      "state": "closed",
+      "title": "U30 Air: the battery LED shows the battery, as ZTE's firmware (FINDINGS 151)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/274",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 275,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Reinstall after make-room: Enter chooses what fits; the grow question warns (FINDINGS 153)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/275",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 277,
+      "kind": "pr",
+      "state": "closed",
+      "title": "U30 Air network LED: the SIM in use (white slot 0, blue slot 1, red no service), as ZTE's firmware (FINDINGS 154)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/277",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 278,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Kernel sources: kernel.org signatures checked against pinned keys, fail closed (FINDINGS 161)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/278",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 279,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Release source: a Mirror field, mu300-update source, and a careful fallback (supersedes #265)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/279",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 280,
+      "kind": "pr",
+      "state": "closed",
+      "title": "images: PNGs recompressed losslessly (3.0 MB to 1.9 MB); ImgBot leaves the SVGs alone (supersedes #245)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/280",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 281,
+      "kind": "pr",
+      "state": "closed",
+      "title": "zram by default: mu300-zram with settings and an off switch, zstd on mainline (FINDINGS 162)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/281",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 282,
+      "kind": "pr",
+      "state": "closed",
+      "title": "wlan (SC2355): mgmt_tx without a channel, station-event bounds (from #237); FINDINGS 80: SAE PMK provenance analysis",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/282",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 283,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mainline: a failed HS400ES falls back to HS200, then HS/DDR52 (FINDINGS 160, #226)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/283",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 284,
+      "kind": "pr",
+      "state": "closed",
+      "title": "tools/smoke.py: the release smoke test (FINDINGS 156)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/284",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 285,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Settings backup and restore: mu300-backup, mu300-api backup.export/import, System > Backup of settings (FINDINGS 155)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/285",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 286,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Disable the U30 Air WPA3-SAE offload in every layer: WPA2-PSK only, migration and notice (FINDINGS 80, 175)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/286",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 287,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Mainline thermal: a trend step_wise can throttle by, thermal-guard backstop, stress stops at 95 C (FINDINGS 166)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/287",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 288,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Downloads behind the VPN kill switch say so; vpn-dae checks the kernel before downloading (FINDINGS 170)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/288",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 289,
+      "kind": "pr",
+      "state": "closed",
+      "title": "cell: cache a complete SIM identity only; keep ICCIDs with letters (FINDINGS 174)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/289",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 291,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Dead downlink on the U30 Air: restart a VPN that started before the bearer; the watchdog sees a dead downlink (FINDINGS 176)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/291",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 292,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-update: a kernel update fits the 804 MiB region (FINDINGS 177)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/292",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 293,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-update: a system the run replaced gets the slot image's module set from <os>.old (FINDINGS 177)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/293",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 294,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Magisk workflow: the mirror cleanup skips the mirror's default branch",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/294",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 295,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-update: no boot image whose init cannot find this disk; arm the trial with the new system's mu300-next-boot (#290)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/295",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 296,
+      "kind": "pr",
+      "state": "closed",
+      "title": "init: boot a system in a GPT partition named mu300root (another installer's layout, #290); bundles say gpt-root",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/296",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 297,
+      "kind": "pr",
+      "state": "closed",
+      "title": "installers: another installer's GPT partition named mu300root is an installation, not Android's (#290 follow-up)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/297",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 298,
+      "kind": "pr",
+      "state": "closed",
+      "title": "uninstall.sh/.ps1, reset-password.sh: the GPT partition named mu300root (FINDINGS 179)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/298",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 299,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Wi-Fi AP get_station only for its stations; U30 Air fuel gauge checked against the stock module (FINDINGS 180, 181)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/299",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 300,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Dashboard: QoS of the live WAN's CID, counters on the live device; buttons comment (FINDINGS 183)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/300",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 301,
+      "kind": "pr",
+      "state": "closed",
+      "title": "VoLTE and VoNR per SIM, replayed at every start of the card (FINDINGS 184)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/301",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 302,
+      "kind": "pr",
+      "state": "closed",
+      "title": "init: e2fsck on a root with recorded errors, never a boot gate (FINDINGS 182)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/302",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 303,
+      "kind": "pr",
+      "state": "closed",
+      "title": "panel: Cockpit on the LAN address (FreeBind), no 90 s boot stall",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/303",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 304,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Cockpit's MU300 page complete: eleven tabs through mu300-api, visible with limited access (FINDINGS 187)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/304",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 305,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Each SIM's radio on or off, kept across reboots; all off is a persistent airplane mode (FINDINGS 185)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/305",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 306,
+      "kind": "pr",
+      "state": "closed",
+      "title": "A slot with no card: the dial waits for the card instead of redialling (FINDINGS 186)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/306",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 307,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-voice: NXP or CVS Profile Select; no fractional sleep on OpenWrt",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/307",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 308,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-voice: clock the DSP voice port (IIS1); call uplink audio works",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/308",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 309,
+      "kind": "pr",
+      "state": "closed",
+      "title": "panel: Cockpit back after an offline update; apt never waits without end",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/309",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 310,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-voice: call downlink from the VBC dump, uplink at 16 kHz (FINDINGS 24e)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/310",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 311,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-extra: extras of your own, installed offline from a file by name",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/311",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 312,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-voice, FINDINGS 24e: describe the SIP bridge generically",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/312",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 313,
+      "kind": "issue",
+      "state": "closed",
+      "title": "[bug] hev-socks5-tunnel 因残留 TUN 接口循环崩溃（exit 254）",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/313",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 314,
+      "kind": "issue",
+      "state": "closed",
+      "title": "OpenWrt: modem never starts when shadow-useradd exists (nodes go to the vendor account, daemons stay uid 1000)",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/314",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 315,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Call audio on the mainline kernels (6.18.57, 7.2.11): the Unisoc AGDSP stack, FINDINGS 188",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/315",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 316,
+      "kind": "pr",
+      "state": "closed",
+      "title": "make-release: audit the call audio modules in both mainline bundles",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/316",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 317,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Remove tools/android-import-hotspot.sh (no caller left)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/317",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 318,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Ubuntu hotspot: 20.8 s -> 2.8 s of the boot",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/318",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 319,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Cockpit MU300 page at LuCI parity: locks + boot replay, SMS forwarding, AT history, USB network mode, SIM state",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/319",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 320,
+      "kind": "pr",
+      "state": "closed",
+      "title": "IPA, WCN and Wi-Fi TX log lines at debug level; OpenWrt logd 1 MiB (FINDINGS 191)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/320",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 321,
+      "kind": "pr",
+      "state": "closed",
+      "title": "kernel build: fail when a module fails to compile",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/321",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 322,
+      "kind": "pr",
+      "state": "closed",
+      "title": "update: handle optional kernel releases with nounset enabled",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/322",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 323,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Author, will you continue to develop work related to call audio on your end",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/323",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 324,
+      "kind": "pr",
+      "state": "closed",
+      "title": "android-run decides the vendor daemons' uid for nodes and daemons alike (#314)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/324",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 325,
+      "kind": "pr",
+      "state": "closed",
+      "title": "audio: point at the public mu300-audio repository; fictional sample number",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/325",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 326,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-voice: no player left behind on TERM; audio-sipc: drop DSP replies nobody waited for (FINDINGS 188)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/326",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 327,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-voice dtmf: send DTMF on the call that is up, only while its audio runs (FINDINGS 24d)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/327",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 328,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Comments: describe the call-bridging use generically",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/328",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 329,
+      "kind": "pr",
+      "state": "closed",
+      "title": "VoLTE video calls on the mainline kernels: ims_bridge built and loaded, mu300-voice call --video (FINDINGS 192)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/329",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 330,
+      "kind": "pr",
+      "state": "closed",
+      "title": "tests: fix the Led.test_v50 flake (a siren read the device file mid-rewrite)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/330",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 331,
+      "kind": "issue",
+      "state": "closed",
+      "title": "`FE_ST_VOICE_C` runs at full rate for me with a 960-frame capture period",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/331",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 332,
+      "kind": "issue",
+      "state": "closed",
+      "title": "V50 / MU3351: the external SIM slot cannot be selected on OpenWrt (only slot 1/2 exposed)",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/332",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 333,
+      "kind": "pr",
+      "state": "closed",
+      "title": "init, mu300-update: kanoqwq's #290 storage fixes our tree lacked (FINDINGS 192)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/333",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 334,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-voice: the echo ends with the call",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/334",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 335,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Ubuntu: mask alsactl's restore of the sound card (FINDINGS 193, #331)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/335",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 336,
+      "kind": "pr",
+      "state": "closed",
+      "title": "5.4 audio: FE_ST_VOICE_C's MCDT watermark and DMA fragment as module parameters",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/336",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 337,
+      "kind": "pr",
+      "state": "closed",
+      "title": "FINDINGS 193: the tap at the vendor's framing runs at full rate in a call (#331)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/337",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 338,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Support the project: GitHub Sponsors",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/338",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 339,
+      "kind": "issue",
+      "state": "closed",
+      "title": "wcn_bsp: edma_pending_q_buffer floods the log at KERN_ERR from 44 s after boot (7.2.11, v2026.10.19.1)",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/339",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 340,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Call audio leaves the images: the audio extra for all three kernels (FINDINGS 194)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/340",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 341,
+      "kind": "pr",
+      "state": "closed",
+      "title": "USB 3 lanes follow the plug: TCA flip and PTN38003A redriver at every attach (#54)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/341",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 342,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Linux 7.3 as a fourth kernel (mu300-update kernel 7.3)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/342",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 343,
+      "kind": "pr",
+      "state": "closed",
+      "title": "U30 Air: the CP after a charger boot (#253), power-on on charge, low-battery poweroff (from kanoqwq)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/343",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 344,
+      "kind": "pr",
+      "state": "closed",
+      "title": "V50: choose the built-in or external SIM card (kanoqwq's board table and driver; #332)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/344",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 345,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Wi-Fi PCIe RX: the push interrupt hands up completed descriptors; refill resume (opt-in); 5.4 event bounds (FINDINGS 195, kanoqwq)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/345",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 346,
+      "kind": "pr",
+      "state": "closed",
+      "title": "kanoqwq's Oct 18-19 misc: 152 auto mode, V50/SA network LED, SFUN radio off, U-APSD off, CPU cores + opt-in low latency, U30/V50 voltage firmware (FINDINGS 198-203)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/346",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 347,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Site: sponsor button on the first screen and the web installer",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/347",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 348,
+      "kind": "issue",
+      "state": "closed",
+      "title": "总是会报错这个，看看脚本能不能调整一下",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/348",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 349,
+      "kind": "issue",
+      "state": "closed",
+      "title": "U30 Air (vendor 5.4): distinguish FGU estimate from system UI SOC; do not infer Full from USB + 100%",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/349",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 350,
+      "kind": "issue",
+      "state": "closed",
+      "title": "强烈期盼大佬增加M3机型！！！",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/350",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 351,
+      "kind": "issue",
+      "state": "closed",
+      "title": "刷openwrt的WiFi功率、信号信息不显示",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/351",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 352,
+      "kind": "issue",
+      "state": "closed",
+      "title": "F50/MU300: Linux boot from SD card did not complete; mmc1 I/O errors in collected logs",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/352",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 353,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Hi, does mu300-linux support the ZTE F50 Pro (MU3356)?",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/353",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 354,
+      "kind": "pr",
+      "state": "closed",
+      "title": "FINDINGS 205: the U30 Air's USB 3 link in device mode follows the plug orientation (#54)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/354",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 355,
+      "kind": "pr",
+      "state": "closed",
+      "title": "phy-sprd-ums9620: do not flip the TCA when there is no redriver to follow it (draft, #341/#54)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/355",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 356,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Band lock returns ok in 0.03 s and never changes the modem (U30 Air, 7.2.11)",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/356",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 357,
+      "kind": "pr",
+      "state": "closed",
+      "title": "install.ps1: define the resume and GPT helpers before the resume path uses them",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/357",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 358,
+      "kind": "pr",
+      "state": "closed",
+      "title": "install.ps1: define the resume and GPT helpers before the resume path uses them (#357)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/358",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 359,
+      "kind": "pr",
+      "state": "closed",
+      "title": "wcn_bsp, wlan (PCIe): EDMA backpressure is not logged as an error; a failed direct push clears the channel (#339)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/359",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 360,
+      "kind": "pr",
+      "state": "closed",
+      "title": "FINDINGS 205: the U30 Air's USB 3 link in device mode follows the plug orientation (#54)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/360",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 361,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Band locks: say when a lock is refused; a modem ERROR is not saved as applied (#356)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/361",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 362,
+      "kind": "pr",
+      "state": "closed",
+      "title": "kanoqwq's kernel patches: U30 Air charger CV/timer (on), 3 A and NCM busy retry (off by default)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/362",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 363,
+      "kind": "pr",
+      "state": "closed",
+      "title": "kanoqwq Oct 20-22 ports: sysupgrade restore, boot-control check, SIM event, U30 LED, panel (includes #364, #365)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/363",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 364,
+      "kind": "pr",
+      "state": "closed",
+      "title": "kanoqwq's fixes: SIM ready reports with trailing numbers, U30 Air charging light after a steady one (FINDINGS 210)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/364",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 365,
+      "kind": "pr",
+      "state": "closed",
+      "title": "kanoqwq's panel additions: power off or restart, manual cell lock, battery bar (FINDINGS 211)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/365",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 366,
+      "kind": "pr",
+      "state": "closed",
+      "title": "FINDINGS 206: 7.3 released in v2026.10.22.1; F50-B 10 of 10 boots on 7.3",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/366",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 367,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Modules whose names differ only in case: refuse case-ignoring staging, audit both, installers read the tarball (FINDINGS 212)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/367",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 368,
+      "kind": "issue",
+      "state": "closed",
+      "title": "感谢大佬的开源",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/368",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 369,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Data usage is always 0 with the internal SIM: mu300-traffic counts sipa_eth0 while the WAN is sipa_eth8",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/369",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 370,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Kernel oops on an adbd restart: a double free in f_ncm/f_rndis on every mainline kernel, fixed (patch 0027, FINDINGS 213)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/370",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 371,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Boot time on the U30 Air: mobile data at 14.5 s instead of 34 s, 2.4x faster (FINDINGS 214)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/371",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 372,
+      "kind": "pr",
+      "state": "closed",
+      "title": "CPU load: idle 0.3 % of a core instead of 9.5-11 %, the home page 2.6 % instead of 70.7 % (FINDINGS 215-217)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/372",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 373,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Cluster power-down: USB, IPA and PCIe interrupts wake CPU0's cluster (ums9620_lpintc, FINDINGS 218)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/373",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 374,
+      "kind": "pr",
+      "state": "closed",
+      "title": "usb: avoid repeated gadget teardown during recovery",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/374",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 375,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Mainline 6.18.58 and 7.2.12",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/375",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 376,
+      "kind": "issue",
+      "state": "closed",
+      "title": "LuCI pages fail when a browser extension overwrites the global translator with Lodash",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/376",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 377,
+      "kind": "pr",
+      "state": "closed",
+      "title": "cell: read the IMEI over diag when AT+CGSN answers zeros",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/377",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 378,
+      "kind": "pr",
+      "state": "closed",
+      "title": "panel: show both IMEIs, mark the card in use and copy on click",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/378",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 379,
+      "kind": "pr",
+      "state": "closed",
+      "title": "buttons: one Wi-Fi hold wakes and toggles the hotspot, and the page's off can be undone",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/379",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 380,
+      "kind": "pr",
+      "state": "closed",
+      "title": "luci-app-mu300: show the USB-C link speed in the dashboard hero",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/380",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 381,
+      "kind": "pr",
+      "state": "closed",
+      "title": "FINDINGS 219: call audio on 5.4, a two-minute card bind and a WARN at every unbind",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/381",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 382,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Tests on main: fix the HotspotVerify and VpnUplink failures, and each_shell's spurious GeneratorExit errors",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/382",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 383,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Settings backup fails with `unknown-field: ubus_rpc_session` on v2026.10.23.1",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/383",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 384,
+      "kind": "pr",
+      "state": "closed",
+      "title": "liuwang97's #370 and #373: the f_ncm/f_rndis double free (patch 0027, FINDINGS 213) and the lpintc wake sources (FINDINGS 218)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/384",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 385,
+      "kind": "issue",
+      "state": "closed",
+      "title": "[F50 Storage Edition 256G, 7.2.8] Unused sdio_wifi host (22220000.sdio / mmc2) continuously logs unexpected command interrupts",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/385",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 386,
+      "kind": "issue",
+      "state": "closed",
+      "title": "U30 Air (U30AirV1.0.0B33, 32 GB): BROM works and a full backup is verified, but a modified uboot_a is always rejected",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/386",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 387,
+      "kind": "pr",
+      "state": "closed",
+      "title": "LTE band locks: the U30 Air's W25.13.5 table is 0,450,0,149,0",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/387",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 388,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-sim: default takes 1|2 and says so, select keeps 0|1",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/388",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 389,
+      "kind": "issue",
+      "state": "closed",
+      "title": "sprd_wlan_combo: a non-kmalloc page freed in sc2355_pcie_tx_data_pop_list, then a wild pointer in __kmalloc → kernel panic (6.18.58, F50, v2026.10.23.2)",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/389",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 390,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Trim call-audio documentation",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/390",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 391,
+      "kind": "pr",
+      "state": "closed",
+      "title": "OpenWrt 25.12.6 for the OpenWrt systems and the lang extra",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/391",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 392,
+      "kind": "pr",
+      "state": "closed",
+      "title": "OpenWrt rootfs: verify sha256sums' usign signature against the pinned 25.12 key",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/392",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 393,
+      "kind": "issue",
+      "state": "closed",
+      "title": "update problem",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/393",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 394,
+      "kind": "pr",
+      "state": "closed",
+      "title": "LTE band locks: each board's own LTE table; automatic reads as nothing locked",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/394",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 395,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Remove call-audio integration from MU300 releases",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/395",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 396,
+      "kind": "issue",
+      "state": "closed",
+      "title": "U30 Air with UFS storage (1 TB, Samsung KLUGGARHGB-B0E1): internal storage not detected — UFS support request + device data",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/396",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 397,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Remove remaining call-audio research notes",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/397",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 398,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Add cached serving-cell LBS panel",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/398",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 399,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Panel and runtime fixes from kanoqwq: stale \"No response\", board.json, Wi-Fi readiness, LEDs, thermal-guard, switch",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/399",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 400,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Mainline: oops=panic and nmi_watchdog=panic on the command line",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/400",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 401,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Build checks from kanoqwq: no stale vendor module in a bundle, no Wi-Fi tree of another patch set",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/401",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 402,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Kernel and driver fixes from kanoqwq: U30 Air CV 4.304 V (REG04 0x70), PD receive wait, small robustness fixes",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/402",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 403,
+      "kind": "pr",
+      "state": "closed",
+      "title": "V50 NFC tag from kanoqwq: mu300-nfc on reset line 189 from the device tree (FINDINGS 229)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/403",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 404,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-power: U30 Air charging controls (resume level, pause by hand, full once)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/404",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 405,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-traffic: daily quota, count mode and plan name (kano's traffic plans)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/405",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 406,
+      "kind": "pr",
+      "state": "closed",
+      "title": "LED settings from kanoqwq in mu300-led: lamp switches, brightness, boot indicator, heat alarm light; System > LEDs page",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/406",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 407,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Panel: TCP congestion control, boot state, hotspot per AP, USB checks (from kanoqwq)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/407",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 408,
+      "kind": "pr",
+      "state": "closed",
+      "title": "7.2/7.3 skip the PCIe link wait at probe; UCLAMP and THERMAL_NETLINK (from kanoqwq, FINDINGS 225)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/408",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 409,
+      "kind": "pr",
+      "state": "closed",
+      "title": "SMS forwarding extras from kano (presets, secret, timeout, battery notices) and the SIM storage line",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/409",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 410,
+      "kind": "pr",
+      "state": "closed",
+      "title": "FINDINGS 225-229 in number order",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/410",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 411,
+      "kind": "pr",
+      "state": "closed",
+      "title": "5.4: the Wi-Fi TX and SDHCI fixes mainline has (kanoqwq, FINDINGS 230)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/411",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 412,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Mainline: no fuel gauge or charger on the F50 and V50 (kanoqwq 0019, FINDINGS 232)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/412",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 413,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Panel locks: each change is a job the page follows to its end (kanoqwq lock-jobs, FINDINGS 233)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/413",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 414,
+      "kind": "pr",
+      "state": "closed",
+      "title": "APN settings for one SIM card only: the ICCID binding of kanoqwq's profiles (FINDINGS 231)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/414",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 415,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Panel restore past carried Cockpit links; traffic.set takes numbers; tr/zh sound line",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/415",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 416,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Signed release diffs: download only what changed (port of kanoqwq's OTA diff)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/416",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 417,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Locks: show the reset state at once, not the pre-reset cache",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/417",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 418,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Mainline 6.18.59 and 7.2.13 (kernel.org stable, 2026-10-26)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/418",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 419,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Diffs: fixes from testing v2026.10.27.3 (openssl on the Mac, ping's capability on Ubuntu)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/419",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 420,
+      "kind": "issue",
+      "state": "closed",
+      "title": "distfeeds.list still points at 25.12.5 after the 25.12.6 move — any kmod-dependent package fails with a confusing \"breaks\" error",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/420",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 421,
+      "kind": "issue",
+      "state": "closed",
+      "title": "[OpenWrt] Post-update package restore blocked when DNS depends on the missing AdGuardHome package",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/421",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 422,
+      "kind": "issue",
+      "state": "closed",
+      "title": "A restart while the kernel step was still running left 307 kernel modules as 0-byte files (v2026.10.27.2, 7.3)",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/422",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 423,
+      "kind": "issue",
+      "state": "closed",
+      "title": "7.3 (v2026.10.27.2): sprd_wlan_combo Oopses in sprd_iface_probe on the first probe, 25 s after boot — reverting the two WCN modules fixes it",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/423",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 424,
+      "kind": "issue",
+      "state": "closed",
+      "title": "F50 Wi-Fi Issues 2.4GHz",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/424",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 425,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Parity with 5.4: nothing the vendor kernel has may go missing on mainline unsaid",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/425",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 426,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Mainline parity: the SoC's TRNG (rng@e0000) gives /dev/hwrng",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/426",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 427,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Mainline parity: the SoC's ID registers and model (sprd_soc_id, sprd_manufacturer_model)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/427",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 428,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-traffic: count the interface mobile data uses now (internal SIM: sipa_eth8)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/428",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 429,
+      "kind": "pr",
+      "state": "closed",
+      "title": "LuCI: keep translations when a browser extension overwrites window._",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/429",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 430,
+      "kind": "pr",
+      "state": "closed",
+      "title": "LTE locks: the U30 Air W25.13.5 table (finishes #387 by Sheldontao)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/430",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 431,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Home: serving cell TAC and cell ID in decimal (finishes #398 by gonav8)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/431",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 432,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Wi-Fi: 2.4 GHz with Auto channel starts again after a band change (fixes #424)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/432",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 433,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Update: a distfeeds.list of the user's follows the new OpenWrt release",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/433",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 434,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Mainline parity: the gadget's MIDI function (usb_f_midi), ALSA core built in as on 5.4",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/434",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 435,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Idle CPU: the shell daemons start no process for a look that finds nothing new (part A of #372)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/435",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 436,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-api: ubus_rpc_session is not an unknown field",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/436",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 437,
+      "kind": "pr",
+      "state": "closed",
+      "title": "User packages: say at once when DNS waits on a package to come back; retry --dns",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/437",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 438,
+      "kind": "pr",
+      "state": "closed",
+      "title": "LuCI Update page: kernel 7.3 is a valid choice",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/438",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 439,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Kernel step: a restart in its middle no longer leaves modules the kernel does not match",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/439",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 440,
+      "kind": "pr",
+      "state": "closed",
+      "title": "U30 Air: load the modem after a charger boot by default (fixes #253)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/440",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 441,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Mainline parity: ZTE card holder detection, board state and the U30 Air's SAR sensor",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/441",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 442,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Buttons: a restart no longer leaves a second key reader; procd respawns thermal-guard",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/442",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 443,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Mainline parity: CPU hotplug cooling (thermal-cpu-0/1/2)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/443",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 444,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Mainline parity: UMP9621/UMP9622 PMICs, tsensor zones, efuse, vibrator, 7 s reset, PMIC syscons",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/444",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 445,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Mainline parity: Type-C port, partner, extcon and BC1.2 by default (sc27xx_typec, sprd_bc1p2)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/445",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 446,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Mainline parity: U30 Air charge policy (expired mode) and battery cooling device",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/446",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 447,
+      "kind": "pr",
+      "state": "closed",
+      "title": "user packages: install a package kept from a file again after an update",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/447",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 448,
+      "kind": "pr",
+      "state": "closed",
+      "title": "carry: a service the previous system had from another package stays enabled",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/448",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 449,
+      "kind": "pr",
+      "state": "closed",
+      "title": "carry: a service the previous system had from another package stays enabled (finishes #448)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/449",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 450,
+      "kind": "pr",
+      "state": "closed",
+      "title": "user packages: install a package kept from a file again after an update (finishes #447)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/450",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 451,
+      "kind": "pr",
+      "state": "closed",
+      "title": "installer: an OpenClash option, on by default, installed as an extra at OpenWrt's first boot",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/451",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 452,
+      "kind": "pr",
+      "state": "closed",
+      "title": "USB network at boot: one gadget rebind (LAN hook waits for adbd's); lease check asks for the USB host's",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/452",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 453,
+      "kind": "pr",
+      "state": "closed",
+      "title": "boot/init: /run is root's (0755), not world-writable",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/453",
+      "disposition": "confirmed_missing",
+      "reason": "RUN-MODE"
+    },
+    {
+      "number": 454,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Mainline: DDR frequency scaling (sprd_ddr_dfs) and the unused MM and DPU/VSP power domains off (FINDINGS 238)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/454",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 455,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Installer: one guided first-install package for non-technical users",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/455",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 456,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Add ZTE M3 (MU5352) support using the existing U30 Air hardware path",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/456",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 457,
+      "kind": "pr",
+      "state": "closed",
+      "title": "traffic: what is left of a cap comes first, and a yearly plan with corrections by the remaining",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/457",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 458,
+      "kind": "pr",
+      "state": "open",
+      "title": "Guard existing TCP ADB installer sessions and reconnects",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/458",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 459,
+      "kind": "issue",
+      "state": "open",
+      "title": "U30 Air: USB host mode breaks charging after reboot; peripheral detection fails after hot-unplug charger",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/459",
+      "disposition": "not_confirmed",
+      "reason": "报告或假说不能证明本分支有相同根因"
+    },
+    {
+      "number": 460,
+      "kind": "pr",
+      "state": "open",
+      "title": "sim: add SIM2 NR locks with model defaults and experimental F50/V50 support",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/460",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 461,
+      "kind": "issue",
+      "state": "closed",
+      "title": "USB charging is slow",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/461",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 462,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Mainline: DDR and modem DVFS, the DDR controller driver and the passive governor, as on 5.4",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/462",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 463,
+      "kind": "pr",
+      "state": "closed",
+      "title": "kanoqwq's U30 Air fixes: BC1.2 by the USB PHY, SIPA thread lifecycle, charge-voltage audit",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/463",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 464,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Dashboard and radio from kanoqwq: the delegate's readiness, \"No SIM card\", roaming now, busy signal",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/464",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 465,
+      "kind": "pr",
+      "state": "closed",
+      "title": "kanoqwq's power and services work: CPU0 idle all-or-nothing, voltage keep-good (off), quieter SMS and data loops",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/465",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 466,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Storage: one lookup for the internal disk, eMMC or UFS (#396, step 1)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/466",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 467,
+      "kind": "pr",
+      "state": "closed",
+      "title": "UFS units on the 5.4 kernel: the make-room path on 4096-byte blocks (#396, step 2)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/467",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 468,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Make room while Android keeps its data: online F2FS shrink of userdata (method: dikeckaan; implementation: kanoqwq)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/468",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 469,
+      "kind": "pr",
+      "state": "closed",
+      "title": "sprd_dvfs: list files stay within the sysfs page",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/469",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 470,
+      "kind": "issue",
+      "state": "closed",
+      "title": "OpenWrt: false-positive \"missing kmod-nft-socket / kmod-nft-tproxy\" — nftables TPROXY is already built into the kernel",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/470",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 471,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Dashboard shows no signal (RSRP/RSRQ null) on 5G SA: stat=8 not treated as registered in mu300-dash-cell",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/471",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 472,
+      "kind": "issue",
+      "state": "closed",
+      "title": "[Feature Request] Add an option to update without keeping user configurations/packages in mu300-update and Web Panel",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/472",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 473,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Installers: Android's USB set to adb alone for the run (MTP off)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/473",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 474,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Online shrink: fixes from the F50-B device test (32-bit sh offsets, USB drop after restart, gib)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/474",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 475,
+      "kind": "pr",
+      "state": "closed",
+      "title": "tests: ndp-learn monitor test waits for the round to finish",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/475",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 476,
+      "kind": "pr",
+      "state": "closed",
+      "title": "OpenWrt: package built-in nft socket and TPROXY capabilities",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/476",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 477,
+      "kind": "pr",
+      "state": "closed",
+      "title": "docs: call audio package is for sponsors (minimum 10 USD)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/477",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 478,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mu300-device-code: per-device code for mu300-audio licences",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/478",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 479,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Installers: ask about the audio package; the web installer adds it (sponsors)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/479",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 480,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Revert sponsors-only audio notes (#477)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/480",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 481,
+      "kind": "pr",
+      "state": "closed",
+      "title": "USB network \"multi\" (NCM + RNDIS in one configuration) and net-name eth",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/481",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 482,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Retire kernel 7.2: move every 7.2 device to 7.3",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/482",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 483,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Mainline 6.18.60 and 7.3.1",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/483",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 484,
+      "kind": "pr",
+      "state": "closed",
+      "title": "extras: add optional Passwall2 with shared cores and installer support",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/484",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 485,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Magisk zip test: 11 zips since 7.2 was retired",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/485",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 486,
+      "kind": "pr",
+      "state": "closed",
+      "title": "parity: 5.4-build.list without snd_aloop and snd_dummy",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/486",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 487,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Online shrink: accept superblock copies that differ only in the kernel version string",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/487",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 488,
+      "kind": "pr",
+      "state": "closed",
+      "title": "ndp-learn: publish the router's own address on the LAN",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/488",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 489,
+      "kind": "pr",
+      "state": "closed",
+      "title": "luci: add an optional browser speed test for MU300",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/489",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 490,
+      "kind": "issue",
+      "state": "closed",
+      "title": "U30 Air: charging starts only when the cable is attached at boot; a replug afterwards never resumes it",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/490",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 491,
+      "kind": "issue",
+      "state": "closed",
+      "title": "U30 Air: saved \"boot on SIM2\" preference reverts to SIM1 after a charger boot",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/491",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 492,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Add read-only F50 audio and kernel ABI diagnostics",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/492",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 493,
+      "kind": "pr",
+      "state": "closed",
+      "title": "docs: diagnose rpcd FD exhaustion and provide temperature sampler workaround",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/493",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 494,
+      "kind": "pr",
+      "state": "closed",
+      "title": "sim: preserve the selected SIM across charging-only boots",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/494",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 495,
+      "kind": "issue",
+      "state": "open",
+      "title": "OpenWrt: no mobile data on IPv6-only carriers (464XLAT): mobile-data requires IPv4 in +CGCONTRDP; patch + userspace CLAT attached",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/495",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 496,
+      "kind": "issue",
+      "state": "closed",
+      "title": "5G TX: TLS bad_record_mac when two skbs go to the IPA back to back",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/496",
+      "disposition": "not_confirmed",
+      "reason": "报告或假说不能证明本分支有相同根因"
+    },
+    {
+      "number": 497,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Proposal: list UU Linker as a community companion app in the README",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/497",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 498,
+      "kind": "issue",
+      "state": "closed",
+      "title": "SIPA receive ring overflow on the downlink endpoint (`sipa overflow on ep:1`) stalls the downlink",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/498",
+      "disposition": "not_confirmed",
+      "reason": "报告或假说不能证明本分支有相同根因"
+    },
+    {
+      "number": 499,
+      "kind": "issue",
+      "state": "closed",
+      "title": "新问题",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/499",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 500,
+      "kind": "issue",
+      "state": "closed",
+      "title": "[Bug] 面板蜂窝遥测永久停在 “Modem busy” —— 采集器在身份阶段阻塞于 /dev/sdiag_nr 的不可中断读",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/500",
+      "disposition": "not_confirmed",
+      "reason": "报告或假说不能证明本分支有相同根因"
+    },
+    {
+      "number": 501,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Clock is wrong after every power cycle (no RTC backup): hostname-only NTP cannot recover when DNS goes through a proxy",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/501",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 502,
+      "kind": "issue",
+      "state": "closed",
+      "title": "PHY CP assert twice in 12.7 days (`nr_tfc.c:1001`, then `nr_pdsch.c:2092` / `g_pdsch_watchDog`) — each reset costs 2 min of mobile data because the 300 s CP dump blocks it (F50, v2026.11.02.1, 6.18.60)",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/502",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 503,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Bluetooth LE on Marlin3: leave address resolution to the host (FINDINGS 243)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/503",
+      "disposition": "driver_candidate",
+      "reason": "BT-LL-PRIVACY：源码缺口，未宣称本机复现"
+    },
+    {
+      "number": 504,
+      "kind": "pr",
+      "state": "closed",
+      "title": "ufs: accept the firmware DT (sprd,ufshc) and enable the UFS host (#396)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/504",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 505,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Wi-Fi Direct (P2P GO) on the SC2355: two hostap fixes make a phone join; the firmware beacons one AP at a time",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/505",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 506,
+      "kind": "issue",
+      "state": "closed",
+      "title": "提示引导已锁定 F50 存储版256GB 已经root安装了面具，F50SPV1.0.0B08",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/506",
+      "disposition": "not_confirmed",
+      "reason": "报告或假说不能证明本分支有相同根因"
+    },
+    {
+      "number": 507,
+      "kind": "issue",
+      "state": "closed",
+      "title": "SMS: emoji (characters above U+FFFF) are garbled on receive and silently lost on send (sms-pdu.awk UCS-2)",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/507",
+      "disposition": "confirmed_missing",
+      "reason": "SMS-UTF16"
+    },
+    {
+      "number": 508,
+      "kind": "issue",
+      "state": "closed",
+      "title": "F50 LED灯控制部分模块未加载解决 F50 (5.4, OpenWrt): Wi-Fi LED (keyboard-backlight) never appears — leds-sc27xx-keypad is not autoloaded",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/508",
+      "disposition": "not_applicable",
+      "reason": "仅上游5.4路径，本分支发布6.18/7.2"
+    },
+    {
+      "number": 509,
+      "kind": "pr",
+      "state": "open",
+      "title": "fix(openwrt): propagate modem IPv6 DNS to downstream routers",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/509",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 510,
+      "kind": "issue",
+      "state": "closed",
+      "title": "U30 Air: a charger-started boot brings the access point back up",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/510",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 511,
+      "kind": "issue",
+      "state": "closed",
+      "title": "IPV6 isn't available on certain devices and with certain settings",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/511",
+      "disposition": "not_confirmed",
+      "reason": "报告或假说不能证明本分支有相同根因"
+    },
+    {
+      "number": 512,
+      "kind": "pr",
+      "state": "closed",
+      "title": "openwrt: spread network RX softirqs to the big cores",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/512",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 513,
+      "kind": "issue",
+      "state": "closed",
+      "title": "V50 (MU3351): download-mode entry / U1TXD test point location — device has no power button",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/513",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 514,
+      "kind": "pr",
+      "state": "closed",
+      "title": "UFS: accept the firmware DT (sprd,ufshc) and enable the UFS host (#396, from #504)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/514",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 515,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Bluetooth LE on Marlin3: leave address resolution to the host (from #503, FINDINGS 243)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/515",
+      "disposition": "driver_candidate",
+      "reason": "BT-LL-PRIVACY：源码缺口，未宣称本机复现"
+    },
+    {
+      "number": 516,
+      "kind": "pr",
+      "state": "closed",
+      "title": "SIM: keep the selected SIM across charging-only boots (#491, from #494)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/516",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 517,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Issue fixes: 5G SA stat 8, F50 Wi-Fi LED on 5.4, charging boot hotspot, SMS emoji",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/517",
+      "disposition": "confirmed_missing",
+      "reason": "SMS-UTF16"
+    },
+    {
+      "number": 518,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Online shrink: superblock copies that differ only in the kernel version string (from #487)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/518",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 519,
+      "kind": "pr",
+      "state": "closed",
+      "title": "traffic: what is left of a cap comes first, and a yearly plan (from #457)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/519",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 520,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Port kanoqwq's driver and system fixes of Nov-Dec 2026",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/520",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 521,
+      "kind": "pr",
+      "state": "closed",
+      "title": "README: ZTE V50 officially supported (tested on a V50)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/521",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 522,
+      "kind": "pr",
+      "state": "closed",
+      "title": "wlan: unicast IPv6 reaches stations without a DHCPv4 exchange, mainline and 5.4 (#511)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/522",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 523,
+      "kind": "pr",
+      "state": "closed",
+      "title": "SMS: emoji stay intact in received and sent text, and in USSD (#507)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/523",
+      "disposition": "confirmed_missing",
+      "reason": "SMS-UTF16"
+    },
+    {
+      "number": 524,
+      "kind": "pr",
+      "state": "closed",
+      "title": "wlan (SC2355 PCIe): the firmware gets the regulatory domain again after each power-on",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/524",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 525,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Hotspot country selectable (CLI, API, LuCI dashboard, Cockpit)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/525",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 526,
+      "kind": "pr",
+      "state": "closed",
+      "title": "OpenWrt: allow unsigned packages in LuCI's package manager (option, off by default)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/526",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 527,
+      "kind": "pr",
+      "state": "closed",
+      "title": "OpenWrt: forwarded connections take the fast path on the real LAN ports (usb0, wlan0), not br-lan (kano)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/527",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 528,
+      "kind": "pr",
+      "state": "closed",
+      "title": "README and site titles: add the ZTE V50",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/528",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 529,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Mainline 6.18.67 and 7.3.8 (kernel.org stable, 2026-12-06); patch 0026 is upstream now",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/529",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 530,
+      "kind": "pr",
+      "state": "closed",
+      "title": "test_sms_forward: fix the flaky test-gate check (gap 2 s, not 1)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/530",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 531,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Website: /login/ page that shows an NFC login code",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/531",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 532,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Security: NFC/2FA login protection and the reset pin (U30 Air, V50)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/532",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 533,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Ubuntu images: newest packages (dist-upgrade) on a freshly pulled base",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/533",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 534,
+      "kind": "pr",
+      "state": "closed",
+      "title": "sipa_v3: fix TX skb ownership, completion reclaim race, and RX DMA sync",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/534",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 535,
+      "kind": "pr",
+      "state": "closed",
+      "title": "The global ZTE V50 (MU3351_GEN_HK b03): it installs as the Chinese one (FINDINGS 245)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/535",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 536,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Two kano fixes that never landed: mobile-data down cancels a bring-up; cell neighbour parsing",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/536",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 537,
+      "kind": "pr",
+      "state": "open",
+      "title": "wlan (5.4): unicast IPv6 without a DHCPv4 exchange (#511, finishes #522)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/537",
+      "disposition": "not_applicable",
+      "reason": "仅上游5.4路径，本分支发布6.18/7.2"
+    },
+    {
+      "number": 538,
+      "kind": "pr",
+      "state": "closed",
+      "title": "OpenWrt: built-in nft socket and TPROXY declared as packages (finishes #476, closes #470)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/538",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 539,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Panel: a diag read that never returns no longer holds the collector (#500)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/539",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 540,
+      "kind": "pr",
+      "state": "closed",
+      "title": "OpenWrt: network RX on the fast cores (finishes #512)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/540",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 541,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Releases: a \"What's new\" list in the notes and in both Telegram messages",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/541",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 542,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Bluetooth gateway: no error tracebacks when a client disconnects before the reply",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/542",
+      "disposition": "confirmed_missing",
+      "reason": "BT-CLIENT-CLOSE"
+    },
+    {
+      "number": 543,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Modem: also drain the physical-layer log channel, so it cannot fill up and stall the modem",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/543",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 544,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Kernel: the unused camera and display power domains are switched off to save power",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/544",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 545,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Docs: U30 Air battery power measurements and a USB Wi-Fi (MT7921AU) finding, with the measuring scripts",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/545",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 546,
+      "kind": "pr",
+      "state": "closed",
+      "title": "F50: USB 3 devices in host mode work in both plug orientations (lanes follow the Type-C CC pin)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/546",
+      "disposition": "driver_candidate",
+      "reason": "USB3-CC：源码缺口，未宣称本机复现"
+    },
+    {
+      "number": 547,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Dashboard: the LTE Timing Advance and the rough distance to the cell",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/547",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 548,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Installer: a clear message when the device has no root, and su found at /debug_ramdisk/su on Android 13 Magisk",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/548",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 549,
+      "kind": "pr",
+      "state": "closed",
+      "title": "OpenWrt: a value with a line break no longer passes our ucode checks (ucode 2026.07.09)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/549",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 550,
+      "kind": "pr",
+      "state": "closed",
+      "title": "OpenWrt (kano line): panel input checks match the whole value, so a second line can't reach an AT command",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/550",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 551,
+      "kind": "pr",
+      "state": "closed",
+      "title": "SMS forwarding: notices for incoming, missed and ended calls",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/551",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 552,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Release workflow: kernel outputs from the cache no longer fail as stale builds",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/552",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 553,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Backup: the settings backup now keeps the data usage count, and a restore merges it in",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/553",
+      "disposition": "excluded_feature_or_policy",
+      "reason": "功能、策略、版本或架构变化，不按本轮范围导入"
+    },
+    {
+      "number": 554,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Release workflow: the Telegram release message is sent for every release",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/554",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 555,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Docs: Wi-Fi Direct on the SC2355 (FINDINGS 249, phobbi's report)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/555",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 556,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Releases: the Telegram list shows device changes only, and says when it is cut",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/556",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 557,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Mobile data: sipa_v3 TX skb ownership, completion reclaim race and RX DMA sync fixed (subezhj)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/557",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 558,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Images: the files the build takes from the host are root's",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/558",
+      "disposition": "confirmed_missing",
+      "reason": "MU300-IMAGE-OWNERSHIP"
+    },
+    {
+      "number": 559,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Telegram: the list once per release; a promotion lists every change since the last latest",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/559",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 560,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Updates work again: the images' files are root's (on v2026.12.07.1–.08.3 run chown root:root /opt/mu300/lib/release.pub first)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/560",
+      "disposition": "confirmed_missing",
+      "reason": "MU300-IMAGE-OWNERSHIP"
+    },
+    {
+      "number": 561,
+      "kind": "pr",
+      "state": "closed",
+      "title": "CI: move actions to their Node 24 versions",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/561",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 562,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Release notes: the uid 1001 recovery names the release to update to",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/562",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 563,
+      "kind": "issue",
+      "state": "closed",
+      "title": "install.ps1 refuses an adbkey.pub that has a NUL byte after the key (\"no adb key of this computer to authorise\")",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/563",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 564,
+      "kind": "issue",
+      "state": "closed",
+      "title": "Update from Windows: the vendor tarball has no parent directories under opt/mu300/android/apex, so the delta unpack fails in `carry tarlink`",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/564",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 565,
+      "kind": "issue",
+      "state": "closed",
+      "title": "U30 Air (OpenWrt): after a held power key starts the device from the charging boot, the modem never comes up",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/565",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 566,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Installer (Windows): an adbkey.pub with a stray NUL byte after the key is accepted",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/566",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 567,
+      "kind": "pr",
+      "state": "closed",
+      "title": "README: Community apps, with UU Linker",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/567",
+      "disposition": "excluded_docs_ci",
+      "reason": "文档、测试、发布或社区说明；未确认影响我方交付"
+    },
+    {
+      "number": 568,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Windows updates: vendor tarball lists its directories; tarlink makes a missing one (#564)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/568",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 569,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Charging boot: the key restarts a boot that cannot have a modem (#565)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/569",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 570,
+      "kind": "pr",
+      "state": "closed",
+      "title": "Release notes: the uid 1001 recovery gives every system file back to root",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/570",
+      "disposition": "confirmed_missing",
+      "reason": "MU300-IMAGE-OWNERSHIP"
+    },
+    {
+      "number": 571,
+      "kind": "pr",
+      "state": "closed",
+      "title": "mobile-data, mu300cell: bring up an IPv6-only bearer, and keep it (#495)",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/571",
+      "disposition": "covered_or_different_path",
+      "reason": "已有实现、我方原始修复，或当前正式路径不同；见报告分类"
+    },
+    {
+      "number": 572,
+      "kind": "pr",
+      "state": "closed",
+      "title": "The Telegram group (t.me/mu300projectchat) next to the channel everywhere",
+      "url": "https://github.com/dikeckaan/mu300-linux/pull/572",
+      "disposition": "not_selected",
+      "reason": "筛选后未确认值得新增的本分支缺陷，不据此宣称上游修复无效"
+    },
+    {
+      "number": 573,
+      "kind": "issue",
+      "state": "open",
+      "title": "openwrt-luci（F50 / 5.4 内核）：运营商切换 IPv4 地址时，mu300cell-v6.sh 原地更新 IP 会导致下行假死约 92 秒，直到触发 mobile-data step 2（ifup wan）才恢复",
+      "url": "https://github.com/dikeckaan/mu300-linux/issues/573",
+      "disposition": "not_confirmed",
+      "reason": "报告或假说不能证明本分支有相同根因"
+    }
+  ]
+}

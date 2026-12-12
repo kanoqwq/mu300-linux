@@ -217,6 +217,17 @@ int sprd_rx_defragment_attack_check(struct sprd_priv *priv, struct sk_buff *skb)
 	return 0;
 }
 
+static void rx_skb_forward(struct net_device *ndev, struct sk_buff *skb)
+{
+	/* W2W bypasses sprd_netif_rx(), so initialize Ethernet metadata here.
+	 * Restore the complete frame before entering the normal TX path.
+	 */
+	skb->protocol = eth_type_trans(skb, ndev);
+	skb_reset_network_header(skb);
+	skb_push(skb, ETH_HLEN);
+	dev_queue_xmit(skb);
+}
+
 static void rx_skb_process(struct sprd_priv *priv, struct sk_buff *skb)
 {
 	struct sprd_vif *vif = NULL;
@@ -277,8 +288,7 @@ static void rx_skb_process(struct sprd_priv *priv, struct sk_buff *skb)
 
 	if ((vif->mode == SPRD_MODE_AP ||
 	     vif->mode == SPRD_MODE_P2P_GO) && msdu_desc->uc_w2w_flag) {
-		skb->dev = ndev;
-		dev_queue_xmit(skb);
+		rx_skb_forward(ndev, skb);
 	} else {
 		if ((vif->mode == SPRD_MODE_AP ||
 		     vif->mode == SPRD_MODE_P2P_GO) &&
@@ -290,8 +300,7 @@ static void rx_skb_process(struct sprd_priv *priv, struct sk_buff *skb)
 			    eth->h_proto != htons(ETH_P_IPV6)) {
 				tx_skb = pskb_copy(skb, GFP_ATOMIC);
 				if (likely(tx_skb)) {
-					tx_skb->dev = ndev;
-					dev_queue_xmit(tx_skb);
+					rx_skb_forward(ndev, tx_skb);
 				}
 			}
 		}

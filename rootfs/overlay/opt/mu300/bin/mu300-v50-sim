@@ -130,7 +130,9 @@ ok() {
 wait_card() {
     local n=0 answer
     while [ "$n" -lt 8 ]; do
-        answer=$(query 'AT+CPIN?' 3) || return 1
+        # SIM startup can briefly leave the existing owner without a reply.
+        # Consume this attempt, not the whole readiness/rollback transaction.
+        answer=$(query 'AT+CPIN?' 3) || answer=
         case "$answer" in *'+CPIN:'*) return 0;; esac
         n=$((n+1)); [ "$n" -ge 8 ] || sleep 1
     done
@@ -141,10 +143,16 @@ wait_card() {
 # through this same scoped owner before committing a physical source change.
 # Reuse mobile-data's 30 startup checks; never reset CP.
 wait_radio() {
-    local n=0 state
+    local n=0 state answer
     while [ "$n" -lt 30 ]; do
-        state=$(query 'AT+CFUN?' 4 | sed -n 's/^+CFUN: *\([0124]\)$/\1/p')
-        case "$state" in 1) return 0;; 0|2|4) ;; *) return 1;; esac
+        answer=$(query 'AT+CFUN?' 4) || answer=
+        state=$(printf '%s\n' "$answer" | sed -n 's/^+CFUN: *\([0124]\)$/\1/p')
+        case "$state" in
+            1) return 0;;
+            0|2|4) ;;
+            '') [ -z "$answer" ] || return 1;;
+            *) return 1;;
+        esac
         n=$((n+1)); [ "$n" -ge 30 ] || sleep 1
     done
     return 1
@@ -324,9 +332,15 @@ fi
 mkdir -p "$R/mu300"; : > "$R/mu300/v50-switch-incomplete"
 route() { "$BIN/mobile-data" radio-locked "$BIN/mu300-v50-sim" --route "$1"; }
 restore() {
-    # Restore an inactive source without requiring that disabled/empty stack
-    # to answer CPIN. The old data card is verified by the logical owner next.
-    "$BIN/mobile-data" radio-locked "$BIN/mu300-v50-sim" --pair-route "$previous" && logical "$old_actual" || return 1
+    # An unused peer source may originally be empty. Restore its mux without
+    # demanding an ATR, then verify the original data stack through its owner.
+    # The original active source still requires the full readiness/RF path.
+    if [ "$stack" != "$old_actual" ]; then
+        "$BIN/mobile-data" radio-locked "$BIN/mu300-v50-sim" --pair-route "$previous" || return 1
+    else
+        route "$previous" || return 1
+    fi
+    logical "$old_actual" || return 1
     restore_preference || return 1
     rm -f "$R/mu300/v50-switch-incomplete"
     start_wan

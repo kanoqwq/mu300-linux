@@ -1,4 +1,7 @@
 """Execute the SIPA ndo_start_xmit path under repeated qdisc retries."""
+import os
+import subprocess
+from pathlib import Path
 import unittest
 
 from helpers import TOP
@@ -9,11 +12,11 @@ class SipaRetry(unittest.TestCase):
     run_c = retry.TxRetry.run_c
 
     def test_busy_retains_packet_and_checksum_until_accepted(self):
-        src = TOP / 'upstream/modules/sprd_modem/sipa_v3/sipa_eth.c'
+        src = Path(os.environ.get('SIPA_TEST_SOURCE', TOP / 'upstream/modules/sprd_modem/sipa_v3')) / 'sipa_eth.c'
         text = src.read_text()
         start = text.index('static netdev_tx_t sipa_eth_start_xmit(')
         body = text[start:text.index('\n}', start) + 2]
-        self.run_c(r'''
+        code = r'''
 #include <assert.h>
 #include <stdbool.h>
 #include <stdint.h>
@@ -49,7 +52,7 @@ struct sk_buff {
     unsigned char storage[256], *head, *data;
     unsigned int len, mac_header, network_header, transport_header;
     unsigned short protocol;
-    int ip_summed;
+    int ip_summed, cloned;
 };
 #define ip_hdr(s) ((struct iphdr *)((s)->head+(s)->network_header))
 #define ipv6_hdr(s) ((struct ipv6hdr *)((s)->head+(s)->network_header))
@@ -70,11 +73,21 @@ static int linear_fail, cow_fail, frees, result, pushed, flow_requests, queue_st
 static unsigned char *original_data;
 static unsigned int original_len;
 static __sum16 *check_to_zero;
+static unsigned char *sibling;
+static unsigned char sibling_original[256];
 static int skb_linearize(struct sk_buff *s) { return linear_fail; }
 static void dev_kfree_skb_any(struct sk_buff *s) { ++frees; }
 static unsigned int skb_headroom(struct sk_buff *s) { return s->data-s->head; }
 static int skb_cow_head(struct sk_buff *s,unsigned int n) {
     if(cow_fail)return cow_fail;
+    if(s->cloned) {
+        unsigned data_offset=s->data-s->head;
+        unsigned checksum_offset=check_to_zero?(unsigned char *)check_to_zero-s->head:0;
+        memcpy(s->storage,s->head,sizeof(s->storage));s->head=s->storage;s->data=s->head+data_offset;
+        original_data=s->data;
+        if(check_to_zero)check_to_zero=(__sum16 *)(s->head+checksum_offset);
+        s->cloned=0;
+    }
     unsigned room=skb_headroom(s);
     if(room<n) {
         unsigned delta=n-room;memmove(s->data+delta,s->data,s->len);
@@ -92,6 +105,7 @@ static int sipa_nic_tx(int nic,int src,int netid,struct sk_buff *s) {
     assert(s->data==original_data-(pushed?ETH_HLEN:0));
     assert(s->len==original_len+(pushed?ETH_HLEN:0));
     if (check_to_zero) assert(*check_to_zero==0);
+    if (sibling) assert(!memcmp(sibling,sibling_original,256));
     return result;
 }
 static int sipa_nic_check_flow_ctrl(int nic) { return 1; }
@@ -101,6 +115,7 @@ static void sipa_nic_trigger_flow_ctrl_work(int nic,int error) {
 }
 ''' + body + r'''
 int main(void) {
+    for (int clone=1;clone>=0;clone--)
     for (int raw=1;raw>=0;raw--)
     for (int v6=0;v6<2;v6++)
     for (int udp=0;udp<2;udp++)
@@ -118,6 +133,11 @@ int main(void) {
         skb.ip_summed=partial;
         ip_hdr(&skb)->protocol=udp?IPPROTO_UDP:IPPROTO_TCP;
         tcp_hdr(&skb)->check=0x1234;
+        unsigned char shared[256];sibling=NULL;
+        if(clone) {
+            memcpy(shared,skb.storage,256);memcpy(sibling_original,shared,256);sibling=shared;
+            skb.head=shared;skb.data=shared+(raw?64:50);skb.cloned=1;
+        }
         original_data=skb.data;original_len=skb.len;pushed=raw;
         check_to_zero=partial?&tcp_hdr(&skb)->check:NULL;
         unsigned char original[256];memcpy(original,skb.storage,sizeof(original));
@@ -139,11 +159,15 @@ int main(void) {
         linear_fail=-ENOMEM;
         assert(sipa_eth_start_xmit(&skb,&dev)==NETDEV_TX_OK);
         assert(frees==free_before+1 && stats.tx_dropped==1);
-        linear_fail=0;eth.state=0;
+        linear_fail=0;cow_fail=-ENOMEM;
         assert(sipa_eth_start_xmit(&skb,&dev)==NETDEV_TX_OK);
         assert(frees==free_before+2 && stats.tx_dropped==2);
+        cow_fail=0;eth.state=0;
+        assert(sipa_eth_start_xmit(&skb,&dev)==NETDEV_TX_OK);
+        assert(frees==free_before+3 && stats.tx_dropped==3);
     }
-    assert(flow_requests==16*50 && queue_stops==16*50);
+    assert(flow_requests==32*50 && queue_stops==32*50);
+    sibling=NULL;
     for(unsigned room=0;room<64;room++) {
         struct net_device_stats stats={0};struct sipa_eth_init_data pd={0};
         struct sipa_eth eth={&pd,&stats,DEV_ON,0};struct net_device dev={&eth};
@@ -166,4 +190,11 @@ int main(void) {
     }
     return 0;
 }
-''')
+'''
+        self.run_c(code)
+        old_body = body.replace(
+            'if (unlikely(skb_cow_head(skb, skb->mac_header == skb->network_header ?\n\t\t\t   ETH_HLEN : 0)))',
+            'if (skb->mac_header == skb->network_header && unlikely(skb_cow_head(skb, ETH_HLEN)))')
+        self.assertNotEqual(old_body, body)
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.run_c(code.replace(body, old_body))

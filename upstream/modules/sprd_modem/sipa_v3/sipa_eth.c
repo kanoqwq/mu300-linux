@@ -113,8 +113,8 @@ static netdev_tx_t sipa_eth_start_xmit(struct sk_buff *skb,
 
 	/* Do this before taking pointers to transport checksum fields: expanding
 	 * a cloned/short head can relocate the packet's data. */
-	if (skb->mac_header == skb->network_header &&
-	    unlikely(skb_cow_head(skb, ETH_HLEN))) {
+	if (unlikely(skb_cow_head(skb, skb->mac_header == skb->network_header ?
+			   ETH_HLEN : 0))) {
 		stats->tx_dropped++;
 		dev_kfree_skb_any(skb);
 		return NETDEV_TX_OK;

@@ -46,8 +46,7 @@ wifi_short() {
 
 hotspot_toggle() {
     if is_openwrt; then
-        if ubus call hostapd.wlan0 get_status >/dev/null 2>&1; then wifi down; mu300-led wifi off
-        else wifi up; fi
+        /usr/libexec/unisoc-modem/hotspot toggle
     elif systemctl is-active --quiet mu300-hotspot; then systemctl stop mu300-hotspot
     else systemctl start mu300-hotspot; fi
 }

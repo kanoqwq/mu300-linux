@@ -17,7 +17,9 @@ class PduBoundary(unittest.TestCase):
         # Execute the actual validator in ucode, not a Python translation.
         import json
         source = MODEMD.read_text()
-        source = source[source.index("const LF ="):source.index('\nfunction answer_file')]
+        # Include the production whole-value helper used by one_request().
+        whole = next(line for line in source.splitlines() if line.startswith('function whole('))
+        source = whole + '\n' + source[source.index("const LF ="):source.index('\nfunction answer_file')]
         code = source + '\nfor (let c in ' + json.dumps(commands) + ') print(one_request(c) ? "1\\n" : "0\\n");'
         result = subprocess.run(ucode() + ['-e', code], capture_output=True, text=True, timeout=8)
         self.assertEqual(result.returncode, 0, result.stderr)
@@ -106,7 +108,7 @@ class SmsBroker(Base):
                                MU300_SMS_POOL=str(self.tmp / f'pool{slot}'),
                                MU300_SMS_OP_LOCK=str(self.tmp / f'operation{slot}.lock'),
                                MU300_SMS_PDU_AWK=str(TOP / 'rootfs/overlay/opt/mu300/lib/sms-pdu.awk'))
-                    body = 'first\n第二行\r\n\nlast\n'
+                    body = 'first\n第二行😀👍\r\n\nlast\n'
                     result = subprocess.run(['/bin/sh', str(TOP / 'rootfs/overlay/opt/mu300/bin/mu300-sms'),
                                              'send', '10010', body], env=env, capture_output=True,
                                             text=True, stdin=subprocess.DEVNULL, start_new_session=True, timeout=12)

@@ -85,7 +85,9 @@ function septet_esc(sept, langx) {
 function utf8(c) {
     if (c < 128) return sprintf("%c", c)
     if (c < 2048) return sprintf("%c%c", 192 + int(c / 64), 128 + (c % 64))
-    return sprintf("%c%c%c", 224 + int(c / 4096), 128 + int(c / 64) % 64, 128 + (c % 64))
+    if (c < 65536) return sprintf("%c%c%c", 224 + int(c / 4096), 128 + int(c / 64) % 64, 128 + (c % 64))
+    return sprintf("%c%c%c%c", 240 + int(c / 262144), 128 + int(c / 4096) % 64,
+                   128 + int(c / 64) % 64, 128 + (c % 64))
 }
 
 # ---- decoding --------------------------------------------------------------
@@ -105,9 +107,20 @@ function gsm7_decode(h, off, n, skip, lang, langx,    i, bit, byte, sept, out, e
     }
     return out
 }
-function ucs2_decode(h, off, n,    i, c, out) {
+# The UCS-2 DCS carries UTF-16: a surrogate pair is one Unicode code point.
+function ucs2_decode(h, off, n,    i, c, lo, out) {
     out = ""
-    for (i = 0; i < n; i += 2) out = out utf8(byteat(h, off + i) * 256 + byteat(h, off + i + 1))
+    for (i = 0; i < n; i += 2) {
+        c = byteat(h, off + i) * 256 + byteat(h, off + i + 1)
+        if (c >= 55296 && c <= 56319) {
+            lo = (i + 3 < n) ? byteat(h, off + i + 2) * 256 + byteat(h, off + i + 3) : 0
+            if (lo >= 56320 && lo <= 57343) {
+                c = 65536 + (c - 55296) * 1024 + lo - 56320
+                i += 2
+            } else c = 65533
+        } else if (c >= 56320 && c <= 57343) c = 65533
+        out = out utf8(c)
+    }
     return out
 }
 # semi-octet (BCD) telephone number, `digits` digits starting at byte `off`
@@ -239,8 +252,16 @@ function gsm7_pack(cp, n,    i, sept, k, bit, byte, bits, out, val, hi) {
 }
 function ucs2_pack(cp, n,    i, out, v) {
     out = ""
-    for (i = 1; i <= n; i++) { v = cp[i] + 0; out = out sprintf("%02X%02X", int(v / 256), v % 256) }
-    UNITS = n * 2
+    for (i = 1; i <= n; i++) {
+        v = cp[i] + 0
+        if (v > 1114111 || (v >= 55296 && v <= 57343)) v = 65533
+        if (v > 65535) {
+            v -= 65536
+            out = out sprintf("%04X%04X", 55296 + int(v / 1024), 56320 + v % 1024)
+        } else out = out sprintf("%04X", v)
+    }
+    # UNITS is the TP-UDL byte count, including both halves of every pair.
+    UNITS = length(out) / 2
     return out
 }
 

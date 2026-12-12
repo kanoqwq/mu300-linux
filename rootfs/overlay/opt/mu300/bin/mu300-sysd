@@ -269,9 +269,15 @@ function press_rest(code, kind) {
     }
     if (kind == 'long') {
         wifi_last = null;
+        if (is_openwrt()) {
+            button_done(['/usr/libexec/unisoc-modem/hotspot','toggle'], (code) => {
+                if (code != 0) log('mu300-buttons','hotspot toggle failed');
+                press_next();
+            });
+            return;
+        }
         hotspot_is_up((up) => {
-            let cmd = is_openwrt() ? (up ? 'wifi down; mu300-led wifi off' : 'wifi up') :
-                (up ? 'systemctl stop mu300-hotspot' : 'systemctl start mu300-hotspot');
+            let cmd = up ? 'systemctl stop mu300-hotspot' : 'systemctl start mu300-hotspot';
             button_done(['/bin/sh','-c',cmd], () => press_next());
         });
         return;

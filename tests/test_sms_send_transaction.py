@@ -116,6 +116,21 @@ class SmsTransaction(unittest.TestCase):
                 self.assertEqual(data[udl_position], len(payload))
                 self.assertEqual(int(re.search(r'CMGS=(\d+)', header)[1]), len(data) - 1)
 
+    def test_emoji_uses_two_utf16_units_at_the_single_part_limit(self):
+        result = self.send(text='😀' * 35)
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        command = next(cmd for cmd, _ in self.commands if '+CMGS=' in cmd)
+        payload = bytes.fromhex(command.split('\r', 1)[1].removesuffix('\x1a'))
+        address_bytes = (payload[3] + 1) // 2
+        udl_position = 7 + address_bytes
+        self.assertEqual(payload[udl_position], 140)
+        self.assertEqual(payload[udl_position + 1:], ('😀' * 35).encode('utf-16-be'))
+        self.commands.clear()
+        result = self.send(text='😀' * 36)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('72 UCS-2 units', result.stderr)
+        self.assertEqual(self.commands, [])
+
     def test_trailing_newlines_count_towards_sms_limit_before_any_at(self):
         result = self.send(text='a' * 69 + '\n\n')
         self.assertNotEqual(result.returncode, 0)

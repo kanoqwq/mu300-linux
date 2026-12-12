@@ -11,7 +11,7 @@ let selected=c.get('unisoc_modem','main','wifi_iface');
 let device=c.get('unisoc_modem','main','wifi_device') || 'wlan0';
 let runtime=bus?.call('network.wireless','status',{}) || {};
 let r;
-if(action=='on' || action=='off') {
+if(action=='on' || action=='off' || action=='toggle') {
     const lock='/run/unisoc-modem-hotspot.lock';
     let acquired=fs.mkdir(lock,448);
     if(!acquired) {
@@ -24,7 +24,9 @@ if(action=='on' || action=='off') {
     else {
         fs.writefile(lock+'/pid',''+fs.readlink('/proc/self'));
         try {
-            r=hotspot.set(c,action=='on',runtime,selected,device,()=>{
+            // Toggle saved AP/radio intent, including a LuCI-disabled AP.
+            let on=action=='toggle'?!hotspot.status(c,runtime,selected,device).enabled:action=='on';
+            r=hotspot.set(c,on,runtime,selected,device,()=>{
                 let result=bus?.call('network','reload',{});
                 return result!=null;
             });

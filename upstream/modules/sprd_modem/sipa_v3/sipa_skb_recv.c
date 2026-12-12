@@ -161,7 +161,7 @@ static void sipa_alloc_mem(struct sipa_skb_receiver *receiver, u32 chan,
 					   DMA_BIDIRECTIONAL);
 	if (dma_mapping_error(receiver->dev, skb_mem->dma_addr)) {
 		dev_err(receiver->dev, "sipa alloc mem dma map err\n");
-		kfree(skb_mem);
+		devm_kfree(receiver->dev, skb_mem);
 		__free_pages(page, order);
 		return;
 	}

@@ -34,6 +34,9 @@ class Delivery(unittest.TestCase):
                   'opt/mu300/bin/mu300-sim-radio','opt/mu300/lib/v50-card.sh')]},
               'usr/libexec/unisoc-modem/buttons':(TOP/'openwrt/luci-app-mu300/root/usr/libexec/unisoc-modem/buttons').read_bytes(),
               'usr/libexec/unisoc-modem/buttons.py':(TOP/'openwrt/luci-app-mu300/root/usr/libexec/unisoc-modem/buttons.py').read_bytes(),
+              **{'usr/libexec/unisoc-modem/'+name:(TOP/'openwrt/luci-app-mu300/root/usr/libexec/unisoc-modem'/name).read_bytes()
+                 for name in ('hotspot','hotspot.uc')},
+              'opt/mu300/bin/mu300-buttons':(TOP/'rootfs/overlay/opt/mu300/bin/mu300-buttons').read_bytes(),
               'www/luci-static/resources/mu300/buttons.js':(TOP/'openwrt/luci-app-mu300/htdocs/luci-static/resources/mu300/buttons.js').read_bytes(),
               'opt/mu300/bin/mu300-sysd':(TOP/'rootfs/overlay/opt/mu300/bin/mu300-sysd').read_bytes()}
             baseline={'usr/lib/anchor':b'old','etc/config/unisoc_modem':b'factory',

@@ -145,6 +145,7 @@ docker run --rm --platform linux/arm64 \
   -v "$TOP/tools/stage-ra-renew.py":/in/stage-ra-renew.py:ro \
   -v "$TOP/tools/stage-ntp.py":/in/stage-ntp.py:ro \
   -v "$TOP/tools/stage-package-manager.py":/in/stage-package-manager.py:ro \
+  -v "$TOP/openwrt/upgrade-uhttpd.sh":/in/upgrade-uhttpd.sh:ro \
   -v "$TOP/tools/stage-bluetooth.py":/in/stage-bluetooth.py:ro \
   -v "$TOP/tools/ble-decoder":/in/ble-decoder-source:ro \
   -v "$BT_DECODER":/in/ble-decoder-artifacts:ro \
@@ -178,6 +179,7 @@ apk_retry() {
     done
 }
 apk_retry update >/dev/null
+sh /in/upgrade-uhttpd.sh /
 # openssl-util: general TLS certificate inspection and maintenance tools;
 # i2c-tools, gpiod-tools: mu300-usb (the charger of the U30 Air) and mu300-nfc (its NFC tag)
 apk_retry add --allow-untrusted /in/wifi-sae/*.apk >/dev/null
