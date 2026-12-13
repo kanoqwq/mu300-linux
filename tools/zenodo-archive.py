@@ -278,12 +278,29 @@ def main():
     versions = [d for d in versions if d.get("submitted")]
     done = {(d.get("metadata") or {}).get("version") for d in versions}
     if a.refresh:
+        # a tag's first version is the release's; a later one of the same tag (16 published twice on 2026-12-13,
+        # which Zenodo cannot unpublish) says it is a duplicate and points to the first
+        first, notes = {}, {}
         for d in sorted(versions, key=lambda d: d["id"]):
             tag = d["metadata"]["version"]
+            if tag not in notes:
+                notes[tag] = release(tag)
+            m = metadata(notes[tag])
+            if tag in first:
+                doi = first[tag]
+                m["title"] = f"[Duplicate of {doi}] {m['title']}"
+                m["description"] = (f'<p><strong>Duplicate</strong>: published twice by mistake. Cite '
+                                    f'<a href="https://doi.org/{doi}">{doi}</a>, the {tag} version.</p>'
+                                    + m["description"])
+                m["related_identifiers"] = [{"identifier": doi, "relation": "isIdenticalTo", "scheme": "doi"}] \
+                    + m["related_identifiers"]
+            else:
+                first[tag] = d["doi"]
             call("POST", f"/deposit/depositions/{d['id']}/actions/edit")
-            call("PUT", f"/deposit/depositions/{d['id']}", {"metadata": metadata(release(tag))})
+            call("PUT", f"/deposit/depositions/{d['id']}", {"metadata": m})
             call("POST", f"/deposit/depositions/{d['id']}/actions/publish")
-            print(f"{tag}: metadata rewritten", flush=True)
+            print(f"{tag}: {d['doi']} metadata rewritten" + (" (duplicate)" if m["title"].startswith("[") else ""),
+                  flush=True)
         return
     tags = [r["tagName"] for r in releases()] if a.all else [a.tag]
     todo = [t for t in tags if t not in done]
