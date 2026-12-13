@@ -1,0 +1,40 @@
+name: Zenodo
+
+# Each release is archived on Zenodo as a new version of the project's record (concept DOI 10.5281/zenodo.25152563),
+# with a DOI of its own: tools/zenodo-archive.py uploads the tag's source with the release notes. A release published
+# by hand starts this workflow; one made by release.yml (the workflow's own token sends no "published" event) starts
+# it at its end. For a release that was missed: Actions > Zenodo > Run workflow, with its tag; versions follow the
+# releases in order, so archive missed ones oldest first. Zenodo's own GitHub integration stays off for this
+# repository: it would start a second concept DOI. Secret: ZENODO_TOKEN (scopes deposit:write, deposit:actions).
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Release tag, e.g. v2026.12.13.1'
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: zenodo
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    # only the project's releases (vYYYY.MM.DD.N), not test builds such as test-issue-102
+    if: startsWith(github.event.release.tag_name || github.event.inputs.tag, 'v')
+    runs-on: ubuntu-latest
+    env:
+      TAG: ${{ github.event.release.tag_name || github.event.inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      MU300_REPO: ${{ github.repository }}
+      ZENODO_TOKEN: ${{ secrets.ZENODO_TOKEN }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Tag
+        run: git fetch --depth=1 origin "refs/tags/$TAG:refs/tags/$TAG"
+      - name: Archive
+        run: python3 tools/zenodo-archive.py --tag "$TAG"
