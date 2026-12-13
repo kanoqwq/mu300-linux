@@ -7,8 +7,8 @@ name: Release
 # 125) or given (then it must be of today, in that form): a prerelease by default, which the installers and mu300-update do not offer until the maintainer has
 # tried it on a device and promoted it on GitHub (gh release edit TAG --prerelease=false --latest). The release's commit
 # is the main commit the workflow ran on, and nothing else: the job refuses another ref, and a tag or release that
-# already exists. The Magisk zips follow by the Magisk installers workflow, and the Telegram message by telegram.yml,
-# both started at the end (a release made with the workflow's own token starts neither by itself). A release published by hand with tools/make-release.sh does not
+# already exists. The Magisk zips follow by the Magisk installers workflow, the Telegram message by telegram.yml and
+# the Zenodo version (zenodo.yml), all started at the end (a release made with the workflow's own token starts none of them by itself). A release published by hand with tools/make-release.sh does not
 # start this workflow: it only ever runs when asked.
 on:
   workflow_dispatch:
@@ -205,3 +205,6 @@ jobs:
         run: gh workflow run telegram.yml -R "$GITHUB_REPOSITORY" --ref main -f tag="$TAG"
       - name: Magisk installers
         run: gh workflow run magisk.yml -R "$GITHUB_REPOSITORY" --ref main -f tag="$TAG"
+      # the release's version on Zenodo, with its DOI (zenodo.yml)
+      - name: Zenodo
+        run: gh workflow run zenodo.yml -R "$GITHUB_REPOSITORY" --ref main -f tag="$TAG"

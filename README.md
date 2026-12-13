@@ -8,6 +8,7 @@
 [![License](https://img.shields.io/badge/license-MIT%20%2F%20GPL--2.0-blue)](LICENSE)
 [![Telegram](https://img.shields.io/badge/Telegram-mu300project-26A5E4?logo=telegram)](https://t.me/mu300project)
 [![Telegram group](https://img.shields.io/badge/Telegram%20group-mu300projectchat-26A5E4?logo=telegram)](https://t.me/mu300projectchat)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25152563.svg)](https://doi.org/10.5281/zenodo.25152563)
 
 New here? The [website](https://kaandikec.com/mu300-linux/) explains it step by step, with pictures (English, Türkçe, 中文), and the [wiki](https://github.com/dikeckaan/mu300-linux/wiki) has a glossary and deeper pages.
 
@@ -1314,6 +1315,23 @@ mu300-linux is a hobby project, made by one person in Turkey in spare time. If i
 and you want to give something back, you can sponsor it on [GitHub Sponsors](https://github.com/sponsors/dikeckaan).
 One-off and monthly amounts both work, from anywhere GitHub takes cards. It is entirely optional: everything here
 stays free.
+
+## Citing the project
+
+Every release is archived on Zenodo, with its source: the project's DOI, for all its versions, is
+**[10.5281/zenodo.25152563](https://doi.org/10.5281/zenodo.25152563)**, and each release has a DOI of its own
+(Zenodo lists them under "Versions"). GitHub's "Cite this repository" button gives the reference from
+[`CITATION.cff`](CITATION.cff), in APA and BibTeX:
+
+```bibtex
+@software{dikec_mu300_linux,
+  author    = {Dikeç, Abdurrahman Kaan},
+  title     = {{MU300 Linux: Linux on the ZTE F50 / MU300, U30 Air and V50 5G hotspots}},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25152563},
+  url       = {https://doi.org/10.5281/zenodo.25152563}
+}
+```
 
 ## Credits and licenses
 
