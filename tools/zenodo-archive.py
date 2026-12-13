@@ -110,7 +110,7 @@ def release(tag):
 
 
 def inline(s):
-    s = html.escape(s, quote=False)
+    s = html.escape(s, quote=True)  # quotes too: a URL with " cannot leave its href
     s = re.sub(r"`([^`]+)`", r"<code>\1</code>", s)
     s = re.sub(r"\*\*([^*]+)\*\*", r"<strong>\1</strong>", s)
     s = re.sub(r"\[([^\]]+)\]\((https?://[^)\s]+)\)", r'<a href="\2">\1</a>', s)
