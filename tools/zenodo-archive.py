@@ -79,12 +79,13 @@ def call(method, url, body=None, raw=None, ctype="application/json", tries=6):
 
 
 def depositions():
-    """Every deposition of the token's account (published and drafts)."""
+    """Every deposition of the token's account, every version of each (published and drafts). Without all_versions
+    Zenodo lists only the newest version of each record: on 2026-12-13 that made --all publish 16 versions twice."""
     out, page = [], 1
     while True:
-        batch = call("GET", f"/deposit/depositions?page={page}&size=25&sort=mostrecent")
+        batch = call("GET", f"/deposit/depositions?all_versions=true&page={page}&size=100&sort=mostrecent")
         out += batch
-        if len(batch) < 25:
+        if len(batch) < 100:
             return out
         page += 1
 
@@ -286,6 +287,18 @@ def main():
         return
     tags = [r["tagName"] for r in releases()] if a.all else [a.tag]
     todo = [t for t in tags if t not in done]
+    if CONCEPT_RECID and not versions and not drafts:
+        sys.exit(f"Zenodo lists no version of the concept record {CONCEPT_RECID}: refusing to start it again")
+    # versions only ever go on the end: a release older than the newest version on Zenodo is never published, so a
+    # listing that misses versions cannot publish old releases twice
+    if versions:
+        newest = max(versions, key=lambda d: d["id"])
+        rdate = {r["tagName"]: r["publishedAt"] for r in releases()}
+        last = rdate.get(newest["metadata"]["version"], "")
+        old = [t for t in todo if rdate.get(t, "9") <= last]
+        if old:
+            sys.exit(f"{', '.join(old)}: older than the newest version on Zenodo ({newest['metadata']['version']}); "
+                     "versions follow the releases in order, so these are not archived")
     if not todo:
         print("nothing to archive: " + ", ".join(tags) + " already on Zenodo")
         return
