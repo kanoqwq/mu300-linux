@@ -1,20 +1,18 @@
 #!/bin/sh
-# sysntpd supplies its validated peers and all normal service/server options.
-# Only the untouched default pool list gets a bounded, DNS-free first attempt.
+# Keep sysntpd's options and user/DHCP peers. Bootstrap only known defaults.
 set -u
 peers=${MU300_NTP_SERVERS:-}
-numeric='162.159.200.1 162.159.200.123 2606:4700:f1::1 2606:4700:f1::123'
+defaults='203.107.6.88 ntp.aliyun.com ntp.tencent.com cn.pool.ntp.org'
 if [ "$peers" = '0.openwrt.pool.ntp.org 1.openwrt.pool.ntp.org 2.openwrt.pool.ntp.org 3.openwrt.pool.ntp.org' ]; then
-    # -q exits after setting the clock. timeout prevents dead IPs from hiding
-    # the original DNS path indefinitely. This child never serves LAN clients.
-    /opt/mu300/bin/busybox timeout -s TERM 20 /usr/sbin/ntpd -n -q -N \
-        -p 162.159.200.1 -p 162.159.200.123 \
-        -p 2606:4700:f1::1 -p 2606:4700:f1::123 &
+    peers=$defaults
+fi
+if [ "$peers" = "$defaults" ] || [ "$peers" = 'ntp.aliyun.com ntp.tencent.com cn.pool.ntp.org 203.107.6.88' ]; then
+    # First try a literal IP; neither fake-IP nor DNS is needed for this step.
+    # The supervised main instance always retains both IP and domain peers.
+    /opt/mu300/bin/busybox timeout -s TERM 20 /usr/sbin/ntpd -n -q -N -p 203.107.6.88 &
     probe=$!
     trap 'kill -TERM "$probe" 2>/dev/null; wait "$probe" 2>/dev/null; exit 0' TERM INT
-    if wait "$probe"; then
-        peers=$numeric
-    fi
+    wait "$probe" || :
     trap - TERM INT
 fi
 for peer in $peers; do set -- "$@" -p "$peer"; done

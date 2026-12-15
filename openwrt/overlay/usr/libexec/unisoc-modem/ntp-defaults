@@ -1,0 +1,11 @@
+#!/usr/bin/ucode
+// Upgrade only untouched OpenWrt defaults; user and DHCP policy remain intact.
+import { cursor } from 'uci';
+const c=cursor(getenv('UNISOC_NTP_CONFIG') || '/etc/config');
+const stock=['0.openwrt.pool.ntp.org','1.openwrt.pool.ntp.org','2.openwrt.pool.ntp.org','3.openwrt.pool.ntp.org'];
+const peers=c.get('system','ntp','server');
+if(c.get('system','ntp')!='timeserver' || type(peers)!='array' || sprintf('%J',peers)!=sprintf('%J',stock))exit(0);
+if(length(c.changes('system') || {}))exit(0);
+if(!c.set('system','ntp','server',['203.107.6.88','ntp.aliyun.com','ntp.tencent.com','cn.pool.ntp.org']) || !c.commit('system')) {
+    warn('NTP defaults: unable to save server list\n');exit(1);
+}

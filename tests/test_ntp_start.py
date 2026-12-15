@@ -12,7 +12,8 @@ import unittest
 from helpers import TOP, ShellTest
 
 STOCK = ' '.join(f'{i}.openwrt.pool.ntp.org' for i in range(4))
-NUMERIC = '162.159.200.1 162.159.200.123 2606:4700:f1::1 2606:4700:f1::123'
+NUMERIC = '203.107.6.88'
+DEFAULTS = NUMERIC + ' ntp.aliyun.com ntp.tencent.com cn.pool.ntp.org'
 WRAPPER = TOP / 'openwrt/overlay/opt/mu300/bin/mu300-ntpd'
 
 
@@ -51,7 +52,8 @@ done
             self.assertNotIn('<-l>', calls[0])
             self.assertIn('<-S><hook with spaces><-l><-I><br-lan>', calls[1])
             self.assertNotIn('<-q>', calls[1])
-            self.assertNotIn('pool.ntp.org', ''.join(calls))
+            self.assertNotIn('pool.ntp.org', calls[0])
+            for peer in DEFAULTS.split():self.assertIn(f'<-p><{peer}>',calls[1])
             for ip in NUMERIC.split():
                 self.assertIn(f'<-p><{ip}>', calls[1])
 
@@ -60,9 +62,18 @@ done
             for rc in (1, 124, 143):
                 calls = self.start(shell, result=rc)
                 self.assertEqual(len(calls), 2)
-                for peer in STOCK.split():
+                for peer in DEFAULTS.split():
                     self.assertIn(f'<-p><{peer}>', calls[1])
                 self.assertNotIn('162.159.', calls[1])
+
+    def test_new_defaults_and_user_order_keep_dns_after_ip_probe(self):
+        for shell in self.each_shell():
+            for peers in (DEFAULTS,'ntp.aliyun.com ntp.tencent.com cn.pool.ntp.org 203.107.6.88'):
+                calls=self.start(shell,peers)
+                self.assertEqual(len(calls),2)
+                self.assertIn('<-p><203.107.6.88>',calls[0])
+                self.assertNotIn('aliyun.com',calls[0])
+                for peer in peers.split():self.assertIn(f'<-p><{peer}>',calls[1])
 
     def test_custom_empty_and_dhcp_peer_lists_skip_bootstrap(self):
         for shell in self.each_shell():
@@ -81,7 +92,7 @@ done
             calls = self.start(shell, hang=1)
             self.assertLess(time.monotonic() - started, 8)
             self.assertEqual(len(calls), 2)
-            self.assertIn('<-p><0.openwrt.pool.ntp.org>', calls[-1])
+            self.assertIn('<-p><ntp.aliyun.com>', calls[-1])
 
     def test_stopping_service_stops_probe_without_starting_dns(self):
         for shell in self.each_shell():
@@ -144,6 +155,8 @@ class StockIntegration(unittest.TestCase):
                 self.assertIn(required, patched)
             self.assertEqual(config.read_text(), 'user configuration must stay unchanged\n')
             self.assertTrue(wrapper.stat().st_mode & 0o111)
+            for name in ('usr/libexec/unisoc-modem/ntp-defaults','etc/uci-defaults/96-unisoc-ntp'):
+                self.assertTrue((root/name).stat().st_mode & 0o111)
             subprocess.run(['sh', '-n', str(service)], check=True)
             stage(root)
             self.assertEqual(service.read_text(), patched)
@@ -152,6 +165,23 @@ class StockIntegration(unittest.TestCase):
             with self.assertRaises(ValueError):
                 stage(root)
             self.assertEqual(service.read_text(), corrupted)
+
+
+class NtpDefaults(unittest.TestCase):
+    def test_real_uci_upgrade_and_custom_preservation(self):
+        with tempfile.TemporaryDirectory(prefix='ntp-config-') as tmp:
+            config=Path(tmp)/'system'
+            for peers in (STOCK.split(),['custom.example.net'],[],DEFAULTS.split(),['ntp.aliyun.com','ntp.tencent.com','cn.pool.ntp.org','203.107.6.88']):
+                text="config system 'main'\n option timezone 'CST-8'\nconfig timeserver 'ntp'\n option enabled '0'\n option use_dhcp '1'\n"+''.join(" list server '"+peer+"'\n" for peer in peers)
+                config.write_text(text)
+                result=subprocess.run(['docker','run','--rm','--platform','linux/arm64','--network','none','-v',str(TOP)+':/repo:ro','-v',tmp+':/fixture','-e','UNISOC_NTP_CONFIG=/fixture','--entrypoint','ucode','u30pro-rootfs:25.12.5','/repo/openwrt/overlay/usr/libexec/unisoc-modem/ntp-defaults'],capture_output=True,text=True,timeout=20)
+                self.assertEqual(result.returncode,0,result.stderr)
+                after=config.read_text()
+                if peers==STOCK.split():
+                    for peer in DEFAULTS.split():self.assertIn(peer,after)
+                    self.assertNotIn('openwrt.pool',after)
+                    self.assertIn("'CST-8'",after);self.assertIn("enabled '0'",after);self.assertIn("use_dhcp '1'",after)
+                else:self.assertEqual(after,text)
 
 
 if __name__ == '__main__':

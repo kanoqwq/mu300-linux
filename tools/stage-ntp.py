@@ -31,6 +31,11 @@ def stage(root, overlay=None):
         raise ValueError('Missing NTP startup dependency: opt/mu300/bin/busybox')
     (root / wrapper).write_bytes(source)
     (root / wrapper).chmod(0o755)
+    for name in ('usr/libexec/unisoc-modem/ntp-defaults','etc/uci-defaults/96-unisoc-ntp'):
+        target=root/name
+        target.parent.mkdir(parents=True,exist_ok=True)
+        target.write_bytes((overlay/name).read_bytes().replace(b'\r\n',b'\n'))
+        target.chmod(0o755)
     path.write_text(text)
 
 
