@@ -7,7 +7,7 @@ var get=rpc.declare({object:'mu300dash',method:'apn_get',nobatch:true,expect:{''
 var change=rpc.declare({object:'mu300dash',method:'apn_set',params:['action','payload'],nobatch:true,expect:{'':{}}});
 var errors={apn_unsupported:'当前蜂窝接口不支持 APN 管理',apn_invalid:'接入点参数无效',apn_missing:'接入点已不存在，请刷新',apn_unsaved:'网络或 APN 配置有未应用更改，请先保存或撤销',apn_storage:'接入点保存失败',apn_limit:'最多保存 32 个接入点',apn_duplicate:'相同 APN 和协议的接入点已存在',apn_current:'不能删除当前接入点，请先切换',apn_reload:'配置已保存，但应用失败，请刷新后重试',apn_busy:'另一项网络设置仍在执行，请稍后重试'};
 function el(tag,text,cls){var n=document.createElement(tag);if(text!=null)n.textContent=text;if(cls)n.className=cls;return n;}
-Object.assign(errors,{apn_identity:'无法读取当前 SIM 身份，请稍后重试',apn_bound:'此接入点仍被 SIM 使用，不能删除',apn_scope:'当前 SIM 已记住接入点，请使用按卡应用'});
+Object.assign(errors,{apn_identity:'无法读取当前 SIM 身份，请稍后重试',apn_bound:'此接入点仍被 SIM 使用，不能删除',apn_scope:'当前 SIM 已记住接入点，请明确选择按卡或全局应用',apn_storage_restore:'保存失败且配置恢复未完成，请刷新检查 APN 设置'});
 function t(s){return M.translate(s);}
 function proto(s){return {IP:'IPv4',IPV6:'IPv6',IPV4V6:'IPv4 / IPv6'}[s]||s;}
 var CSS=`
@@ -17,6 +17,7 @@ var CSS=`
 .mud-apn .apn-item{border:1px solid var(--hairline,var(--border-color,#ddd));border-radius:12px;padding:16px;min-width:0;display:flex;flex-direction:column;gap:10px}
 .mud-apn .apn-item.active{border-color:var(--brand,var(--primary,#37a));background:color-mix(in srgb,var(--brand,var(--primary,#37a)) 5%,transparent)}
 .mud-apn .apn-item strong,.mud-apn .apn-value{overflow-wrap:anywhere}.mud-apn .apn-actions{margin-top:auto}.mud-apn .mud-note{line-height:1.6;overflow-wrap:anywhere}
+.mud-apn-remember{display:flex!important;align-items:flex-start;gap:9px;margin:12px 0 0!important;line-height:1.5;cursor:pointer}.mud-apn-remember input[type=checkbox]{flex:0 0 18px;width:18px;height:18px;min-height:0;margin:2px 0 0!important;accent-color:var(--brand,var(--primary,#37a))}.mud-apn-remember span{min-width:0;overflow-wrap:anywhere}
 .mud-apn-editor{display:grid;gap:12px;margin-top:12px}.mud-apn-editor label{display:grid;gap:6px;min-width:0}.mud-apn-editor input,.mud-apn-editor select{width:100%;max-width:100%;box-sizing:border-box;margin:0}
 .mud-apn-editor input[type=checkbox]{width:auto;justify-self:start}
 .mud-apn-editor input:not([type=checkbox]),.mud-apn-editor select{min-width:0;min-height:36px;padding:7px 10px;border:1px solid var(--hairline,var(--border,#ccc));border-radius:var(--radius-base,.5rem);background:var(--surface,var(--background,#fff));color:var(--text,#222);font:inherit;line-height:1.4}
@@ -99,7 +100,7 @@ return view.extend({
             var apply=el('button',t(p.current?'再次应用':'切换'),'mud-btn'),edit=el('button',t('编辑'),'mud-btn'),del=el('button',t('删除'),'mud-btn warn');actions.append(apply,edit,del);
             del.disabled=p.current;
             edit.onclick=function(){self.edit(p,edit);};
-            apply.onclick=function(){if(self.busy)return;var label=el('label'),remember=el('input');remember.type='checkbox';remember.checked=true;remember.disabled=!!data.remembered;label.append(remember,document.createTextNode(' '+t('按当前 SIM 记住选择')));M.confirmBox('切换接入点？','将重新建立蜂窝连接，USB 和 Wi-Fi 不受影响。',{content:label,danger:true}).then(function(yes){if(yes)return self.run(apply,'apply',{id:p.id,remember:remember.checked});});};
+            apply.onclick=function(){if(self.busy)return;var label=el('label',null,'mud-apn-remember'),remember=el('input');remember.type='checkbox';remember.checked=true;label.append(remember,el('span',t('按当前 SIM 记住选择')));M.confirmBox('切换接入点？','将重新建立蜂窝连接，USB 和 Wi-Fi 不受影响。',{content:label,danger:true}).then(function(yes){if(yes)return self.run(apply,'apply',{id:p.id,remember:remember.checked});});};
             del.onclick=function(){if(self.busy)return;M.confirmBox('删除接入点？','',{content:el('p',p.name),danger:true}).then(function(yes){if(yes)return self.run(del,'delete',{id:p.id});});};
         });
     },

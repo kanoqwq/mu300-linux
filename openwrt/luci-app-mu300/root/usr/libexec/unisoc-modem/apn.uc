@@ -106,6 +106,7 @@ export function change(c,action,p,reload,identity) {
     let remember=p.remember===true || action=='auto';
     if((action=='apply' || action=='auto') && remember && !valid_identity(identity))return fail('apn_identity');
     let target=action=='apply' && !remember?'network':cfg;
+    let removed=null, previous=null, changed_options=[];
     function failed() { c.revert(target);return fail('apn_storage'); }
     if(action=='save') {
         if(profile && p.password==null)p.password=c.get(cfg,id,'password') || '';
@@ -132,14 +133,30 @@ export function change(c,action,p,reload,identity) {
         } else {
             let settings=c.get_all(cfg,id);
             if(!validate(settings))return fail('apn_invalid');
-            if(binding(c,identity))return fail('apn_scope');
-            if(profile.current)return reload(state.iface)?{ok:1,unchanged:1}:{ok:0,saved:1,error:'apn_reload'};
+            removed=binding(c,identity);
+            if(removed && p.remember!==false)return fail('apn_scope');
+            previous=c.get_all('network',state.iface);
+            if(profile.current && !removed)return reload(state.iface)?{ok:1,unchanged:1}:{ok:0,saved:1,error:'apn_reload'};
+            changed_options=['apn','pdptype'];
             if(!c.set('network',state.iface,'apn',profile.apn) ||
                !c.set('network',state.iface,'pdptype',profile.pdptype))return failed();
-            for(let key,value in options(settings))if(!c.set('network',state.iface,key,value))return failed();
+            for(let key,value in options(settings)) {if(!c.set('network',state.iface,key,value))return failed();if(!(key in changed_options))push(changed_options,key);}
         }
     }
     if(!c.commit(target))return failed();
+    // Global apply supersedes only this SIM's remembered selection. Commit
+    // network first; if unbinding fails, restore only our changed options.
+    if(removed && (!c.delete(cfg,removed['.name']) || !c.commit(cfg))) {
+        c.revert(cfg);
+        let restored=true;
+        for(let key in changed_options) {
+            if(previous[key]==null) {if(c.get('network',state.iface,key)!=null && !c.delete('network',state.iface,key))restored=false;}
+            else if(!c.set('network',state.iface,key,previous[key]))restored=false;
+        }
+        if(!c.commit('network'))restored=false;
+        return fail(restored?'apn_storage':'apn_storage_restore');
+    }
+
     if((action=='apply' || action=='auto') && !reload(state.iface))return {ok:0,saved:1,error:'apn_reload'};
     return {ok:1,id,pending:action=='apply' || action=='auto'};
 };

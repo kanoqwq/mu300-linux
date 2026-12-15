@@ -48,11 +48,13 @@ else {
                 result={ok:0,error:'apn_busy'};
             else {
               let p=json(payload || '{}'), identity=cachedIdentity();
-              if(action=='auto' || (action=='apply' && p.remember===true)) {
+              if(action=='auto' || action=='apply') {
                 let pipe=fs.popen('/usr/libexec/unisoc-modem/apn-identity '+slot,'r');
                 identity=json(pipe?.read('all') || '{}');pipe?.close();
               }
-              result=apn.change(c,action,p,iface=>{
+              let bound=false;c.foreach('unisoc_apn','selection',()=>{bound=true;});
+              if(action=='apply' && bound && !apn.valid_identity(identity))result={ok:0,error:'apn_identity'};
+              else result=apn.change(c,action,p,iface=>{
                 let bus=connect(null,3);
                 fs.writefile('/run/unisoc-apn-dial-'+slot+'.json',sprintf('%J',{phase:'queued'}));
                 // netifd compares configurations and restarts only changed interfaces.
