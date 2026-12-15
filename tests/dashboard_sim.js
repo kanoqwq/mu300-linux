@@ -18,15 +18,15 @@ const tick=async()=>{for(let i=0;i<30;i++)await Promise.resolve();};
 (async()=>{
     for(const outcome of ['cancel','error','done']) {
         common.selectViewedSlot('0'); let requests=0;
-        const M={injectCss(){},localizeMenu(){},translate:s=>s,selectViewedSlot:common.selectViewedSlot,
+        const M={injectCss(){},localizeMenu(){},translate:s=>s,slotName:common.slotName,selectViewedSlot:common.selectViewedSlot,
             confirmBox:()=>Promise.resolve(outcome!=='cancel'),busy:(b,v)=>b.busy=v,toast:()=>({close(){}})};
         const rpc={declare:o=>()=>{
             if(o.method==='data_sim_set'){requests++;return Promise.resolve({ok:1,id:'abcdefghij'});}
             if(o.method==='data_sim_status')return Promise.resolve({id:'abcdefghij',state:outcome,ok:outcome==='done',error:'rejected'});
             return Promise.resolve({ok:1,saved_sim:1,actual_sim:1,data_connected:false});
         }};
-        const view=new Function('view','rpc','poll','M','document','SimRadio',fs.readFileSync(dir+'/view/mu300/sim.js','utf8'))(
-            {extend:o=>o},rpc,{add(){},remove(){}},M,{createElement:element},{attach:()=>({refresh:()=>Promise.resolve(),dispose(){}})});
+        const view=new Function('view','rpc','poll','M','document','SimRadio','SimPin',fs.readFileSync(dir+'/view/mu300/sim.js','utf8'))(
+            {extend:o=>o},rpc,{add(){},remove(){}},M,{createElement:element},{attach:()=>({refresh:()=>Promise.resolve(),dispose(){}})},{attach:()=>({dispose(){},updateSources(){}})});
         const root=view.render([{slots:2},{ok:1,ready:true,saved_sim:0,actual_sim:0}]);
         const section=find(root,'section'), row=find(section,'select');
         assert(root.className.includes('mud-sim-page'));
@@ -44,7 +44,7 @@ const tick=async()=>{for(let i=0;i<30;i++)await Promise.resolve();};
         common.selectViewedSlot('0');
         const state={ok:1,ready:false,saved_sim:0,actual_sim:0,data_connected:true};
         const requests=[];
-        const M={injectCss(){},localizeMenu(){},translate:s=>s,
+        const M={injectCss(){},localizeMenu(){},translate:s=>s,slotName:common.slotName,
             selectViewedSlot:common.selectViewedSlot,
             confirmBox:()=>Promise.resolve(true),busy:(b,v)=>b.busy=v,toast:()=>({close(){}})};
         const rpc={declare:o=>(target)=>{
@@ -56,8 +56,8 @@ const tick=async()=>{for(let i=0;i<30;i++)await Promise.resolve();};
             }
             return Promise.resolve({id:'abcdefghij',state:'done',ok:1});
         }};
-        const view=new Function('view','rpc','poll','M','document','SimRadio',fs.readFileSync(dir+'/view/mu300/sim.js','utf8'))(
-            {extend:o=>o},rpc,{add(){},remove(){}},M,{createElement:element},{attach:()=>({refresh:()=>Promise.resolve(),dispose(){}})});
+        const view=new Function('view','rpc','poll','M','document','SimRadio','SimPin',fs.readFileSync(dir+'/view/mu300/sim.js','utf8'))(
+            {extend:o=>o},rpc,{add(){},remove(){}},M,{createElement:element},{attach:()=>({refresh:()=>Promise.resolve(),dispose(){}})},{attach:()=>({dispose(){},updateSources(){}})});
         const root=view.render([{slots:2},{...state}]);
         function all(n,tag){return (n.tag===tag?[n]:[]).concat(...n.children.map(c=>all(c,tag)));}
         const buttons=all(root,'button');
@@ -75,7 +75,7 @@ const tick=async()=>{for(let i=0;i<30;i++)await Promise.resolve();};
     for(const [board,cards,target] of [[0,[0,1,2],2],[1,[0,1,2,3],3],[2,[0,1,3],3],[3,[0,1],1]]) {
         common.selectViewedSlot('0');const requests=[];
         const physical={ok:1,supported:true,ready:true,board_id:board,cards,active_card:0,saved_card:0};
-        const M={injectCss(){},localizeMenu(){},translate:s=>s,selectViewedSlot:common.selectViewedSlot,
+        const M={injectCss(){},localizeMenu(){},translate:s=>s,slotName:common.slotName,selectViewedSlot:common.selectViewedSlot,
             confirmBox:()=>Promise.resolve(true),busy(){},toast:()=>({close(){}})};
         const rpc={declare:o=>arg=>{
             if(o.method==='v50_sim_get')return Promise.resolve({...physical});
@@ -86,8 +86,8 @@ const tick=async()=>{for(let i=0;i<30;i++)await Promise.resolve();};
             if(o.method==='data_sim_status')return Promise.resolve({id:'abcdefghij',state:'done',ok:1});
             return Promise.resolve({ok:1,ready:true,actual_sim:0,saved_sim:0});
         }};
-        const view=new Function('view','rpc','poll','M','document','SimRadio',fs.readFileSync(dir+'/view/mu300/sim.js','utf8'))(
-            {extend:o=>o},rpc,{add(){},remove(){}},M,{createElement:element},{attach:()=>({refresh:()=>Promise.resolve(),dispose(){}})});
+        const view=new Function('view','rpc','poll','M','document','SimRadio','SimPin',fs.readFileSync(dir+'/view/mu300/sim.js','utf8'))(
+            {extend:o=>o},rpc,{add(){},remove(){}},M,{createElement:element},{attach:()=>({refresh:()=>Promise.resolve(),dispose(){}})},{attach:()=>({dispose(){},updateSources(){}})});
         const root=view.render([{slots:2},{ok:1,ready:true,actual_sim:0,saved_sim:0},{...physical}]);
         function all(n,tag){return (n.tag===tag?[n]:[]).concat(...n.children.map(c=>all(c,tag)));}
         const select=all(root,'select').find(n=>n.id==='mud-v50-card');

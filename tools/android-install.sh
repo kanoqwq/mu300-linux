@@ -51,20 +51,20 @@ if [ "${SD_MODE:-0}" = 1 ]; then
                  "creating ext4 mu300sd on $R (full selected partition capacity)"
         # make_ext4fs creates large cards very slowly and can fail on 128 GiB
         # media. Use e2fsprogs' lazy metadata initialization and one inode per
-        # MiB (still plenty for OpenWrt) so formatting touches only metadata,
+        # 8 KiB for containers/plugins with many small files. Touch metadata,
         # not the whole card. nodiscard avoids a full-card erase on slow TFs.
         # Magisk runs customize.sh in BusyBox standalone mode: bare mke2fs
         # resolves to BusyBox's ext2-only applet, even when Android's real
         # e2fsprogs is installed. An absolute path bypasses that interception.
         if [ -x /system/bin/mke2fs ]; then
-            # Explicit minimum inode count for small TFs; large cards retain
-            # the sparse 1 MiB/inode layout. No filesystem-size argument/cap.
+            # Explicit minimum inode count for small TFs; otherwise scale
+            # inode count with full capacity at 8 KiB/inode. No size cap.
             inode_args=
             if [ -n "${MU300_TF_STATE:-}" ]; then
                 tf_read_requirements "$P/rootfs.requirements" || { tf_die 'invalid rootfs.requirements'; exit 1; }
-                [ $((tf_sectors / 2048)) -ge $((required_inodes + 1024)) ] || inode_args="-N $((required_inodes + 1024))"
+                [ $((tf_sectors / 16)) -ge $((required_inodes + 1024)) ] || inode_args="-N $((required_inodes + 1024))"
             fi
-            /system/bin/mke2fs -t ext4 -F -b 4096 -m 0 -i 1048576 \
+            /system/bin/mke2fs -t ext4 -F -b 4096 -m 0 -i 8192 \
                 $inode_args \
                 -E lazy_itable_init=1,lazy_journal_init=1,nodiscard \
                 -L mu300sd "$R" || { say_i18n '快速创建 ext4 文件系统失败' \

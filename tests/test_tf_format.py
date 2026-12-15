@@ -13,6 +13,8 @@ class TfFormatSize(unittest.TestCase):
         self.assertNotIn('8388608', script)
         self.assertNotIn('32 GiB maximum', script)
         self.assertIn('full selected partition capacity', script)
+        self.assertIn('-m 0 -i 8192', script)
+        self.assertIn('tf_sectors / 16', script)
 
 
 if __name__ == '__main__':

@@ -4,6 +4,7 @@
 'require poll';
 'require mu300.common as M';
 'require mu300.sim-radio as SimRadio';
+'require mu300.sim-pin as SimPin';
 
 var get=rpc.declare({object:'mu300dash',method:'data_sim_get',nobatch:true,expect:{'':{}}});
 var getV50=rpc.declare({object:'mu300dash',method:'v50_sim_get',nobatch:true,expect:{'':{}}});
@@ -40,6 +41,13 @@ return view.extend({
         var self=this, root=this.root=el('div',null,'mud mud-sim-page');
         root.append(el('style',CSS));
         var panel=el('section',null,'mud-card mud-sim-panel'); root.append(panel);
+        function showError(error,slot,label){
+            if(!root.isConnected)return Promise.resolve();
+            if(error!=='sim_not_ready'){M.toast(message(error),{type:'error'});return Promise.resolve();}
+            return SimPin.explain(slot,label).then(function(detail){
+                if(root.isConnected)M.toast(detail||M.translate('目标 SIM 尚未就绪；请查看下方解锁状态，并检查 SIM 卡和射频状态。'),{type:'error',timeout:10000});
+            });
+        }
         panel.append(el('h3',M.translate('SIM 卡管理')));
         panel.append(el('p',M.translate('切换上网卡后，看板、锁定和 AT 的查看卡槽会同步；仍可手动查看另一张卡。'),'mud-note mud-sim-intro'));
         var controls=el('div',null,'mud-data-sim'); panel.append(controls);
@@ -69,6 +77,7 @@ return view.extend({
         }
         function paintV50(r,initial) {
             v50=r;
+            if(self.pins)self.pins.updateSources({physical:r});
             if(!physicalButton)return;
             physicalButton.disabled=!r.ready||!!self.busy;
             physicalSelect.disabled=!r.ready||!!self.busy;
@@ -147,7 +156,7 @@ return view.extend({
                     return start('v50-card-'+target).then(function(r){
                         if(!r.ok||!r.id)throw new Error(r.error||'网络设置提交失败');return wait(r.id);
                     }).then(function(){M.selectViewedSlot(target===0||target===3?'0':'1',true);M.toast('上网卡切换完成',{type:'success'});})
-                      .catch(function(e){if(root.isConnected)M.toast(message(e.message),{type:'error'});})
+                      .catch(function(e){var slot=target===0||target===3?0:1;return showError(e.message,slot,'IMEI'+(slot+1)+'（'+physicalName(target)+'）');})
                       .finally(function(){toast.close();});
                 }).finally(function(){
                     self.busy=false;
@@ -185,7 +194,7 @@ return view.extend({
                     if(!r.ok || !r.id)throw new Error(r.error||'网络设置提交失败');
                     return wait(r.id);
                 }).then(function() { M.selectViewedSlot(target,true); M.toast('上网卡切换完成',{type:'success'}); })
-                  .catch(function(e) { if(root.isConnected)M.toast(message(e.message),{type:'error'}); })
+                  .catch(function(e) {return showError(e.message,target,'IMEI'+(Number(target)+1)+'（'+M.slotName(target)+'）');})
                   .finally(function() { toast.close(); M.busy(button,false); select.disabled=false; if(root.isConnected)return get().then(function(r){if(root.isConnected)paint(r,true);}).catch(function(){}); });
             }).finally(function(){self.busy=false; paint(last,false);});
         };
@@ -197,12 +206,13 @@ return view.extend({
                 .catch(function(){}).finally(function(){self.inflight=false;});
         };
         poll.add(this.refresh,2);
+        this.pins=SimPin.attach(root,data[0].slots||1,{slotName:M.slotName});
         var radioPanel=el('section',null,'mud-card mud-sim-panel');root.append(radioPanel);
         radioPanel.style.marginTop='16px';
         this.radios=SimRadio.attach(radioPanel,{dsds:true});
         this.refreshRadios=function(){return self.radios.refresh();};poll.add(this.refreshRadios,2);
         return root;
     },
-    unload:function(){poll.remove(this.refresh);poll.remove(this.refreshRadios);if(this.radios)this.radios.dispose(); clearTimeout(this.timer); if(this.cancelWait)this.cancelWait();},
+    unload:function(){if(this.pins)this.pins.dispose();poll.remove(this.refresh);poll.remove(this.refreshRadios);if(this.radios)this.radios.dispose(); clearTimeout(this.timer); if(this.cancelWait)this.cancelWait();},
     handleSaveApply:null,handleSave:null,handleReset:null
 });

@@ -26,6 +26,10 @@
 export PATH="$PATH:/opt/mu300/bin:/opt/mu300/busybox-bin:/usr/libexec/unisoc-modem:/usr/sbin:/sbin"
 
 DASH=${MU300_DASH_BIN:-/usr/libexec/unisoc-modem}
+# Dedicated credential path: bypass generic AT history and method logging.
+if [ "${1:-}" = call ]; then
+    case "${2:-}" in sim_pin_get|sim_pin_unlock|sim_pin_set|sim_pin_change) exec /usr/bin/ucode "$DASH/sim-pin" "$2" ;; esac
+fi
 # The 1 s counter lane needs neither SMS configuration nor forensic logging.
 if [ "${1:-}" = call ] && [ "${2:-}" = rates ]; then
     exec "$DASH/dashboard-rates"
@@ -381,6 +385,10 @@ do_list() {
     cat <<EOF
 {
 	"sysinfo": { },
+	"sim_pin_get": { "slot": "String" },
+	"sim_pin_set": { "slot": "String", "enabled": false, "pin": "String" },
+	"sim_pin_change": { "slot": "String", "pin": "String", "new_pin": "String" },
+	"sim_pin_unlock": { "slot": "String", "kind": "String", "pin": "String", "new_pin": "String" },
 	"sim_get": { },
 	"data_sim_get": { },
 	"v50_sim_get": { },

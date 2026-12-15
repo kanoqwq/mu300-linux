@@ -161,8 +161,8 @@ class SparseFormat(unittest.TestCase):
             with self.subTest(size=size), tempfile.TemporaryDirectory() as tmp:
                 disk = Path(tmp) / 'card.img'
                 with disk.open('wb') as stream: stream.truncate(size)
-                args = ['mke2fs', '-t', 'ext4', '-F', '-b', '4096', '-m', '0', '-i', '1048576']
-                if size // 1048576 < 21024: args += ['-N', '21024']
+                args = ['mke2fs', '-t', 'ext4', '-F', '-b', '4096', '-m', '0', '-i', '8192']
+                if size // 8192 < 21024: args += ['-N', '21024']
                 r = subprocess.run(args + ['-E', 'lazy_itable_init=1,lazy_journal_init=1,nodiscard', '-L', 'mu300sd', str(disk)],
                                    capture_output=True, text=True, timeout=30)
                 self.assertEqual(r.returncode, 0, r.stderr)
@@ -171,6 +171,7 @@ class SparseFormat(unittest.TestCase):
                 fields = dict(line.split(':', 1) for line in r.stdout.splitlines() if ':' in line)
                 self.assertEqual(int(fields['Block count']) * int(fields['Block size']), size)
                 self.assertGreaterEqual(int(fields['Inode count']), 21024)
+                self.assertGreaterEqual(int(fields['Inode count']), size // 8192)
                 self.assertEqual(fields['Filesystem volume name'].strip(), 'mu300sd')
 
 
