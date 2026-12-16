@@ -12,6 +12,7 @@ start_dfs_cac() fails and the AP stays down).
 """
 import json
 import os
+import re
 import shutil
 import subprocess
 import tempfile
@@ -134,14 +135,65 @@ class HotspotStart(ShellTest):
             lines += IW_LINE.format(mhz=5000 + 5 * c, ch=c, flags=f)
         (self.tmp / 'iwlist').write_text(lines)
 
+    def start(self, restore_signals=True, **env):
+        return subprocess.run(['bash', str(BIN / 'hotspot-start')], capture_output=True, text=True, timeout=60,
+                              restore_signals=restore_signals,
+                              env=self.env(MU300_HOTSPOT_CONF=self.conf, MU300_HOSTAPD_CONF=self.out,
+                                           MU300_HOTSPOT_DRYRUN=1, **env))
+
     def run_start(self, conf, **env):
         self.conf.write_text(conf)
-        r = subprocess.run(['bash', str(BIN / 'hotspot-start')], capture_output=True, text=True, timeout=60,
-                           env=self.env(MU300_HOTSPOT_CONF=self.conf, MU300_HOSTAPD_CONF=self.out,
-                                        MU300_HOTSPOT_DRYRUN=1, **env))
+        r = self.start(**env)
         self.assertEqual(r.returncode, 0, r.stderr)
-        cfg = dict(l.split('=', 1) for l in self.out.read_text().splitlines() if '=' in l)
-        return cfg, r.stderr
+        return self.hostapd_conf(), r.stderr
+
+    def hostapd_conf(self):
+        return dict(l.split('=', 1) for l in self.out.read_text().splitlines() if '=' in l)
+
+    def wlan0(self):
+        """A /sys of the test's own, with wlan0 and its address in it."""
+        d = self.tmp / 'sys/class/net/wlan0'
+        d.mkdir(parents=True, exist_ok=True)
+        (d / 'address').write_text('02:00:5e:10:ab:cd\n')
+        return self.tmp / 'sys'
+
+    def test_the_first_start_makes_the_settings(self):
+        # no hotspot imported from Android: the name and a random password, once. Under systemd SIGPIPE is ignored, and
+        # the password's tr then ends with "Broken pipe" instead of the signal (restore_signals=False is that)
+        self.iw_list()
+        sysfs, self.conf = self.wlan0(), self.tmp / 'etc/mu300/hotspot.conf'
+        passwords = set()
+        for restore_signals in (True, False):
+            self.conf.unlink(missing_ok=True)
+            self.out.unlink(missing_ok=True)
+            r = self.start(restore_signals, MU300_SYS=sysfs, FAKE_REG='TR')
+            self.assertEqual((r.returncode, r.stderr), (0, ''))
+            made = self.conf.read_text()
+            m = re.fullmatch('SSID=MU300-ABCD\nPSK=([A-HJ-NP-Za-km-z2-9]{12})\nBAND=5\nCHANNEL=auto\nCOUNTRY=TR\n',
+                             made)
+            self.assertTrue(m, made)
+            self.assertEqual(self.conf.stat().st_mode & 0o777, 0o600)
+            cfg = self.hostapd_conf()
+            self.assertEqual((cfg['ssid'], cfg['wpa_passphrase'], cfg['channel']), ('MU300-ABCD', m[1], '36'))
+            passwords.add(m[1])
+            # the next start keeps them
+            self.assertEqual(self.start(MU300_SYS=sysfs, FAKE_REG='TR').returncode, 0)
+            self.assertEqual(self.conf.read_text(), made)
+        self.assertEqual(len(passwords), 2)
+
+    def test_the_first_start_waits_for_wlan0(self):
+        # the name ends in its address: wlan0 comes up late, or not at all (nothing is written, systemd starts it again)
+        self.iw_list()
+        self.conf.unlink(missing_ok=True)
+        sysfs = self.tmp / 'sys'
+        r = self.start(MU300_SYS=sysfs, FAKE_REG='TR')
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn('wlan0 is not there', r.stderr)
+        self.assertFalse(self.conf.exists() or self.out.exists())
+        self.stub('sleep', 'd="$STUBLOG/sys/class/net/wlan0"; mkdir -p "$d"; echo 02:00:5e:10:ab:cd > "$d/address"')
+        r = self.start(MU300_SYS=sysfs, FAKE_REG='TR')
+        self.assertEqual((r.returncode, r.stderr), (0, ''))
+        self.assertTrue(self.conf.read_text().startswith('SSID=MU300-ABCD\n'))
 
     def test_dfs_channel_is_replaced(self):
         self.iw_list()
