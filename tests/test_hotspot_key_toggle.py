@@ -48,10 +48,10 @@ export function connect() {
   if(object!='network' || method!='reload')die('unexpected RPC');
   let f=fs.open(getenv('TEST_ROOT')+'/calls','a');f.write('reload\\n');f.close();
   if(getenv('TEST_FAIL')){failure='failed';return null;}
-  return {};
+  return null; // as netifd's reload: no reply body on success, only the status tells it from a failure
  }};
-}
-export function error(clear) {let e=failure;if(clear)failure=null;return e;}
+};
+export function error(clear) {let e=failure;if(clear)failure=null;return e;};
 """)
         source = (LIB/'hotspot').read_text().replace("from 'ubus'", "from './ubus.uc'")
         source = source.replace('c=cursor()', "c=cursor(getenv('TEST_ROOT')+'/config',getenv('TEST_ROOT')+'/delta')")
