@@ -2331,6 +2331,24 @@ at() {
         self.assertIn('rc=1', r.stdout)
         self.assertEqual(cmds, [])
 
+    def test_a_late_answer_does_not_end_the_reset(self):
+        """The modem carries a command out and its answer comes too late (mu300-at: 1). The reset is run the way the
+        command line runs it, under set -e: it used to end there, with the radio or the card's power off."""
+        late = '''eval "$(declare -f at | sed '1s/^at /modem /')"
+at() {
+    [ "$1" != 'AT+CPIN?' ] || { echo "$SECONDS $1" >> "$STUBLOG/at"; printf '+CPIN: READY\\nOK\\n'; return; }
+    modem "$@"; [ "$1" != "$T_LATE" ]
+}
+sleep() { :; }
+set +e; ( set -e; sim_reset ); echo rc=$?'''
+        sequence = ['AT+SFUN=5', 'AT+SFUN=3', 'AT+SFUN=2', 'AT+SFUN=4']
+        for command in sequence + ['none']:
+            with self.subTest(late=command):
+                r, cmds = self.md(late, policy='1 1\n', cfun='1', T_LATE=command)
+                self.assertEqual(cmds[:4], sequence, r.stderr)
+                self.assertEqual((self.tmp / 'cfun').read_text().strip(), '1')
+                self.assertIn('rc=0' if command == 'none' else 'rc=1', r.stdout, r.stderr)
+
     def test_rf_apply(self):
         self.stub('ubus', 'echo "$*" >> "$STUBLOG/ubus"; echo "{ \\"up\\": ${T_UP:-true}, \\"autostart\\": ${T_AUTOSTART:-true}, \\"available\\": ${T_AVAILABLE:-true} }"')
         self.stub('ifup', 'echo "ifup $*" >> "$STUBLOG/ifup"')

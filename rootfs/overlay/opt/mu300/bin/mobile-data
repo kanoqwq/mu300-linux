@@ -1447,7 +1447,15 @@ sim_reset() {
     [ ! -e /run/mu300/sim-managed ] || { echo "Use SIM control or reboot for a managed dual-SIM radio" >&2; return 1; }
     [ "$SIM_NATIVE" != 1 ] || { echo "Native dual SIM requires a Linux reboot, not a live modem reset" >&2; return 1; }
     tty_setup
-    at 'AT+SFUN=5' 20; at 'AT+SFUN=3' 10; sleep 2; at 'AT+SFUN=2' 10; at 'AT+SFUN=4' 30
+    # The modem may carry a command out and answer too late. Ending at that command (set -e) left the radio, or the card's
+    # power, off, and with mobile data off nothing switches it on again: all four go out, then the failure is reported.
+    local rc=0
+    at 'AT+SFUN=5' 20 || rc=$?
+    at 'AT+SFUN=3' 10 || rc=$?
+    sleep 2
+    at 'AT+SFUN=2' 10 || rc=$?
+    at 'AT+SFUN=4' 30 || rc=$?
+    [ "$rc" = 0 ] || return "$rc"
     for _ in $(seq 1 30); do at 'AT+CPIN?' | grep -q READY && break; sleep 2; done
     at 'AT+CPIN?'
 }
