@@ -37,17 +37,13 @@ led_up() {
     # CEREG is a short local-status read; COPS can take about two seconds on
     # weak service and used to hold an AT channel on every watchdog round.
     # F50's legacy mu300-led maps both 4G and 5G to blue, so only led-status
-    # may drive its RGB lamp. U30 Air keeps its separate legacy network LEDs.
-    act=$(at 'AT+CEREG?' 4 2>/dev/null | grep '+CEREG:' | head -1 | awk -F, '{print $NF}' | tr -d '" ')
+    # may drive its RGB lamp. The watch calls this plainly under set -e: a
+    # failed status here ended it after every good round (F50, V50). Without
+    # an answer the lamp stays as it is.
+    act=$(at 'AT+CEREG?' 4 2>/dev/null | grep '+CEREG:' | head -1 | awk -F, '{print $NF}' | tr -d '" ') || return 0
     case "$act" in
-        11|12|13|15)
-            led-status online-5g 2>/dev/null || true
-            [ "$DEVICE" = u30air ] && led 5g
-            ;;
-        *)
-            led-status online-4g 2>/dev/null || true
-            [ "$DEVICE" = u30air ] && led on
-            ;;
+        11|12|13|15) led-status online-5g 2>/dev/null || true ;;
+        *)           led-status online-4g 2>/dev/null || true ;;
     esac
 }
 
