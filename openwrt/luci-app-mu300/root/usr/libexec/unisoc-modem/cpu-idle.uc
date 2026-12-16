@@ -1,4 +1,7 @@
-// CPU0 deep idle on UMS9620 (T157/T760). WFI and other CPUs are untouched.
+// CPU0 deep idle on UMS9620 (T157/T760). Other CPUs are untouched.
+// mu300-lowlatency leaves WFI disabled too. It is enabled before the deep states change: with only deep states on,
+// every idle of CPU0 is a power-down, unless a driver asks for zero latency (6.18.67 powers down even then).
+// A reboot with the saved choice gives the same states.
 // Require the match to cover the input: newer ucode may treat ^/$ as line anchors.
 function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
 
@@ -19,6 +22,12 @@ function states() {
     }
     return out;
 }
+function wfi() {
+    let base=ROOT+'/sys/devices/system/cpu/cpu0/cpuidle';
+    for(let id in fs.lsdir(base) || [])
+        if(read(base+'/'+id+'/name')=='WFI')return {path:base+'/'+id+'/disable',disabled:read(base+'/'+id+'/disable')=='1'};
+    return null;
+}
 function profile() {
     if(!fs.stat(CONFIG))return null;
     let v=json(fs.readfile(CONFIG));
@@ -32,17 +41,18 @@ function status(nodes) {
         mixed:enabled>0 && enabled<length(nodes),saved:p?.enabled,
         states:map(nodes,n=>({id:n.id,name:n.name,disabled:n.disabled}))};
 }
-function write_nodes(nodes, enabled) {
+function write_nodes(nodes, shallow, enabled) {
     let value=enabled?'0':'1';
-    for(let n in nodes) {
+    if(shallow && read(shallow.path)!='0' && (fs.writefile(shallow.path,'0\n')==null || read(shallow.path)!='0'))return false;
+    for(let n in (enabled?nodes:reverse(nodes))) {
         if(read(n.path)==value)continue;
         if(fs.writefile(n.path,value+'\n')==null || read(n.path)!=value)return false;
     }
     return true;
 }
-function restore(nodes) {
+function restore(nodes, shallow) {
     let ok=true;
-    for(let n in nodes) {
+    for(let n in (shallow?[...nodes,shallow]:nodes)) {
         let value=n.disabled?'1':'0';
         if(read(n.path)!=value && (fs.writefile(n.path,value+'\n')==null || read(n.path)!=value))ok=false;
     }
@@ -54,7 +64,7 @@ function save(enabled) {
     fs.unlink(tmp);return false;
 }
 try {
-    let action=ARGV[0] || 'get', nodes=states();
+    let action=ARGV[0] || 'get', nodes=states(), shallow=wfi();
     if(action=='get')print(sprintf('%J\n',status(nodes)));
     else if(action=='boot' || action=='apply') {
         let enabled;
@@ -71,11 +81,11 @@ try {
         }
         // Validate any saved file before changing hardware.
         profile();
-        if(!write_nodes(nodes,enabled)) {
-            print(sprintf('%J\n',{ok:false,error:'内核未接受 CPU0 深度休眠设置',rollback:restore(nodes)}));exit(1);
+        if(!write_nodes(nodes,shallow,enabled)) {
+            print(sprintf('%J\n',{ok:false,error:'内核未接受 CPU0 深度休眠设置',rollback:restore(nodes,shallow)}));exit(1);
         }
         if(action=='apply' && !save(enabled)) {
-            print(sprintf('%J\n',{ok:false,error:'无法保存 CPU0 深度休眠设置',rollback:restore(nodes)}));exit(1);
+            print(sprintf('%J\n',{ok:false,error:'无法保存 CPU0 深度休眠设置',rollback:restore(nodes,shallow)}));exit(1);
         }
         print(sprintf('%J\n',status(states())));
     } else die('CPU0 深度休眠操作无效');
