@@ -1734,27 +1734,30 @@ function fmtBatterySummary(power) {
 	return translate(state) + (uiLanguage() === 'zh' ? '' : ' ') + watts + 'W/' + amperes + 'A·' +
 		(voltage == null ? '--' : voltage.toFixed(2)) + 'V·' + translate(source);
 }
+// Shared scale-up loop: returns [value, unit-index] after dividing by base while >= base.
+function fmtScaled(v, base, units) {
+	var i = 0;
+	while (v >= base && i < units.length - 1) { v /= base; i++; }
+	return [v, i];
+}
 function fmtBytes(b) {
 	if (b == null || isNaN(b)) return '--';
-	var u = [ 'B', 'KB', 'MB', 'GB', 'TB' ], i = 0;
-	while (b >= 1024 && i < u.length - 1) { b /= 1024; i++; }
-	return (b >= 100 ? b.toFixed(0) : b.toFixed(1)) + ' ' + u[i];
+	var u = [ 'B', 'KB', 'MB', 'GB', 'TB' ], s = fmtScaled(b, 1024, u);
+	return (s[0] >= 100 ? s[0].toFixed(0) : s[0].toFixed(1)) + ' ' + u[s[1]];
 }
 // Traffic plans use decimal GB; keep memory/rate formatting unchanged.
 function fmtTrafficBytes(b) {
 	if (b == null || b === '' || !Number.isFinite(Number(b)) || Number(b) < 0) return '--';
 	b = Number(b);
-	var u = [ 'B', 'KB', 'MB', 'GB', 'TB' ], i = 0;
-	while (b >= 1000 && i < u.length - 1) { b /= 1000; i++; }
-	var value = Number(b.toFixed(i === 0 ? 0 : 2));
-	if (value >= 1000 && i < u.length - 1) { value = 1; i++; }
-	return value + ' ' + u[i];
+	var u = [ 'B', 'KB', 'MB', 'GB', 'TB' ], s = fmtScaled(b, 1000, u);
+	var value = Number(s[0].toFixed(s[1] === 0 ? 0 : 2));
+	if (value >= 1000 && s[1] < u.length - 1) { value = 1; s[1]++; }
+	return value + ' ' + u[s[1]];
 }
 function fmtRate(bps) {
 	if (bps == null || isNaN(bps) || bps < 0) return '--';
-	var u = [ 'B/s', 'KB/s', 'MB/s', 'GB/s' ], i = 0;
-	while (bps >= 1024 && i < u.length - 1) { bps /= 1024; i++; }
-	return (bps >= 100 ? bps.toFixed(0) : bps.toFixed(1)) + ' ' + u[i];
+	var u = [ 'B/s', 'KB/s', 'MB/s', 'GB/s' ], s = fmtScaled(bps, 1024, u);
+	return (s[0] >= 100 ? s[0].toFixed(0) : s[0].toFixed(1)) + ' ' + u[s[1]];
 }
 function fmtUptime(s) {
 	if (s == null) return '--';

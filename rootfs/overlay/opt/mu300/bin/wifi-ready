@@ -8,18 +8,19 @@ if(!bus)exit(1);
 let runtime=bus.call('network.wireless','status',{});
 if(runtime==null)exit(1);
 let pending=false, failed=false, configured=0, states=[];
+let want_state=ARGV[0]=='--state';
 c.foreach('wireless','wifi-device',radio=>{
     configured++;
     if(radio.disabled=='1')return;
-    let r=runtime[radio['.name']], note={radio:radio['.name'], ap:[]};
-    push(states,note);
-    if(!r) {note.state='missing';failed=true;return;}
+    let r=runtime[radio['.name']], note;
+    if(want_state){note={radio:radio['.name'], ap:[]};push(states,note);}
+    if(!r) {if(want_state)note.state='missing';failed=true;return;}
     // Respect a runtime stop as well as the saved disabled flag.
-    if(r.disabled || r.autostart===false) {note.state='disabled';return;}
-    if(r.failed || r.retry_setup_failed) {note.state='failed';failed=true;return;}
-    if(r.pending) {note.state='pending';pending=true;return;}
-    if(!r.up) {note.state='down';failed=true;return;}
-    note.state='up';
+    if(r.disabled || r.autostart===false) {if(want_state)note.state='disabled';return;}
+    if(r.failed || r.retry_setup_failed) {if(want_state)note.state='failed';failed=true;return;}
+    if(r.pending) {if(want_state)note.state='pending';pending=true;return;}
+    if(!r.up) {if(want_state)note.state='down';failed=true;return;}
+    if(want_state)note.state='up';
     c.foreach('wireless','wifi-iface',iface=>{
         if(iface.device!=radio['.name'] || iface.disabled=='1')return;
         let actual=null;
@@ -27,7 +28,7 @@ c.foreach('wireless','wifi-device',radio=>{
         if(!actual?.ifname) {pending=true;return;}
         if(iface.mode!='ap')return;
         let state=bus.call('hostapd.'+actual.ifname,'get_status',{})?.status;
-        push(note.ap,{ifname:actual.ifname,state:state || 'pending'});
+        if(want_state)push(note.ap,{ifname:actual.ifname,state:state || 'pending'});
         if(state=='DISABLED')failed=true;
         else if(state!='ENABLED')pending=true;
     });

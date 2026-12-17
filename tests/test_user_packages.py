@@ -517,7 +517,7 @@ class Service(ShellTest):
 
     def setUp(self):
         super().setUp()
-        self.R = self.tmp / 'root'
+        self.R = self.fake_root()
         (self.tmp / 'fakeuci.py').write_text(FAKE_UCI)
         self.stub('uci', f'exec "{sys.executable}" "{self.tmp}/fakeuci.py" "$@"')
         self.stub('id', 'echo 0')

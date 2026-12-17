@@ -3,8 +3,10 @@
 # channel the firmware does not offer, or a driver without wlan_combo-5ghz-ap-ds-params.patch).
 # Detect that and restart on 2.4 GHz.
 since=$(cut -d. -f1 /proc/uptime)
-for n in $(seq 1 20); do
-    sleep 1
+n=0
+while [ "$n" -lt 200 ]; do
+    /opt/mu300/bin/busybox usleep 100000
+    n=$((n + 1))
     resp=$(dmesg | awk -v s="$since" -F'[][]' '$2+0>=s' | grep -o "rsp\[CMD_START_AP\].*" | tail -1)
     [ -n "$resp" ] && break
 done

@@ -2,6 +2,7 @@
 # Hardware bring-up before netifd: vendor drivers, zram, Wi-Fi (SC2355), first-boot Wi-Fi config, Bluetooth off
 START=12
 export PATH="$PATH:/opt/mu300/busybox-bin"
+bm() { if [ -x /opt/mu300/bin/bootmark ]; then /opt/mu300/bin/bootmark "$@"; fi; }
 
 # Everything here runs in the background on purpose. busybox init only spawns the consoles after sysinit has
 # finished, so anything slow (or hanging) in here costs the device its serial console *and* its network - which
@@ -14,30 +15,30 @@ boot() {
 }
 
 hw_bringup() {
-	[ ! -x /opt/mu300/bin/bootmark ] || /opt/mu300/bin/bootmark wifi-hw-enter
+	bm wifi-hw-enter
 	# Preinit already starts the chase. This idempotent notification also
 	# covers direct service starts; mu300-post or WAN success hands it off.
 	/opt/mu300/bin/led-status boot 2>/dev/null
 	/opt/mu300/bin/openwrt-board-check >>/tmp/mu300-wifi-start.log 2>&1 || return 1
-	[ ! -x /opt/mu300/bin/bootmark ] || /opt/mu300/bin/bootmark wifi-board-ready
+	bm wifi-board-ready
 	# Set regulatory rules before the PHY appears and netifd starts APs.
 	/opt/mu300/bin/regdb-load >>/tmp/mu300-wifi-start.log 2>&1
-	[ ! -x /opt/mu300/bin/bootmark ] || /opt/mu300/bin/bootmark wifi-regdb-ready
+	bm wifi-regdb-ready
 	country=$(uci -q get wireless.radio0.country)
 	[ -z "$country" ] || iw reg set "$country"
 	/opt/mu300/bin/wifi-start >>/tmp/mu300-wifi-start.log 2>&1
-	[ ! -x /opt/mu300/bin/bootmark ] || /opt/mu300/bin/bootmark wifi-driver-ready
+	bm wifi-driver-ready
 	cfg=$(sha256sum /etc/config/wireless 2>/dev/null)
 	/opt/mu300/bin/openwrt-wifi-config >>/tmp/mu300-wifi-start.log 2>&1
-	[ ! -x /opt/mu300/bin/bootmark ] || /opt/mu300/bin/bootmark wifi-config-ready
+	bm wifi-config-ready
 	# Optional modules need not hold up the AP. Preserve their internal ordering
 	# and run NFC only after both drivers and the final Wi-Fi config exist.
 	(
 		/opt/mu300/bin/extra-modules >/tmp/mu300-extra-modules.log 2>&1
-		[ ! -x /opt/mu300/bin/bootmark ] || /opt/mu300/bin/bootmark wifi-extra-modules-done
+		bm wifi-extra-modules-done
 		/opt/mu300/bin/zram-start >/dev/null 2>&1
 		/opt/mu300/bin/mu300-nfc supported 2>/dev/null && /opt/mu300/bin/mu300-nfc sync >/tmp/mu300-nfc.log 2>&1
-		[ ! -x /opt/mu300/bin/bootmark ] || /opt/mu300/bin/bootmark wifi-nfc-done
+		bm wifi-nfc-done
 	) &
 	reg_ready=1
 	# apply the country before netifd starts hostapd, otherwise 5 GHz channels are still NO-IR under world rules
@@ -61,15 +62,15 @@ hw_bringup() {
 		case $ready_state in
 			0)
 				echo 'configured wireless interfaces already ready; retaining them' >>/tmp/mu300-wifi-start.log
-				[ ! -x /opt/mu300/bin/bootmark ] || /opt/mu300/bin/bootmark wifi-boot-retained
+				bm wifi-boot-retained
 				return 0 ;;
 			1)
 				echo 'wireless setup pending; retaining netifd startup' >>/tmp/mu300-wifi-start.log
-				[ ! -x /opt/mu300/bin/bootmark ] || /opt/mu300/bin/bootmark wifi-boot-pending
+				bm wifi-boot-pending
 				return 0 ;;
 		esac
 	fi
-	[ ! -x /opt/mu300/bin/bootmark ] || /opt/mu300/bin/bootmark wifi-boot-reconcile
+	bm wifi-boot-reconcile
 	# netifd may have scanned before the late, external SC2355 driver created
 	# phy0.  Reconcile once immediately when firmware and regulatory data are
 	# ready; this is readiness-driven and does not leave a polling worker.

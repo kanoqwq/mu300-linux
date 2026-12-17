@@ -66,19 +66,6 @@ def protected(name):
     return any(name == p or name.startswith(p + '/') for p in PROTECTED)
 
 
-def package_versions(raw):
-    """Only installed package identity/dependencies; never rewrite APK metadata."""
-    result = {}
-    for paragraph in raw.decode('utf-8').split('\n\n'):
-        fields = {}
-        for line in paragraph.splitlines():
-            if len(line) > 2 and line[1] == ':':
-                fields[line[0]] = line[2:]
-        if 'P' in fields:
-            result[fields['P']] = {key:fields.get(key, '') for key in ('V', 'A', 'D')}
-    return result
-
-
 def package_records(raw):
     result = {}
     for paragraph in raw.decode('utf-8').split('\n\n'):

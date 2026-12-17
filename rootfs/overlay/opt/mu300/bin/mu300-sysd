@@ -14,17 +14,15 @@ let wifi_bus=null;
 import * as socket from 'socket';
 import { readfile, writefile, open, stat, lstat, mkdir, unlink, lsdir, dup2, access, popen, fdopen, basename,
 	dirname, rmdir } from 'fs';
+import { env, exists, shq, retimer } from 'mu300.util';
 
 let logmod = null;
 try { logmod = require('log'); } catch (e) { }
 
 // ------------------------------------------------------------------ small things
-function env(name, dflt) { let v = getenv(name); return (v != null && v != '') ? v : dflt; }
 function digits(s) { return type(s) == 'string' && s != '' && ltrim(s, '0123456789') == ''; }
 function integer(s) { return type(s) == 'string' && digits((substr(s, 0, 1) == '-') ? substr(s, 1) : s); }
 function num(name, dflt) { let v = env(name, ''); return digits(v) ? +v : dflt; }
-function shq(s) { return "'" + replace('' + s, "'", "'\\''") + "'"; }
-function exists(path) { return lstat(path) != null; }
 // rd PATH: its first line as the shell's `read -r` leaves it (the blanks around it gone); null when it cannot be read
 function rd(path) {
 	let s = readfile(path);
@@ -38,11 +36,6 @@ function mkdir_p(dir) {
 		return;
 	mkdir_p(dirname(dir));
 	mkdir(dir);
-}
-function retimer(old, ms, cb) {
-	if (old)
-		old.cancel();
-	return uloop.timer(ms, cb);
 }
 // names DIR PREFIX: the entries of DIR that start with PREFIX, in the shell's glob order
 function names(dir, prefix) {

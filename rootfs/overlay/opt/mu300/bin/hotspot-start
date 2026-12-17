@@ -57,13 +57,13 @@ esac
 # cfg80211 tried to load regulatory.db before the rootfs was mounted; reload it, then apply the country
 /opt/mu300/bin/regdb-load >/dev/null 2>&1 || true
 iw reg set "$COUNTRY" 2>/dev/null || true
-for n in $(seq 1 15); do iw reg get 2>/dev/null | grep -q "country $COUNTRY:" && break; sleep 1; done
+n=0; while [ "$n" -lt 150 ]; do iw reg get 2>/dev/null | grep -q "country $COUNTRY:" && break; /opt/mu300/bin/busybox usleep 100000; n=$((n + 1)); done
 sleep 1
 # the channel as the kernel has it now: an AP may use it unless it is NO-IR, disabled or radar (DFS)
 # newer kernels report a frequency offset, so iw prints "5180.0 MHz"
 ch_ok() { iw list 2>/dev/null | grep -E "\* [0-9.]+ MHz \[${1:-$CHANNEL}\]" | grep -vqE "no IR|disabled|radar"; }
 # the channel flags follow the country change with a delay (seconds on the mainline kernel)
-if [ "$HWMODE" = a ]; then for n in $(seq 1 10); do ch_ok && break; sleep 1; done; fi
+if [ "$HWMODE" = a ]; then n=0; while [ "$n" -lt 100 ]; do ch_ok && break; /opt/mu300/bin/busybox usleep 100000; n=$((n + 1)); done; fi
 if [ "$DFS_FIXED" = 1 ]; then
     for c in 36 40 44 48; do
         ch_ok "$c" || { echo 'DFS fallback requires channel 36 / 80 MHz; regulatory flags prevent it, no narrower fallback' >&2; exit 1; }

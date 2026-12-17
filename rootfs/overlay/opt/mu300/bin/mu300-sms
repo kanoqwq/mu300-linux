@@ -14,7 +14,7 @@ umask 077
 export PATH="$PATH:/opt/mu300/bin:/opt/mu300/busybox-bin:/usr/sbin:/sbin"
 
 POOL=${MU300_SMS_POOL:-}
-if [ -z "$POOL" ]; then
+if true; then
     # Resolve this script's directory: via the /usr/bin symlink ${0%/*} is
     # /usr/bin (so ../lib is wrong), and it is relative or bare under the
     # test harness. BASH_SOURCE names this file when sourced under bash;
@@ -30,7 +30,7 @@ if [ -z "$POOL" ]; then
     _lib=${MU300_SMS_POOL_LIB:-$_SMSDIR/../lib/sms-pool.sh}
     [ -f "$_lib" ] || _lib=/opt/mu300/lib/sms-pool.sh
     . "$_lib" || exit 1
-    POOL=$(mu300_sms_pool) || exit 1
+    [ -n "$POOL" ] || POOL=$(mu300_sms_pool) || exit 1
 fi
 export MU300_SMS_POOL=$POOL
 MSGDIR=$POOL/msg
@@ -168,15 +168,9 @@ sms_op_unlock() {
     return 0
 }
 
-hdr() {  # hdr FILE field (headers only: the body may legitimately repeat any "field: " line)
-    sed -n "1,/^$/s/^$2: //p" "$1" 2>/dev/null | head -1
-}
-
 set_hdr() {  # set_hdr FILE field value
     sed -i "1,/^$/s/^$2: .*/$2: $3/" "$1"
 }
-
-body_of() { sed -n '1,/^$/!p' "$1" 2>/dev/null; }
 
 # md5 of from|scts|body, the identity of a message across pool and SIM listings. Two identical
 # messages from one sender inside the same SCTS minute dedupe into one - acceptable next to the
@@ -466,18 +460,15 @@ sim_list() {
         reply=$(at 'AT+CMGL=4' 15) ;;
     esac
     case $reply in *'+CMS ERROR'*|*'+CME ERROR'*)
-        local i misses=0 scan
-        scan=$(mktemp "${TMPDIR:-/tmp}/mu300-sms.XXXXXX")
+        local i misses=0
         for i in $(seq 1 ${MU300_SMS_SCAN:-30}); do
             reply=$(at "AT+CMGR=$i" 6)
             case $reply in
                 *'+CMS ERROR'*|*'+CME ERROR'*|"") misses=$((misses + 1)); [ "$misses" -ge 3 ] && break; continue ;;
             esac
-            printf '%s\n' "$reply" | parse_cmgr "$i" >> "$scan"
+            printf '%s\n' "$reply" | parse_cmgr "$i"
             misses=0
         done
-        cat "$scan"
-        rm -f "$scan"
         return 0 ;;
     esac
     printf '%s\n' "$reply" | parse_cmgl

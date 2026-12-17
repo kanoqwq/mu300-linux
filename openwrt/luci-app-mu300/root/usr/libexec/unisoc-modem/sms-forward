@@ -575,8 +575,6 @@ set_config() {
     reply_ok
 }
 message_file() { printf '%s/msg/%06d' "$POOL" "$1"; }
-msg_field() { sed -n "1,/^$/s/^$2: //p" "$1" | head -n1; }
-msg_body() { sed -n '1,/^$/!p' "$1"; }
 blocked() {
     [ "${number_filter_mode:-off}" != off ] || [ "${text_filter_mode:-off}" != off ] || return 1
     _filter_decision=$(sms_filter_input "$1" "$2" | ucode "$FILTER" check 2>/dev/null) || _filter_decision=invalid

@@ -161,10 +161,12 @@ v6_up() {  # v6_up IID
     echo 1 > "$c/addr_gen_mode"
     echo 0 > "$c/disable_ipv6"
     ip -6 addr add "fe80::$1/64" dev "$IFACE" 2>/dev/null || true
-    for n in $(seq 1 20); do
+    n=0
+    while [ "$n" -lt 200 ]; do
         prefix=$(ip -6 -o addr show dev "$IFACE" scope global | awk '{ print $4; exit }')
         [ -n "$prefix" ] && break
-        sleep 1
+        /opt/mu300/bin/busybox usleep 100000
+        n=$((n + 1))
     done
     ip -6 route replace default dev "$IFACE" metric 100
     if [ -z "$prefix" ]; then

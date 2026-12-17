@@ -64,10 +64,10 @@ esac
 set -u
 say() { printf '%s\n' "$*"; }
 die() { printf 'wifi-client: %s\n' "$*" >&2; exit 1; }
+. "${MU300_COMMON_LIB:-${0%/*}/../lib/mu300-common.sh}" || exit 1
 [ "$(id -u)" = 0 ] || die "run as root"
 [ -e "/sys/class/net/$IFACE" ] || die "$IFACE does not exist (is the Wi-Fi driver loaded? mu300-wifi)"
 
-conf_get() { [ -r "$CONF" ] && sed -n "s/^$1=//p" "$CONF" | tail -n1; }
 is_openwrt() { [ -e /etc/openwrt_release ]; }
 
 ap_active() {  # ask the interface, not only the service: hostapd can also be running without it

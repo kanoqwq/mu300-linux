@@ -35,7 +35,7 @@ need_root() {
     if command -v sudo >/dev/null; then exec sudo "$0" "$@"; fi
     echo "run as root" >&2; exit 1
 }
-conf_get() { [ -r "$CONF" ] && sed -n "s/^$1=//p" "$CONF" | tail -n1; }
+. "${MU300_COMMON_LIB:-${0%/*}/../lib/mu300-common.sh}" || exit 1
 current_profile() { p=$(conf_get CPU_PROFILE); echo "${p:-balanced}"; }
 conf_set() {  # conf_set KEY VALUE
     mkdir -p "${CONF%/*}"; touch "$CONF"

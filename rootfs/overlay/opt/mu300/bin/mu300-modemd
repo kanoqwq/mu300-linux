@@ -35,15 +35,13 @@ import { readfile, open, stat, lstat, mkdir, unlink, rename, chmod, popen, rmdir
 import * as cp from 'mu300.cellparse';
 import { cache } from 'mu300.registration';
 import * as signalq from 'mu300.signal-queue';
+import { env, exists, shq, retimer } from 'mu300.util';
 
 // ------------------------------------------------------------------ small things
 function log(msg) { warn('mu300-modemd: ' + msg + '\n'); }
-function env(name, dflt) { let v = getenv(name); return (v != null && v != '') ? v : dflt; }
 function rd(path) { let s = readfile(path); return (s == null) ? '' : rtrim(s, '\n'); }
-function exists(path) { return lstat(path) != null; }
 function is_fifo(path) { return stat(path)?.type == 'fifo'; }
 function executable(path) { let s = stat(path); return s != null && s.type == 'file'; }
-function shq(s) { return "'" + replace('' + s, "'", "'\\''") + "'"; }
 function now_ms() { let c = clock(true); return c[0] * 1000 + int(c[1] / 1000000); }
 function basename(p) { return substr(p, rindex(p, '/') + 1); }
 function alive(pid) { return whole('' + pid, /^[0-9]+$/) && exists('/proc/' + pid); }
@@ -71,12 +69,6 @@ function publish(path, text) {
 }
 function write_small(path, text) { let f = open(path, 'w', 0600); if (f) { f.write(text); f.close(); } }
 const MYPID = +substr(readfile('/proc/self/stat'), 0, index(readfile('/proc/self/stat'), ' '));
-// a cancelled-or-new timer: uloop.timer objects are one-shot here; replace() cancels the old one first
-function retimer(old, ms, cb) {
-	if (old)
-		old.cancel();
-	return uloop.timer(ms, cb);
-}
 
 const URCMAX = +env('MU300_AT_URC_MAX', '65536') || 65536;
 const URC_QUIET = +env('MU300_AT_URC_QUIET', '240') || 240;

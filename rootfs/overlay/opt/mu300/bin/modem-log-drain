@@ -30,10 +30,10 @@ drain() {  # drain NAME NODE: keep that channel empty for ever
     _child=
     # procd stops only this script: include its blocking reader or startup wait.
     trap '[ -z "$_child" ] || { kill "$_child" 2>/dev/null; wait "$_child" 2>/dev/null; }; exit 0' TERM INT
-    for _ in $(seq 1 60); do
+    for _ in $(seq 1 1200); do
         _maj=$(awk -v n="$_name" '$2 == n { print $1 }' /proc/devices)
         [ -n "$_maj" ] && break
-        sleep 2 &  # the modem stack may still be loading
+        /opt/mu300/bin/busybox usleep 100000 &  # the modem stack may still be loading
         _child=$!
         wait "$_child"
         _child=

@@ -18,3 +18,11 @@ mu300_sms_pool() {
     case $pool in ''|/etc/unisoc-modem/sms|/etc/unisoc-modem/sms/) pool=/etc/mu300/sms ;; esac
     printf '%s\n' "$pool"
 }
+
+# Message-file field access, shared by mu300-sms and sms-forward (both source this file).
+# Headers stop at the first blank line; the body is everything after it. The two spellings
+# are the same two one-liners; hdr/body_of are kept so existing callers do not change.
+msg_field() { sed -n "1,/^$/s/^$2: //p" "$1" 2>/dev/null | head -n1; }
+msg_body() { sed -n '1,/^$/!p' "$1" 2>/dev/null; }
+hdr() { msg_field "$1" "$2"; }  # hdr FILE field (headers only: the body may legitimately repeat any "field: " line)
+body_of() { msg_body "$1"; }

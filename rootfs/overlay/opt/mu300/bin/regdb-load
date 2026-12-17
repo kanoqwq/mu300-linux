@@ -15,6 +15,6 @@ for f in regulatory.db regulatory.db.p7s; do
     echo 1 > "$s/loading" && cat "$src" > "$s/data" && echo 0 > "$s/loading" && echo "fed $f to the pending firmware request"
 done
 fi
-for n in $(seq 1 10); do iw reg reload 2>/dev/null && exit 0; sleep 1; done
+n=0; while [ "$n" -lt 100 ]; do iw reg reload 2>/dev/null && exit 0; /opt/mu300/bin/busybox usleep 100000; n=$((n + 1)); done
 echo "iw reg reload failed" >&2
 exit 1

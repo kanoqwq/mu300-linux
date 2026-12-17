@@ -77,9 +77,8 @@ class Led(ShellTest):
 
     def setUp(self):
         super().setUp()
-        self.root = self.tmp / 'root'
+        self.root = self.fake_root()
         self.setUp_leds()
-        (self.root / 'run' / 'mu300').mkdir(parents=True)
         (self.root / 'proc').mkdir()
         self.conf = self.tmp / 'led.conf'
         self.uptime(100)
@@ -400,7 +399,7 @@ class ThermalGuard(ShellTest):
     """thermal-guard's LED alarm (one round against a fake /: MU300_SYSROOT)."""
     def setUp(self):
         super().setUp()
-        self.root = self.tmp / 'root'
+        self.root = self.fake_root()
         self.bin = self.tmp / 'bin'
         self.bin.mkdir()
         led = self.bin / 'mu300-led'
@@ -551,8 +550,7 @@ elif op.startswith('w'):
 
     def setUp(self):
         super().setUp()
-        self.root = self.tmp / 'root'
-        (self.root / 'run/mu300').mkdir(parents=True)
+        self.root = self.fake_root()
         chip = self.tmp / 'devices/platform/soc/64170000.gpio/gpiochip4'
         chip.mkdir(parents=True)
         (self.root / 'sys/bus/gpio/devices').mkdir(parents=True)
@@ -907,8 +905,7 @@ class Usb(ShellTest):
 
     def setUp(self):
         super().setUp()
-        r = self.root = self.tmp / 'root'
-        (r / 'run/mu300').mkdir(parents=True)
+        r = self.root = self.fake_root()
         (r / 'run/mu300/device').write_text('u30air\n')
         node = r / 'sys/firmware/devicetree/base/soc/i2c@22a0000'
         node.mkdir(parents=True)

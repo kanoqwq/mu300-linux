@@ -21,6 +21,7 @@ USE_PROCD=1
 export PATH="$PATH:/opt/mu300/busybox-bin"
 . "${MU300_SMS_POOL_LIB:-/opt/mu300/lib/sms-pool.sh}" || exit 1
 . "${MU300_MODEMD_SERVICE_LIB:-/opt/mu300/lib/modemd-service.sh}" || exit 1
+bm() { if [ -x /opt/mu300/bin/bootmark ]; then /opt/mu300/bin/bootmark "$@"; fi; }
 
 start_service() {
     # Resolve board capabilities before creating any physical owner.
@@ -34,7 +35,7 @@ start_service() {
         fi
     fi
     [ ! -x /usr/libexec/unisoc-modem/lock ] || : > /run/unisoc-modem-early-hook-pending
-    [ ! -x /opt/mu300/bin/bootmark ] || /opt/mu300/bin/bootmark S19-atd-init
+    bm S19-atd-init
     modemd_require || return 1
     # Both SIM groups keep one URC reader and persistent command owners.
     # U30 retains sbuf readiness, no SIPC reopen and no bridge respawn.

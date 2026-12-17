@@ -73,7 +73,7 @@ UCI
 	exit 0
 fi
 # wifi-scripts may already have generated an open "OpenWrt" network; replace it once with our settings
-for n in $(seq 1 30); do [ -e "$R/sys/class/ieee80211/phy0" ] && break; sleep 1; done
+n=0; while [ "$n" -lt 300 ]; do [ -e "$R/sys/class/ieee80211/phy0" ] && break; /opt/mu300/bin/busybox usleep 100000; n=$((n + 1)); done
 CONF=$R/etc/mu300/hotspot.conf
 conf() { sed -n "s/^$1=//p" "$CONF" 2>/dev/null | head -1; }
 SSID=$(conf SSID); PSK=$(conf PSK); BAND=$(conf BAND); CHANNEL=$(conf CHANNEL); COUNTRY=$(conf COUNTRY)

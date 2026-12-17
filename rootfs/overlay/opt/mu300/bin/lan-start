@@ -11,7 +11,7 @@ case $LAN_IP in *.*.*.*) ;; *) echo "bad LAN_IP '$LAN_IP' in /etc/mu300/lan.conf
 NET=${LAN_IP%.*}
 ip link show br-lan >/dev/null 2>&1 || ip link add br-lan type bridge
 ip link set br-lan type bridge stp_state 0 forward_delay 0
-for n in $(seq 1 30); do ip link show usb0 >/dev/null 2>&1 && break; sleep 1; done
+n=0; while [ "$n" -lt 300 ]; do ip link show usb0 >/dev/null 2>&1 && break; /opt/mu300/bin/busybox usleep 100000; n=$((n + 1)); done
 # move the address from usb0 (older setups) to the bridge
 ip addr flush dev usb0 2>/dev/null || true
 ip link set usb0 master br-lan
