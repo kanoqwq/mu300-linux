@@ -62,18 +62,17 @@ if [ -f "$M/sprd_pmic_wdt.ko" ] && ! grep -q '^sprd_pmic_wdt ' /proc/modules; th
     insmod "$M/sprd_pmic_wdt.ko" 2>/dev/null && echo "loaded sprd_pmic_wdt" || echo "FAILED sprd_pmic_wdt"
 fi
 
-for m in sprd_soc_thm thermal-generic-adc sprd_cpu_cooling leds-sc27xx-bltc zte_sar zte_card_holder_det sc27xx-vibra sprd_cp_dvfs sprd_ddr_dvfs sprd_gpu_cooling mali_kbase; do
-    if modprobe "$m" 2>/tmp/mu300-modprobe.err; then
-        echo "loaded $m"
-    else
-        echo "FAILED $m: $(cat /tmp/mu300-modprobe.err)"
-    fi
+# Only mali_kbase exists on mainline; the Android 5.4 names (sprd_soc_thm, zte_sar,
+# sc27xx-vibra, DVFS/cooling) have no 7.3 port and no router function (Claude audit
+# 2026-12-17: port 0 of 10), so don't modprobe them and spam daemon.err each boot.
+for m in leds-sc27xx-bltc mali_kbase; do
+    modprobe "$m" 2>/dev/null && echo "loaded $m"
 done
 # The virtual sound card: the board has no speaker path, so software that wants an ALSA device (a SIP gateway
 # on the device, for one) gets a playback/capture pair wired back to back instead - write to hw:0,0 and read it
 # back on hw:0,1. Harmless when nothing opens it. modprobe only finds it once depmod has indexed the module, so
 # fall back to insmod from the directory the rootfs build puts it in.
-if ! grep -q '^snd_aloop ' /proc/modules; then
+if ! grep -q '^snd_aloop ' /proc/modules && { [ -f "$M/snd-aloop.ko" ] || [ -f "$M/extra/snd-aloop.ko" ]; }; then
     if modprobe snd-aloop 2>/dev/null; then
         echo "loaded snd-aloop"
     else
