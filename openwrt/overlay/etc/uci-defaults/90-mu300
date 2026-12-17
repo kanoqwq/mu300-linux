@@ -20,6 +20,8 @@ wifi_led_brightness=127
 [ "$(/opt/mu300/bin/mu300-device 2>/dev/null)" != f50 ] || wifi_led_brightness=55
 kept=
 uci -q get system.mu300_leds >/dev/null && kept=1
+# stamp the migration marker on kept settings too, or it never appears there
+[ -n "$kept" ] && [ -z "$(uci -q get system.mu300_leds.defaults_version)" ] && uci -q set system.mu300_leds.defaults_version='1'
 [ -n "$kept" ] || uci -q batch <<UCI
 set system.@system[0].hostname='mu300'
 set system.@system[0].zonename='Europe/Istanbul'
