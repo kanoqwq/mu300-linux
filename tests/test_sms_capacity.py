@@ -141,6 +141,25 @@ esac
             self.assertEqual((temp / 'delete.log').read_text().splitlines(),
                              ['AT+CMGD=3', 'AT+CMGD=3'])
 
+    def test_empty_sim_archive_is_silent(self):
+        # smsd syncs every 300s; an empty SIM must not log every cycle.
+        with tempfile.TemporaryDirectory() as tmp:
+            temp = Path(tmp)
+            modem = temp / 'mu300-at'
+            modem.write_text('''#!/bin/sh
+case "$3" in
+  'AT+CPMS="SM"') printf '+CPMS: 0,50,0,0,0,0\\nOK\\n' ;;
+  *) printf 'ERROR\\n' ;;
+esac
+''', encoding='utf-8')
+            modem.chmod(0o755)
+            env = dict(os.environ, PATH=f'{tmp}:{os.environ["PATH"]}',
+                       MU300_SMS_POOL=str(temp / 'pool'))
+            result = subprocess.run([str(SMS), 'archive-sim'], env=env,
+                                    capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+            self.assertEqual(result.stdout, '')
+
     def test_incomplete_sim_listing_never_deletes_any_slot(self):
         with tempfile.TemporaryDirectory() as tmp:
             temp = Path(tmp)

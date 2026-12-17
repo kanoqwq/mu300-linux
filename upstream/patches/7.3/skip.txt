@@ -1,0 +1,6 @@
+# Common patches that must not be applied to this series (one basename per line).
+# 0022: 7.3 probe/resume context drifted; the common patch's probe hunk lands in
+#       resume instead. Replaced by 0022-...-7.3.patch in this directory.
+# 0025 usb-ncm: already upstream in 7.3 (f_ncm.c retries NETDEV_TX_BUSY itself).
+0022-power-UMP9620-awake-battery-events.patch
+0025-usb-ncm-retry-busy-timer-flush.patch

@@ -1,6 +1,6 @@
 #!/bin/sh
 # Build a Magisk-installable OpenWrt-on-TF package with Linux 6.18 or 7.2.
-# Usage: MU300_KERNEL=6.18|7.2 MU300_INPUTS=work tools/build-openwrt-tf-magisk.sh [OUT.zip]
+# Usage: MU300_KERNEL=6.18|7.2|7.3 MU300_INPUTS=work tools/build-openwrt-tf-magisk.sh [OUT.zip]
 # The TF image includes the standalone LuCI package from openwrt/luci-app-mu300.
 umask 022
 set -eu
@@ -10,7 +10,8 @@ KERNEL=${MU300_KERNEL:-7.2}
 case $KERNEL in
     6.18) DEFAULT_UO=$TOP/upstream/out ;;
     7.2) DEFAULT_UO=$TOP/upstream/out-7.2 ;;
-    *) echo "unsupported kernel: $KERNEL (expected 6.18 or 7.2)" >&2; exit 1 ;;
+    7.3) DEFAULT_UO=$TOP/upstream/out-7.3 ;;
+    *) echo "unsupported kernel: $KERNEL (expected 6.18, 7.2 or 7.3)" >&2; exit 1 ;;
 esac
 UO=${MU300_UPSTREAM_OUT:-$DEFAULT_UO}
 PLUGIN=${MU300_LUCI_PLUGIN_SRC:-$TOP/openwrt/luci-app-mu300}

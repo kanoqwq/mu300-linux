@@ -622,7 +622,7 @@ PERSIST_LOG=$((48 << 20))   # active Linux boot partition keeps the persistent i
 # Kept on the Linux partition, so both systems and every update follow it - without it an update of a device on
 # 6.18 installed the release's 5.4 kernel. "mu300-update kernel 6.18" changes it.
 KERNEL_CHOICE=$BOOTDIR/kernel
-KERNELS="5.4 6.18 7.2"
+KERNELS="5.4 6.18 7.2 7.3"
 kernel_choice() { c=$(cat "$KERNEL_CHOICE" 2>/dev/null); case " $KERNELS " in *" $c "*) echo "$c" ;; *) echo 5.4 ;; esac; }
 kernel_asset() { case $(kernel_choice) in 5.4) echo mu300-kernel.tar.gz ;; *) echo "mu300-kernel-$(kernel_choice).tar.gz" ;; esac; }
 
@@ -810,8 +810,8 @@ kernel_cmd() {  # kernel [5.4|6.18|7.2]: show or change the kernel, and install 
     mounted_disk
     case ${1:-} in
         '') printf 'kernel: %s (running %s)\n' "$(kernel_choice)" "$(uname -r)"; return 0 ;;
-        5.4|6.18|7.2) ;;
-        *) die "usage: mu300-update kernel [5.4|6.18|7.2]" ;;
+        5.4|6.18|7.2|7.3) ;;
+        *) die "usage: mu300-update kernel [5.4|6.18|7.2|7.3]" ;;
     esac
     [ "$1" = 5.4 ] && [ "$(ubuntu_release)" = 26.04 ] &&
         die "$UBUNTU_2604_KERNEL (tar cannot unpack folders there). Stay on a mainline kernel, or move Ubuntu back first: sudo MU300_UBUNTU=24.04 mu300-update apply"
@@ -1101,5 +1101,5 @@ case ${1:-check} in
     accounts) accounts ;;
     clean) clean ;;
     -h|--help|help) sed -n '2,12s/^# \{0,1\}//p' "$0" ;;
-    *) echo "usage: mu300-update check|apply [--no-reinstall] [os...]|boot|kernel [5.4|6.18|7.2]|rollback [os]|rollback-boot|clean" >&2; exit 2 ;;
+    *) echo "usage: mu300-update check|apply [--no-reinstall] [os...]|boot|kernel [5.4|6.18|7.2|7.3]|rollback [os]|rollback-boot|clean" >&2; exit 2 ;;
 esac

@@ -23,8 +23,12 @@ python3 /work/port/install.py .
 # patches/<major.minor>/ holds what only one kernel needs (what a newer one has upstream already)
 # .mu300-patches lists the ones applied to this tree (by checksum): a patch that a later one builds on (0009 under
 # 0012) can neither be applied again nor reversed alone, so a second run would stop at it
-for p in /work/patches/*.patch /work/patches/"$(echo "$KV" | cut -d. -f1,2)"/*.patch; do
+series=$(echo "$KV" | cut -d. -f1,2)
+for p in /work/patches/*.patch /work/patches/"$series"/*.patch; do
     [ -e "$p" ] || continue
+    # patches/<series>/skip.txt: common patches this series must not take (already
+    # upstream there, or replaced by a series-specific variant in that directory)
+    grep -qx "$(basename "$p")" "/work/patches/$series/skip.txt" 2>/dev/null && continue
     s=$(sha256sum < "$p" | cut -d' ' -f1)
     grep -qx "$s" .mu300-patches 2>/dev/null && continue
     if patch -p1 -N -s --dry-run < "$p" >/dev/null 2>&1; then patch -p1 -N -s < "$p"

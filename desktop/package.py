@@ -118,5 +118,5 @@ unset MU300_DEPLOY_ROOT
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('--stage',type=Path,required=True);p.add_argument('--tools',type=Path,required=True)
-    p.add_argument('--kernel',choices=('6.18','7.2'),required=True);p.add_argument('--exe',type=Path)
+    p.add_argument('--kernel',choices=('6.18','7.2','7.3'),required=True);p.add_argument('--exe',type=Path)
     a=p.parse_args();assemble(a.stage,a.tools,a.kernel,a.exe)

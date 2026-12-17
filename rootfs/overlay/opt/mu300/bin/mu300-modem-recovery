@@ -1,0 +1,202 @@
+#!/usr/bin/ucode
+// Re-establish the cellular bearer after a modem crash, without a reboot.
+//
+// 2026-12-12: the modem stopped answering AT, the CP was restarted, and the
+// data path never came back - sipa errcode 12 flooded (~4/s, 800x) while
+// netifd still believed the WAN was up, so mu300cell's retry loop (which
+// stops until an explicit restart) and network-recovery (which only resumes
+// when the WAN is down) both stayed silent. This daemon watches for exactly
+// that shape - WAN up, data SIM registered, errcode 12 flooding - and re-runs
+// the WAN setup through netifd. It never touches AT, the modem, or the radio;
+// it only re-runs the setup the user already asked for.
+//
+// The flood is counted against a baseline in the kernel log, and the baseline
+// only advances when the daemon is sure the lines are history: on a recovery,
+// when an outstanding recovery is resolved, or when healthy with no new lines
+// (or a baseline an hour old, so stray lines never accumulate). A burst of
+// events must not consume the flood line by line, or the daemon would watch
+// the bearer die and do nothing.
+//
+// The daemon never writes sipa_dele_reset itself: the reset powers sipa off
+// and is only safe as part of a CP restart (the modem re-enables sipa via its
+// own ENABLE request during its restart sequence). Writing it standalone,
+// with the CP already running, risks leaving sipa powered off with nothing to
+// re-enable it. The reset write stays the vendor's job, unblocked by the
+// ownership fix in sipa-dele-start.
+'use strict';
+import * as fs from 'fs';
+import * as ubus from 'ubus';
+import * as uci from 'uci';
+import * as uloop from 'uloop';
+import * as policy from '../lib/modem-recovery.uc';
+
+const MODE = ARGV[0] ?? '';
+if (MODE == '--check') {
+    // The modules loaded (or this program would not run).
+    if (type(ubus.connect) != 'function' || type(uloop.init) != 'function' ||
+        type(policy.decide) != 'function') {
+        warn('mu300-modem-recovery: this ucode lacks ubus, uloop or the recovery policy\n');
+        exit(1);
+    }
+    exit(0);
+}
+if (MODE != '') {
+    warn('usage: mu300-modem-recovery [--check]\n');
+    exit(2);
+}
+
+const wan = getenv('MU300_WAN') || 'wan';
+if (!match(wan, /^[A-Za-z0-9_]+$/))
+    die('Invalid cellular interface name\n');
+const runtime = getenv('MU300_RUN') || '/run/mu300';
+const root = getenv('MU300_REGISTRATION_DIR') || '/run/mu300-registration';
+const state_dir = runtime + '/modem-recovery';
+const cfg = uci.cursor();
+const COOLDOWN = 600;      // seconds after a failed attempt before retrying
+const PENDING_TTL = 300;   // seconds before an unanswered recovery is forgotten
+const SETTLE = 10;         // seconds after a recovery before judging it (the drain lands)
+const FAIL_LINES = 20;     // err12 lines since a recovery that mean the flood never stopped
+const BASELINE_TTL = 3600; // seconds after which a baseline is stale
+
+function log(msg) { warn('mu300-modem-recovery: ' + msg + '\n'); }
+
+function read_json(path) {
+    try { return json(fs.readfile(path)); } catch (e) { return null; }
+}
+
+function load_state() { return read_json(state_dir + '/state.json'); }
+
+function save_state(s) {
+    try { fs.mkdir(runtime, 0700); } catch (e) {}
+    try { fs.mkdir(state_dir, 0700); } catch (e) {}
+    try { fs.writefile(state_dir + '/state.json', sprintf('%J', s)); } catch (e) {}
+}
+
+function selected_slot() {
+    let value = cfg.get('unisoc_modem', 'main', 'data_sim') || '0';
+    return value == '0' ? 0 : value == '1' ? 1 : null;
+}
+
+function registered() {
+    cfg.unload('unisoc_modem');
+    let slot = selected_slot();
+    if (slot == null) return false;
+    for (let suffix in ['', '-nr']) {
+        let reg = read_json(root + '/slot' + slot + suffix + '.json');
+        if (reg && policy.is_registered(reg.stat)) return true;
+    }
+    return false;
+}
+
+function blocked() {
+    for (let path in [
+        runtime + '/sim-switching', runtime + '/sim-active-unknown',
+        '/run/unisoc-data-sim-switch', '/run/unisoc-modem-early-hook-pending',
+        '/run/mu300-mobile-data-manual-down'
+    ])
+        if (fs.stat(path)) return true;
+    // A freeze blocks unless the radio is ready (network-recovery.uc).
+    return !!fs.stat('/run/mu300-radio-freeze') && !fs.stat(runtime + '/sim-radio-ready');
+}
+
+let bus = null;
+
+function wan_up() {
+    let st = bus.call('network.interface.' + wan, 'status', {});
+    return st == null ? null : st.up === true;
+}
+
+function err12_count() {
+    let pipe = fs.popen('dmesg 2>/dev/null', 'r');
+    if (!pipe) return null;
+    let text = pipe.read('all');
+    pipe.close();
+    return policy.err12_count(text);
+}
+
+function recover(state, now) {
+    bus.call('network.interface', 'down', { interface: wan });
+    bus.call('network.interface', 'up', { interface: wan });
+    state.pending = true;
+    state.attempted_at = now;
+}
+
+function evaluate() {
+    let state = load_state();
+    let count = err12_count();
+    if (count == null) return;   // cannot confirm the flood
+    let now = time();
+    if (!state || type(state.baseline) != 'int') {
+        save_state({ baseline: count, baselined_at: now, attempted_at: 0, failed_at: 0, pending: false });
+        return;                  // first run: baseline, do not act
+    }
+    let up = wan_up();
+    if (up == null) return;      // cannot tell; keep the old baseline
+    let reg = registered();
+    let delta = count - state.baseline;
+    if (delta < 0) delta = 0;    // the ring buffer wrapped
+    // Resolve an outstanding recovery before deciding anything new.
+    if (state.pending) {
+        if (blocked()) {
+            state.pending = false;   // the user's choice supersedes the recovery
+        } else if (now - state.attempted_at >= SETTLE) {
+            if (up && reg && delta < FAIL_LINES) {
+                log('cellular data path recovered after modem restart');
+                state.failed_at = 0;
+            } else if (now - state.attempted_at > PENDING_TTL) {
+                // Outcome unknown after 5 minutes; do not block a later crash.
+            } else {
+                log('recovery did not clear the data path; waiting before retrying');
+                state.failed_at = now;
+            }
+            state.pending = false;
+            // The lines up to now are history; measure fresh from here.
+            state.baseline = count;
+            state.baselined_at = now;
+            delta = 0;
+        }
+        // Too soon to judge: leave pending; the decision below skips.
+    }
+    let cooldown = state.failed_at ? COOLDOWN - (now - state.failed_at) : 0;
+    if (cooldown < 0) cooldown = 0;
+    let decision = policy.decide({ wan_up: up, registered: reg,
+        err12_delta: delta, blocked: blocked(), cooldown: cooldown, pending: state.pending });
+    if (decision.log) log(decision.log);
+    if (decision.action == 'recover') {
+        recover(state, now);
+        state.baseline = count;
+        state.baselined_at = now;
+    } else if (decision.action == 'idle') {
+        // Advance the baseline only when no new error lines arrived, or when
+        // it is an hour old: a burst of events must not consume the flood
+        // line by line, and stray lines must not accumulate forever.
+        if (delta == 0 || now - state.baselined_at >= BASELINE_TTL) {
+            state.baseline = count;
+            state.baselined_at = now;
+        }
+    }
+    // A skipped decision leaves the baseline, so the flood stays visible.
+    save_state(state);
+}
+
+uloop.init();
+bus = ubus.connect(null, 2);
+if (!bus) die('mu300-modem-recovery: ubus unavailable\n');
+// The short one-shot only coalesces event bursts. No timer runs while idle.
+let pending = false;
+const deferred = uloop.timer(-1, function() {
+    pending = false;
+    evaluate();
+});
+function schedule() {
+    if (!pending) { pending = true; deferred.set(50); }
+}
+const registration = bus.listener('mu300.registration', (name, data) => schedule());
+const network = bus.listener('network.interface', (name, data) => {
+    if (data?.interface == wan) schedule();
+});
+if (!registration || !network) die('mu300-modem-recovery: event subscription failed\n');
+const term = uloop.signal(15, () => uloop.end());
+const intr = uloop.signal(2, () => uloop.end());
+evaluate();
+uloop.run();

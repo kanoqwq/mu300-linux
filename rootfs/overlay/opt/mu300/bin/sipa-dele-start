@@ -48,9 +48,19 @@ delegate_ready() {
     log 'delegate channel and resource callbacks ready'
 }
 
+# ueventd-perms.sh ran before this module existed, so its chown of
+# sipa_dele_reset was skipped and modem_control (uid 1000) could not write the
+# reset after a CP restart (2026-12-12: Permission denied, data path never
+# recovered). Re-apply the node ownership now that the node exists; best
+# effort, never fail the bring-up over it.
+reapply_reset_owner() {
+    sh "${MU300_UEVENTD_PERMS:-/opt/mu300/bin/ueventd-perms.sh}" 2>/dev/null || log 'ueventd-perms re-apply failed'
+}
+
 if grep -q '^sipa_dele ' /proc/modules; then
-    delegate_ready
-    exit $?
+    delegate_ready || exit $?
+    reapply_reset_owner
+    exit 0
 fi
 [ -f "$KO" ] || { log "no $KO (a kernel without the modem stack)"; exit 0; }
 
@@ -91,8 +101,9 @@ while [ "$(( $(uptime_s)-start ))" -lt "$WAIT" ]; do
             exit 1
         fi
         log "loaded sipa-dele"
-        delegate_ready
-        exit $?
+        delegate_ready || exit $?
+        reapply_reset_owner
+        exit 0
     fi
     sleep 0.5
 done

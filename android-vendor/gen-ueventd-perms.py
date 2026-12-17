@@ -29,5 +29,24 @@ for rc in rcs:
             out.append(f'for n in {f[-1]}; do [ -e "$n" ] && chown {AID[f[1]]}:{g} "$n"; done')
 out.append('# from Android system init.rc: wakelocks are written by uid system')
 out.append('for n in /sys/power/wake_lock /sys/power/wake_unlock; do [ -e "$n" ] && chown 1000:1000 "$n" && chmod 0660 "$n"; done')
+# Hand addition (not generated): the sipa delegate reset node appears only when
+# sipa-dele-start loads the module, long after this script runs at boot, so the
+# chown above was skipped and modem_control (uid 1000) could not write the
+# reset after a CP restart (2026-12-12: Permission denied, data path never
+# recovered). Record the request early; sipa-dele-start re-runs this script
+# once the node exists and the ownership lands then.
+out.append('# Hand addition (not generated): the sipa delegate reset node appears only when')
+out.append('# sipa-dele-start loads the module, long after this script runs at boot, so the')
+out.append('# chown above was skipped and modem_control (uid 1000) could not write the')
+out.append('# reset after a CP restart (2026-12-12: Permission denied, data path never')
+out.append('# recovered). Record the request early; sipa-dele-start re-runs this script')
+out.append('# once the node exists and the ownership lands then.')
+out.append('RESET_NODE=${MU300_SYSROOT:-}/sys/devices/platform/soc/soc:ipa-apb/soc:ipa-apb:sipa-dele/sipa_dele_reset')
+out.append('RESET_MARK_DIR=${MU300_RUN:-/run}/mu300')
+out.append('if [ -e "$RESET_NODE" ]; then')
+out.append('\tchown 1000:1000 "$RESET_NODE" 2>/dev/null && mkdir -p "$RESET_MARK_DIR" 2>/dev/null && : > "$RESET_MARK_DIR/sipa-dele-reset-owned" 2>/dev/null && rm -f "$RESET_MARK_DIR/sipa-dele-reset-pending" 2>/dev/null')
+out.append('else')
+out.append('\tmkdir -p "$RESET_MARK_DIR" 2>/dev/null && : > "$RESET_MARK_DIR/sipa-dele-reset-pending" 2>/dev/null')
+out.append('fi')
 out.append('true')
 print('\n'.join(out))

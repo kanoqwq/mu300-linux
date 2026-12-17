@@ -86,6 +86,12 @@ class ShellTest(unittest.TestCase):
         if not self.shells:
             self.skipTest('no POSIX shell')
 
+    def fake_root(self):
+        """A fake / (self.tmp/'root') with /run/mu300 created; returns the root."""
+        r = self.tmp / 'root'
+        (r / 'run' / 'mu300').mkdir(parents=True, exist_ok=True)
+        return r
+
     def tearDown(self):
         shutil.rmtree(self.tmp, ignore_errors=True)
 

@@ -15,7 +15,21 @@ export PATH="$PATH:/opt/mu300/bin:/opt/mu300/busybox-bin:/usr/sbin:/sbin"
 
 POOL=${MU300_SMS_POOL:-}
 if [ -z "$POOL" ]; then
-    . "${MU300_SMS_POOL_LIB:-${0%/*}/../lib/sms-pool.sh}" || exit 1
+    # Resolve this script's directory: via the /usr/bin symlink ${0%/*} is
+    # /usr/bin (so ../lib is wrong), and it is relative or bare under the
+    # test harness. BASH_SOURCE names this file when sourced under bash;
+    # dash/ash have no such variable, so guard it with BASH_VERSION (the
+    # eval keeps dash from choking on the array syntax).
+    _src=$0
+    if [ -n "${BASH_VERSION:-}" ]; then eval '_src=${BASH_SOURCE[0]}'; fi
+    case $_src in
+        /*) _SMSDIR=${_src%/*} ;;
+        */*) _SMSDIR=$(CDPATH= cd -- "${_src%/*}" 2>/dev/null && pwd) ;;
+    esac
+    [ -n "${_SMSDIR:-}" ] || _SMSDIR=/opt/mu300/bin
+    _lib=${MU300_SMS_POOL_LIB:-$_SMSDIR/../lib/sms-pool.sh}
+    [ -f "$_lib" ] || _lib=/opt/mu300/lib/sms-pool.sh
+    . "$_lib" || exit 1
     POOL=$(mu300_sms_pool) || exit 1
 fi
 export MU300_SMS_POOL=$POOL
@@ -694,7 +708,6 @@ cmd_archive_sim() {
     case $used in ''|*[!0-9]*) die "SIM capacity response was invalid" ;; esac
     record_storage SM "$reply"
     if [ "$used" -eq 0 ]; then
-        echo "SIM archive: no stored messages"
         sms_op_unlock
         return 0
     fi
