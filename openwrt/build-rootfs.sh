@@ -232,6 +232,27 @@ cp /in/block-mount.build-id $R/etc/mu300/block-mount.build-id
 cp /in/wifi-sae/build-id $R/etc/mu300/wifi-sae.build-id
 cp /in/wifi-sae/source-info $R/etc/mu300/wifi-sae.source-info
 cp /in/iwinfo-ap-scan/build-id $R/etc/mu300/iwinfo-ap-scan.build-id
+# apk --no-scripts upgrades skip update_alternatives in default_postinst, so a
+# busybox upgrade can revert /sbin/ip and /usr/bin/flock to busybox links.
+# Reconcile every declared alternative to its highest-priority target.
+python3 - "$R" <<PYEOF
+import glob, os, sys
+root = sys.argv[1]
+best = {}
+for path in glob.glob(root + "/lib/apk/packages/*.alternatives"):
+    for entry in open(path).read().split():
+        pri, link, target = entry.split(":", 2)
+        if link not in best or int(pri) > best[link][0]:
+            best[link] = (int(pri), target)
+for link, (pri, target) in best.items():
+    dest = root + link
+    if not os.path.islink(dest) or os.readlink(dest) != target:
+        if os.path.lexists(dest):
+            os.unlink(dest)
+        os.symlink(target, dest)
+PYEOF
+[ "$(readlink $R/sbin/ip)" = /usr/libexec/ip-full ] || { echo "ip alternative not ip-full" >&2; exit 1; }
+[ "$(readlink $R/usr/bin/flock)" = /usr/bin/util-linux-flock ] || { echo "flock alternative not util-linux" >&2; exit 1; }
 [ -s "$R/usr/lib/libiwinfo.so.20230701" ] || {
     echo "AP scan library missing from rootfs" >&2; exit 1;
 }
