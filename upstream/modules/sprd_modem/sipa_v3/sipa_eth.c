@@ -45,6 +45,49 @@ static struct dentry *root;
 static int sipa_eth_debugfs_mknod(void *root, void *data);
 #endif
 
+/*
+ * MU300: on 5G (NSA and SA) the modem side corrupts one byte of an uplink packet whose IP total length is
+ * 8 (mod 16), when it follows another packet back to back: the byte at IP offset (length - 24), the first byte of the
+ * last full 16-byte block before the 8-byte tail, gets the low byte of a per-bearer packet counter. Downstream
+ * recomputes the TCP/UDP checksum, so only SSH/TLS MACs notice (issue #496: "MAC incorrect", bad_record_mac). Other
+ * lengths were never hit.
+ *
+ * tx_tail (default on): 4 zero bytes after such a packet in the buffer handed to the IPA. The descriptor length
+ * grows by 4 and the IP header is unchanged; the extra bytes do not reach the far end, and the corruption stops for
+ * every protocol. It can be switched off at runtime (/sys/module/sipa_eth/parameters/tx_tail) to check that the
+ * corruption is still there without it.
+ */
+static bool tx_tail = true;
+module_param(tx_tail, bool, 0644);
+MODULE_PARM_DESC(tx_tail, "4 zero bytes after IP packets whose length is 8 mod 16, IP length unchanged (default on)");
+static unsigned long tx_tail_count;
+module_param(tx_tail_count, ulong, 0444);
+MODULE_PARM_DESC(tx_tail_count, "packets given the 4 trailing bytes");
+
+/* The buffer handed to the IPA gets 4 zero bytes after the IP packet; the IP header still gives its length.
+ * 0, or -ENOMEM (skb untouched). */
+static int sipa_eth_tail(struct sk_buff *skb)
+{
+	int noff = skb_network_offset(skb);
+	unsigned int iplen;
+
+	if (noff < 0 || skb->len < noff + sizeof(struct iphdr))
+		return 0;
+	if (skb->protocol == htons(ETH_P_IP))
+		iplen = ntohs(((struct iphdr *)(skb->data + noff))->tot_len);
+	else if (skb->protocol == htons(ETH_P_IPV6) && skb->len >= noff + sizeof(struct ipv6hdr))
+		iplen = sizeof(struct ipv6hdr) + ntohs(((struct ipv6hdr *)(skb->data + noff))->payload_len);
+	else
+		return 0;
+	if ((iplen & 15) != 8 || noff + iplen != skb->len)
+		return 0;
+	if ((skb_cloned(skb) || skb_tailroom(skb) < 4) && pskb_expand_head(skb, 0, 4, GFP_ATOMIC))
+		return -ENOMEM;
+	memset(skb_put(skb, 4), 0, 4);
+	tx_tail_count++;
+	return 0;
+}
+
 static void sipa_eth_flowctrl_handler(void *priv, int flowctrl)
 {
 	struct sipa_eth *sipa_eth = (struct sipa_eth *)priv;
@@ -108,6 +151,12 @@ static netdev_tx_t sipa_eth_start_xmit(struct sk_buff *skb,
 		stats->tx_dropped++;
 		dev_kfree_skb_any(skb);
 		/* The skb has been consumed; ndo_start_xmit must return OK. */
+		return NETDEV_TX_OK;
+	}
+
+	if (tx_tail && unlikely(sipa_eth_tail(skb))) {
+		stats->tx_dropped++;
+		dev_kfree_skb_any(skb);
 		return NETDEV_TX_OK;
 	}
 
