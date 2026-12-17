@@ -6,6 +6,8 @@
 # It runs again on the first boot after a full update or a reinstall that keeps /etc/config, over the user's settings.
 # Only this script creates system.mu300_leds: where that section exists the settings are the user's and stay. They only
 # get the USB host's lease and the early USB zone if they lack them, and the console, which is not in /etc/config.
+# defaults_version in that section is the migration marker: a future default that must reach existing
+# installs keys off it (apply when stored < new, then bump), never by overwriting user settings blind.
 usb_host_mac=$(cat /run/mu300-usb-host-mac 2>/dev/null)
 [ -n "$usb_host_mac" ] || usb_host_mac=$(tr -d '\000\r\n' < /sys/kernel/config/usb_gadget/linux/functions/ncm.usb0/host_addr 2>/dev/null)
 [ -n "$usb_host_mac" ] || {
@@ -23,6 +25,7 @@ set system.@system[0].hostname='mu300'
 set system.@system[0].zonename='Europe/Istanbul'
 set system.@system[0].timezone='<+03>-3'
 set system.mu300_leds=mu300_leds
+set system.mu300_leds.defaults_version='1'
 set system.mu300_leds.signal='1'
 set system.mu300_leds.signal_brightness='255'
 set system.mu300_leds.wifi='1'

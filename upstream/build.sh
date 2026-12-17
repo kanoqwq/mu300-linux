@@ -38,6 +38,11 @@ for p in /work/patches/*.patch /work/patches/"$series"/*.patch; do
 done
 O=/src/out-$KV
 mkdir -p $O
+# CONFIG_EXTRA_FIRMWARE embeds regulatory.db{,.p7s} from the kernel tree's
+# firmware/ (relative EXTRA_FIRMWARE_DIR, no host path in the config);
+# stage the matched pair from upstream/regdb/ and fail loud if absent
+mkdir -p firmware
+cp /work/regdb/regulatory.db /work/regdb/regulatory.db.p7s firmware/
 make O=$O ARCH=arm64 allnoconfig >/dev/null
 ./scripts/kconfig/merge_config.sh -m -O $O $O/.config /work/mu300-mainline.config >/dev/null
 # PR #228: NFSv4.1 is a separate prerequisite only on kernels exposing it.
