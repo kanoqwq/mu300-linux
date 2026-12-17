@@ -6,7 +6,7 @@ import subprocess
 
 def main():
     parser=argparse.ArgumentParser()
-    parser.add_argument('--image',default='mu300-openwrt-ra-native:25.12.5')
+    parser.add_argument('--image',default='mu300-openwrt-ra-native:25.12.6')
     args=parser.parse_args()
     repo=Path(__file__).resolve().parents[2]
     app='luci-app-t551m' if (repo/'openwrt/luci-app-t551m').exists() else 'luci-app-mu300'

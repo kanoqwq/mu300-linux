@@ -54,7 +54,7 @@ def main():
         if result.returncode:raise RuntimeError('Failed '+label+'; see '+record['log'])
     def unit(round_no,*names):
         execute(round_no,'round'+str(round_no)+'-unit',[sys.executable,'-m','unittest','discover','-s','tests','-p',names[0],'-v']) if len(names)==1 else execute(round_no,'round'+str(round_no)+'-unit',[sys.executable,'-m','unittest','-v',*names],{'PYTHONPATH':str(TOP/'tests')})
-    image='mu300-openwrt-ra-native:25.12.5'
+    image='mu300-openwrt-ra-native:25.12.6'
     try:
         unit(1,'test_ucode_whole_match','test_sc2355_regdom_restore','test_modem_log_drain','test_regdb_boot')
         unit(2,'test_cellparse_ucode','test_registration_ucode','test_apn','test_hotspot','test_cpu_idle','test_usb_link')

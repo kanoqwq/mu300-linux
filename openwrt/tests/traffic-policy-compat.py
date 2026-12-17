@@ -165,7 +165,7 @@ def main():
     parser.add_argument('--repository', type=Path, default=Path(__file__).resolve().parents[2])
     parser.add_argument('--group', choices=('rules', 'clock'), required=True)
     parser.add_argument('--seed', type=int, default=20261120)
-    parser.add_argument('--image', default='mu300-openwrt-ra-native:25.12.5')
+    parser.add_argument('--image', default='mu300-openwrt-ra-native:25.12.6')
     parser.add_argument('--baseline', default='HEAD', help='Reviewed pre-migration Git revision (tests only)')
     args = parser.parse_args()
     repo = args.repository.resolve()

@@ -68,7 +68,7 @@ exec sleep 300
                   '--mount', f'type=bind,src={fixture},dst=/fixture',
                   '--mount', f'type=bind,src={fixture}/config,dst=/etc/config',
                   '--mount', f'type=bind,src={rpc},dst=/usr/libexec/rpcd/mu300dash,readonly',
-                  '--entrypoint', '/bin/sh', 'mu300-openwrt-base:25.12.5', '-ec', startup]
+                  '--entrypoint', '/bin/sh', 'mu300-openwrt-base:25.12.6', '-ec', startup]
         container = command(*docker).strip()
 
         def execute(*argv):

@@ -173,7 +173,7 @@ first with \`./install.sh --check\`.
 | mu300-kernel-7.2.tar.gz | mainline Linux 7.2 (newest stable) for \`mu300-update kernel 7.2\`: the same parts |
 | mu300-ubuntu-rootfs.tar.gz | Ubuntu 24.04 LTS root filesystem |
 | mu300-ubuntu-26.04-rootfs.tar.gz | Ubuntu 26.04 LTS root filesystem |
-| mu300-openwrt-rootfs.tar.gz | OpenWrt 25.12.5 root filesystem |
+| mu300-openwrt-rootfs.tar.gz | OpenWrt 25.12.6 root filesystem |
 | mu300-update | the on-device updater of this release (\`mu300-update apply\` switches to it before it changes anything) |
 
 The images contain **no proprietary files**: the installer pulls the Wi-Fi/Bluetooth firmware and the Android

@@ -23,7 +23,7 @@ class RootfsShell(unittest.TestCase):
             prefix='''set -eu
 TOP=/input; IN=/input; ROOTFS_DIR=/output; REGDB=/regdb
 THEME_APK=/theme.apk; BLOCK_APK=/block.apk; WIFI_APKS=/wifi
-KREL=test-kernel; OUT=test.tar.gz; FLAVOUR=openwrt; VER=25.12.5
+KREL=test-kernel; OUT=test.tar.gz; FLAVOUR=openwrt; VER=25.12.6
 opt() { :; }
 mainline_opt() { :; }
 plugin_opt() { :; }

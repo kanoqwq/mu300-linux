@@ -22,7 +22,7 @@ def run():
                 cmd=['docker','run','--rm','--platform','linux/arm64',
                      '-v',str(folder)+':/fixtures',
                      '-v',str(TOP/'desktop/boot/mu300-gpt')+':/tool:ro',
-                     '--entrypoint','/usr/bin/ucode','mu300-openwrt-base:25.12.5',
+                     '--entrypoint','/usr/bin/ucode','mu300-openwrt-base:25.12.6',
                      '/tool',args[0],'/fixtures/disk',*map(str,args[1:])]
                 r=subprocess.run(cmd,capture_output=True,text=True,timeout=45)
                 assert (r.returncode==0)==ok,r.stdout+r.stderr

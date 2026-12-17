@@ -10,7 +10,7 @@ import unittest
 TOP=Path(__file__).resolve().parents[2]
 POLICY=next((TOP/'openwrt').glob('luci-app-*/root/usr/libexec/unisoc-modem/limit-wifi-widths'))
 SOURCE=Path(os.environ.get('UNISOC_WIFI_TEST_WIRELESS','/home/kano/openwrt-build/base/e5/www/luci-static/resources/view/network/wireless.js'))
-IMAGE=os.environ.get('UNISOC_WIFI_TEST_IMAGE','mu300-openwrt-base:25.12.5')
+IMAGE=os.environ.get('UNISOC_WIFI_TEST_IMAGE','mu300-openwrt-base:25.12.6')
 
 
 class WidthChoices(unittest.TestCase):

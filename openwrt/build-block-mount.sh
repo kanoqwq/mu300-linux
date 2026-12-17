@@ -18,7 +18,7 @@ fi
 docker build --platform linux/amd64 -t mu300-block-sdk-build -f "$TOP/openwrt/block-mount.Dockerfile" "$TOP/openwrt"
 # A named volume keeps SDK builds off slow Windows bind mounts. An explicit
 # cache directory can also be supplied by Linux/WSL developers.
-cache=${MU300_BLOCK_SDK_CACHE:-mu300-block-sdk-25.12.5}
+cache=${MU300_BLOCK_SDK_CACHE:-mu300-block-sdk-25.12.6}
 docker run --rm --platform linux/amd64 -v "$cache:/cache" -v "$TOP/openwrt:/src:ro" \
     -v "$(dirname "$OUT"):/out" -e "OUT_NAME=$(basename "$OUT")" -e "BUILD_ID=$stamp" \
     mu300-block-sdk-build sh /src/build-block-mount-inner.sh

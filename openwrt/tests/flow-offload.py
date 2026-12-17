@@ -13,7 +13,7 @@ TOP = Path(__file__).resolve().parents[2]
 spec = importlib.util.spec_from_file_location('flow_stage', TOP/'tools/stage-flow-offload.py')
 STAGE = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(STAGE)
-IMAGE = os.environ.get('FLOW_TEST_IMAGE', 'mu300-openwrt-base:25.12.5')
+IMAGE = os.environ.get('FLOW_TEST_IMAGE', 'mu300-openwrt-base:25.12.6')
 
 
 @unittest.skipUnless(os.name == 'posix' and shutil.which('docker'), 'Linux target ucode container')
