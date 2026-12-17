@@ -2,6 +2,10 @@
 # First boot: one LAN for USB and Wi-Fi (192.168.77.1/24 on all supported boards), cellular WAN through the modem, hostname, USB console.
 # lan ip6assign 64: a carrier hands out one /64 (the wan_6 that mu300cell adds), and the default /60 request
 # would leave the LAN without IPv6
+#
+# It runs again on the first boot after a full update or a reinstall that keeps /etc/config, over the user's settings.
+# Only this script creates system.mu300_leds: where that section exists the settings are the user's and stay. They only
+# get the USB host's lease and the early USB zone if they lack them, and the console, which is not in /etc/config.
 usb_host_mac=$(cat /run/mu300-usb-host-mac 2>/dev/null)
 [ -n "$usb_host_mac" ] || usb_host_mac=$(tr -d '\000\r\n' < /sys/kernel/config/usb_gadget/linux/functions/ncm.usb0/host_addr 2>/dev/null)
 [ -n "$usb_host_mac" ] || {
@@ -10,10 +14,11 @@ usb_host_mac=$(cat /run/mu300-usb-host-mac 2>/dev/null)
 }
 [ -n "$usb_host_mac" ] || usb_host_mac='02:50:00:00:77:03'
 lan_ip=$(/opt/mu300/bin/mu300-lan-ip)
-usb_host_ip=${lan_ip%.*}.200
 wifi_led_brightness=127
 [ "$(/opt/mu300/bin/mu300-device 2>/dev/null)" != f50 ] || wifi_led_brightness=55
-uci -q batch <<UCI
+kept=
+uci -q get system.mu300_leds >/dev/null && kept=1
+[ -n "$kept" ] || uci -q batch <<UCI
 set system.@system[0].hostname='mu300'
 set system.@system[0].zonename='Europe/Istanbul'
 set system.@system[0].timezone='<+03>-3'
@@ -46,7 +51,7 @@ UCI
 #   LAN. Without that route the lookup falls through to the default route and the
 #   reply leaves through the modem; per-address /128 pins are kept only as a
 #   latency optimisation for already-known neighbours
-uci -q batch <<UCI
+[ -n "$kept" ] || uci -q batch <<UCI
 set network.lan.ip6assign='60'
 set network.globals.ula_prefix='fd66:1126:7956::/48'
 set dhcp.wan=dhcp
@@ -58,21 +63,30 @@ set dhcp.wan.ndp='relay'
 set dhcp.lan.ra='relay'
 set dhcp.lan.dhcpv6='relay'
 set dhcp.lan.ndp='relay'
+UCI
 # Windows can keep requesting the initramfs lease while it has already removed
 # that IPv4 address. A unicast DHCPOFFER to the removed address then disappears
 # in the NCM host stack. Pin the USB host and tag its OFFER/ACK for broadcast.
+# Its address is on the LAN as configured.
+usb_host_ip=$(uci -q get network.lan.ipaddr)
+usb_host_ip=${usb_host_ip%%[/ ]*}
+usb_host_ip=${usb_host_ip:-$lan_ip}
+usb_host_ip=${usb_host_ip%.*}.200
+uci -q get dhcp.mu300_usb >/dev/null || uci -q batch <<UCI
 set dhcp.mu300_usb=host
 set dhcp.mu300_usb.name='mu300-usb-host'
 set dhcp.mu300_usb.mac='$usb_host_mac'
 set dhcp.mu300_usb.ip='$usb_host_ip'
 set dhcp.mu300_usb.broadcast='1'
 UCI
-zone=$(uci -q show firewall | sed -n "s/^\(firewall\.@zone\[[0-9]*\]\)\.name='wan'$/\1/p")
-[ -n "$zone" ] && uci -q set $zone.masq6='1'
-# Use the kernel's software flowtable for forwarded TCP/UDP traffic. The
-# Unisoc SIPA and SC2355 drivers do not provide nftables hardware flow offload.
-uci -q set firewall.@defaults[0].flow_offloading='1'
-uci -q set firewall.@defaults[0].flow_offloading_hw='0'
+if [ -z "$kept" ]; then
+	zone=$(uci -q show firewall | sed -n "s/^\(firewall\.@zone\[[0-9]*\]\)\.name='wan'$/\1/p")
+	[ -n "$zone" ] && uci -q set $zone.masq6='1'
+	# Use the kernel's software flowtable for forwarded TCP/UDP traffic. The
+	# Unisoc SIPA and SC2355 drivers do not provide nftables hardware flow offload.
+	uci -q set firewall.@defaults[0].flow_offloading='1'
+	uci -q set firewall.@defaults[0].flow_offloading_hw='0'
+fi
 # Before netifd creates br-lan, the early management address lives directly on
 # usb0. Give that local-only path the same input policy as LAN; forwarding stays
 # blocked, and once bridged packets enter through br-lan as usual.
@@ -87,7 +101,7 @@ if [ -z "$early" ]; then
 fi
 # the armsr default bridges eth0; the MU300 LAN bridge carries the USB gadget (Wi-Fi joins via wireless config)
 dev=$(uci -q show network | sed -n "s/^network\.\(@device\[[0-9]*\]\)\.name='br-lan'$/\1/p" | head -1)
-if [ -n "$dev" ]; then
+if [ -z "$kept" ] && [ -n "$dev" ]; then
 	uci -q delete network.$dev.ports
 	uci add_list network.$dev.ports='usb0'
 	# RNDIS is a second USB configuration on Windows. It appears only when
@@ -96,9 +110,10 @@ if [ -n "$dev" ]; then
 	# Do not wait for the wireless bridge member before creating the wired LAN.
 	uci set network.$dev.bridge_empty='1'
 fi
-uci commit system
 uci commit network
 uci commit dhcp
 uci commit firewall
+# system last: once its lamp section is saved, the next run takes the settings for the user's
+uci commit system
 grep -q '^ttyGS0:' /etc/inittab || echo 'ttyGS0::askfirst:/usr/libexec/login.sh' >> /etc/inittab
 exit 0
