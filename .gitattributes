@@ -14,3 +14,6 @@ openwrt/overlay/usr/lib/unisoc-bluetooth/vendor/** -text -whitespace
 # Patch files contain unified-diff context markers followed by source indentation.
 kernel/patches/*.patch whitespace=-blank-at-eol,-space-before-tab,-blank-at-eof
 upstream/patches/*.patch whitespace=-blank-at-eol,-space-before-tab,-blank-at-eof
+
+# Unified diff context prefixes intentionally precede tabs and blank lines.
+openwrt/uhttpd/*.patch -whitespace

@@ -59,7 +59,13 @@ def verify(old,new):
             assert result['can_export'],result['blockers']
             if index==0:
                 names={op['path'] for op in result['manifest']['operations']}
-                assert {'usr/sbin/uhttpd','usr/lib/uhttpd_ubus.so'}<=names,names
+                # A core-only fix can leave an ABI-compatible plugin byte-for-
+                # byte identical. Require every actual change, not a fake edit.
+                changed={p.relative_to(new).as_posix() for p in new.rglob('*')
+                         if p.is_file() and (not (old/p.relative_to(new)).exists()
+                            or p.read_bytes() != (old/p.relative_to(new)).read_bytes())}
+                assert changed<=names,(changed,names)
+                assert 'usr/sbin/uhttpd' in names,names
             with Patch(patch) as archive:assert Engine(live).apply(archive)['status']=='complete'
             for name,data in saved.items():assert (live/name).read_bytes()==data,name
             assert b'P:personal-addon\n' in db.read_bytes()
