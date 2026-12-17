@@ -59,7 +59,9 @@ class Defaults(ShellTest):
 
     def test_kept_settings_are_not_written_over(self):
         for shell in self.each_shell():
-            self.assertEqual([], [line for line in self.written(shell, KEPT) if not line.startswith('commit ')])
+            # only the defaults_version migration marker may be stamped on kept settings
+            self.assertEqual(['set system.mu300_leds.defaults_version=1'],
+                             [line for line in self.written(shell, KEPT) if not line.startswith('commit ')])
 
     def test_kept_settings_get_a_missing_lease_and_zone(self):
         for shell in self.each_shell():
@@ -67,7 +69,7 @@ class Defaults(ShellTest):
             self.assertIn("set dhcp.mu300_usb.ip='10.8.0.200'", lines)
             self.assertIn('set firewall.new.name=earlyusb', lines)
             self.assertEqual([], [line for line in lines if not re.match(
-                r'set dhcp\.mu300_usb[.=]|add firewall zone$|(set|add_list) firewall\.new\.', line)])
+                r'set dhcp\.mu300_usb[.=]|add firewall zone$|(set|add_list) firewall\.new\.|set system\.mu300_leds\.defaults_version=', line)])
 
     def test_the_lamp_section_is_saved_last(self):
         # it marks the settings as the user's: a first boot that is cut off before that has to run again in full
