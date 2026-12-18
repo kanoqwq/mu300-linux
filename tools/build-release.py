@@ -24,7 +24,7 @@ TOP = Path(__file__).resolve().parents[1]
 sys.dont_write_bytecode = True
 OWNER = 'mu300-build-release-v1'
 PROFILES = ('mu300-7.2', 'mu300-6.18')
-COMMON = ('inputs', 'desktop_tools', 'block_apk', 'wifi_apks', 'iwinfo_apks', 'lpac_apks','bluetooth_decoder')
+COMMON = ('inputs', 'desktop_tools', 'block_apk', 'wifi_apks', 'iwinfo_apks', 'lpac_apks', 'uhttpd_apks','bluetooth_decoder')
 
 
 def write_json(path, value):
@@ -143,6 +143,7 @@ def input_check(common, rows):
     runpy.run_path(str(TOP / 'openwrt/wifi-sae-state.py'))['inspect'](common['wifi_apks'])
     runpy.run_path(str(TOP / 'openwrt/iwinfo-ap-scan-state.py'))['inspect'](common['iwinfo_apks'])
     runpy.run_path(str(TOP / 'openwrt/lpac-state.py'))['inspect'](common['lpac_apks'])
+    runpy.run_path(str(TOP / 'openwrt/uhttpd-state.py'))['inspect'](common['uhttpd_apks'])
     runpy.run_path(str(TOP/'tools/ble-decoder/build.py'))['check'](common['bluetooth_decoder'])
     block = common['block_apk']
     block_sources = ('block-mount.Dockerfile', 'build-block-mount.sh', 'build-block-mount-inner.sh',
@@ -277,6 +278,7 @@ def package(task, common, rows):
                'MU300_PACKAGE_WORK': str(assembly), 'MU300_ROOTFS_OUT_DIR': str(assembly),
                'MU300_VERSION': version, 'MU300_DESKTOP_INSTALLER': '1', 'OPENWRT_GUI_OPTIONAL': '0',
                'UNISOC_LPAC_APKS': str(common['lpac_apks']),
+               'UNISOC_UHTTPD_APKS': str(common['uhttpd_apks']),
                'UNISOC_BLUETOOTH_DECODER':str(common['bluetooth_decoder']),
                'UNISOC_IWINFO_APKS': str(common['iwinfo_apks'])}
         task.run(model + '-package', ['sh', TOP / 'tools/build-openwrt-tf-magisk.sh', archive], extra_env=env)
@@ -437,7 +439,7 @@ def main():
         try:
             if args.action == 'run':
                 if not command: raise ValueError('Supply a real compiler/build command after --')
-                task.run('command', command); task.save(state='complete')
+                task.run('command', command, extra_env={'UNISOC_UHTTPD_APKS': str(common['uhttpd_apks'])}); task.save(state='complete')
             elif args.action == 'publish-completed':
                 publish_completed(task,common,rows,args.source_release)
             elif args.action in ('add-diff','repair-installer','refresh-installers'):

@@ -22,6 +22,9 @@ def run(*args, **kwargs):
 
 
 def main():
+    state=runpy.run_path(str(TOP/'openwrt/uhttpd-state.py'))
+    artifacts=Path(os.environ.get('UNISOC_UHTTPD_APKS',state['artifact_path']()))
+    state['inspect'](artifacts)
     with tempfile.TemporaryDirectory(prefix='uhttpd-sse-') as folder:
         fixture = Path(folder)
         (fixture/'index.html').write_text('http-healthy\n')
@@ -63,6 +66,7 @@ exec sleep 600
         created = run('docker','run','-d','--pull=never','--platform','linux/arm64',
                       '-v',str(fixture)+':/fixture:ro',
                       '-v',str(TOP/'openwrt/upgrade-uhttpd.sh')+':/upgrade-uhttpd.sh:ro',
+                      '-v',str(artifacts)+':/uhttpd-apks:ro',
                       '--entrypoint','/bin/sh',IMAGE,'-ec',startup)
         assert created.returncode == 0, created.stderr
         container=created.stdout.strip()
@@ -138,13 +142,19 @@ exec sleep 600
             checked('sha256sum','-c','/tmp/after.sha')
             checked('sh','-ec', '''mkdir -p /tmp/version-test/lib/apk/db
 for name in uhttpd uhttpd-mod-ubus uhttpd-mod-ucode uhttpd-mod-lua; do
- printf 'P:%s\nV:2027.01.01~future-r1\n\n' "$name"
+ printf 'P:%s\nV:%s\n\n' "$name" "$(cat /uhttpd-apks/version)"
 done >/tmp/version-test/lib/apk/db/installed
 sh /upgrade-uhttpd.sh /tmp/version-test check
 sed -i '/^P:uhttpd-mod-lua$/{n;s/.*/V:2026.06.16~7b1bec45-r1/;}' /tmp/version-test/lib/apk/db/installed
 if sh /upgrade-uhttpd.sh /tmp/version-test check; then exit 1; fi
 ''')
             print('ROUND 5 PASS repeated staging is idempotent; no package or binary rewrite',flush=True)
+            # Optional plugins may already be present in an upgraded base. Start
+            # with official plugin versions, then run the same production path.
+            checked('sh','-ec','apk --scripts=no --commit-hooks=no add uhttpd-mod-lua uhttpd-mod-ucode',timeout=120)
+            checked('sh','/upgrade-uhttpd.sh','/',timeout=120)
+            checked('sh','/upgrade-uhttpd.sh','/','check')
+            print('ROUND 5 PASS existing Lua/ucode plugins upgraded to matching versions',flush=True)
             runpy.run_path(str(Path(__file__).with_name('uhttpd-delivery.py')))['verify'](old,new)
             print('ROUND 6 PASS real diff generation/apply/rollback preserves user data and APK records',flush=True)
         finally:

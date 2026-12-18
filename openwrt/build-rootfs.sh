@@ -95,6 +95,8 @@ IWINFO_APKS=${UNISOC_IWINFO_APKS:-$TOP/work/iwinfo-ap-scan}
 sh "$TOP/openwrt/build-iwinfo-ap-scan.sh" "$IWINFO_APKS"
 LPAC_APKS=${UNISOC_LPAC_APKS:-$(python3 "$TOP/openwrt/lpac-state.py" --path)}
 UNISOC_WRT_VER="$VER" sh "$TOP/openwrt/build-lpac.sh" "$LPAC_APKS"
+UHTTPD_APKS=${UNISOC_UHTTPD_APKS:-$(python3 "$TOP/openwrt/uhttpd-state.py" --path)}
+UNISOC_WRT_VER="$VER" sh "$TOP/openwrt/build-uhttpd.sh" "$UHTTPD_APKS"
 BT_DECODER=${UNISOC_BLUETOOTH_DECODER:?Register bluetooth_decoder in tools/build-layout.json}
 python3 "$TOP/tools/ble-decoder/build.py" --output "$BT_DECODER" --check
 
@@ -159,6 +161,7 @@ docker run --rm --platform linux/arm64 \
   -v "$THEME_APK":/in/luci-theme-aurora.apk:ro \
   -v "$BLOCK_APK":/in/block-mount-mu300.apk:ro \
   -v "$BLOCK_APK.build-id":/in/block-mount.build-id:ro \
+  -v "$UHTTPD_APKS":/uhttpd-apks:ro \
   -v "$WIFI_APKS":/in/wifi-sae:ro \
   -v "$IWINFO_APKS":/in/iwinfo-ap-scan:ro \
     -v "$LPAC_APKS":/in/lpac:ro \
