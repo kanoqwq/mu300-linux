@@ -969,7 +969,8 @@ watch() {
             fi
             if [ "$address_state" = 2 ]; then fails=0; continue; fi
             if [ "${MU300_NETIFD:-0}" = 1 ]; then
-                echo "active PDP address differs on $IFACE, requesting in-place renewal" >&2
+                # the protocol's monitor decides: a replaced address is set up again, anything else in place
+                echo "active PDP address differs on $IFACE, requesting renewal" >&2
                 ubus call "network.interface.${MU300_WAN:-wan}" renew >/dev/null 2>&1 || true
                 fails=0
                 continue

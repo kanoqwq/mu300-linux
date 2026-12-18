@@ -41,7 +41,9 @@ case "$*" in
 esac
 ''')
         self.reply = self.tmp / 'reply'
-        self.reply.write_text('+CGCONTRDP: 1,6,internet,10.0.0.2.255.0.0.0,,1.1.1.1,8.8.8.8\n')
+        # the address the monitor holds (10.0.0.1/8) with a new mask and new DNS: an in-place update. Another
+        # address is a rebuilt PDN and goes back to netifd (dikeckaan/mu300-linux#573), tested on its own.
+        self.reply.write_text('+CGCONTRDP: 1,6,internet,10.0.0.1.255.255.0.0,,1.1.1.1,8.8.8.8\n')
         self.proto = '''
 ip() { "$STUBLOG/stubs/ip" "$@"; }
 logger() { "$STUBLOG/stubs/logger" "$@"; }
@@ -67,11 +69,11 @@ printf 'rc=%s ip=%s/%s dns=%s,%s\n' "$rc" "$ip4" "$prefix4" "$dns1" "$dns2"
         self.assertEqual(r.returncode, 0, r.stderr)
         return r.stdout, self.calls.read_text()
 
-    def test_replace_first_preserves_ipv6_lifetimes(self):
+    def test_in_place_update_adds_first_and_keeps_ipv6_lifetimes(self):
         for shell in self.each_shell():
             output, calls = self.refresh(shell)
-            self.assertIn('rc=0 ip=10.0.0.2/8 dns=1.1.1.1,8.8.8.8', output)
-            self.assertLess(calls.index('ip -4 addr add 10.0.0.2/8'), calls.index('proto update wan'))
+            self.assertIn('rc=0 ip=10.0.0.1/16 dns=1.1.1.1,8.8.8.8', output)
+            self.assertLess(calls.index('ip -4 addr add 10.0.0.1/16'), calls.index('proto update wan'))
             self.assertLess(calls.index('proto update wan'), calls.index('ip -4 addr del 10.0.0.1/8'))
             self.assertIn('proto init sipa_eth0 1 1', calls)
             self.assertIn('proto keep 0', calls)
@@ -110,8 +112,41 @@ echo "$ip4/$prefix4"
 '''
             r = self.sh(shell, code)
             self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertIn('10.0.0.2/8', r.stdout)
+            self.assertIn('10.0.0.1/16', r.stdout)
             self.assertIn('ip -4 addr del 10.0.0.1/8', self.calls.read_text())
+
+    # dikeckaan/mu300-linux#573: on an F50 the downlink stayed silent after a new IPv4 address was put in place
+    def test_replaced_ipv4_address_is_handed_back_to_netifd(self):
+        replies = ('10.0.0.2.255.0.0.0,,1.1.1.1,8.8.8.8',        # same subnet as the held one
+                   '100.71.233.29.255.0.0.0,,9.9.9.9,149.112.112.112',  # the reporter's, same DNS
+                   '10.0.0.2.255.255.0.0,,9.9.9.9,149.112.112.112')
+        for reply in replies:
+            new = reply.split('.255.')[0]
+            self.reply.write_text('+CGCONTRDP: 1,6,internet,' + reply + '\n')
+            for shell in self.each_shell():
+                for env in ({}, {'KERNEL_MISSING': '1'}):
+                    with self.subTest(reply=reply, shell=shell, env=env):
+                        output, calls = self.refresh(shell, **env)
+                        # nothing applied: the monitor still holds the old snapshot when it exits
+                        self.assertIn('rc=2 ip=10.0.0.1/8 dns=9.9.9.9,149.112.112.112', output)
+                        self.assertIn(f'log -t test cgev: IPv4 address replaced (10.0.0.1 -> {new}); '
+                                      'requesting netifd recovery', calls)
+                        for applied in ('ip -4 addr add', 'ip -4 addr replace', 'ip -4 addr del', 'proto '):
+                            self.assertNotIn(applied, calls)
+
+    def test_gained_ipv4_and_new_mask_or_dns_stay_in_place(self):
+        cases = (('10.0.0.2.255.0.0.0,,1.1.1.1,8.8.8.8', 'ip4=; prefix4=\n', '10.0.0.2/8'),  # IPv6-only gains IPv4
+                 ('10.0.0.1.255.255.0.0,,9.9.9.9,149.112.112.112', '', '10.0.0.1/16'),      # same address, new mask
+                 ('10.0.0.1.255.0.0.0,,1.1.1.1,8.8.8.8', '', '10.0.0.1/8'))                # same address, new DNS
+        for reply, extra, cidr in cases:
+            self.reply.write_text('+CGCONTRDP: 1,6,internet,' + reply + '\n')
+            for shell in self.each_shell():
+                with self.subTest(reply=reply, shell=shell):
+                    output, calls = self.refresh(shell, extra=extra)
+                    self.assertIn('rc=0 ip=' + cidr, output)
+                    self.assertIn('ip -4 addr add ' + cidr, calls)
+                    self.assertIn('proto update wan', calls)
+                    self.assertNotIn('netifd recovery', calls)
 
     def test_invalid_address_and_noncontiguous_mask_rejected(self):
         for address in ('999.0.0.2.255.0.0.0', '10.0.0.2.255.0.255.0'):
@@ -144,7 +179,7 @@ echo "$ip4/$prefix4"
 
     def test_zero_dns_is_absent_and_ipv6_reply_does_not_hide_ipv4(self):
         self.reply.write_text('+CGCONTRDP: 1,6,internet,' + '.'.join(['0'] * 32) + ',,,\n'
-                              '+CGCONTRDP: 1,6,internet,"10.0.0.2.255.0.0.0",,"1.1.1.1","0.0.0.0"\r\n')
+                              '+CGCONTRDP: 1,6,internet,"10.0.0.1.255.0.0.0",,"1.1.1.1","0.0.0.0"\r\n')
         for shell in self.each_shell():
             output, calls = self.refresh(shell)
             self.assertIn('dns=1.1.1.1,', output)
@@ -302,6 +337,47 @@ read_event; echo "$event:$retry_due"
 ''')
             self.assertEqual(r.returncode,0,r.stderr)
             self.assertEqual(r.stdout.splitlines(),['1:103','v6:0'])
+
+    def test_hand_back_ends_the_monitor_with_status_two(self):
+        # netifd reads the protocol task's exit as a lost link: teardown, then setup again (autostart)
+        loop = SOURCE[SOURCE.index('last_pdp=0\nwhile :; do'):]
+        for shell in self.each_shell():
+            for renew, reason in (('0', 'cgev'), ('1', 'manual-renew')):
+                with self.subTest(shell=shell, renew=renew):
+                    r = self.sh(shell, f'''
+renew_pending={renew}; pdp_pending="$STUBLOG/pending"
+sleep() {{ :; }}
+read_event() {{ event=pdp; }}
+refresh_event() {{ echo "refresh $1"; return 2; }}
+''' + loop)
+                    self.assertEqual(r.returncode, 2, r.stderr)
+                    self.assertEqual(r.stdout.splitlines(), ['refresh ' + reason])
+
+    def test_renew_queued_across_the_hand_back_does_not_end_the_new_monitor(self):
+        # netifd sends a renew it accepted during teardown/setup the moment setup exits; the monitor it just
+        # started is still reporting and reaping then, long before its main loop
+        trap = "trap 'renew_pending=1' USR1"
+        self.assertLess(SOURCE.index(trap), SOURCE.index('\nlast_v6=$(v6_snapshot)\nreport'))
+        self.assertEqual(SOURCE.count(trap), 1)
+        start = SOURCE[:SOURCE.index('\n. /lib/functions.sh')]
+        for shell in self.each_shell():
+            r = self.sh(shell, 'set -- wan sipa_eth0\n' + start + '\nkill -USR1 $$\necho "alive $renew_pending"\n')
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(r.stdout.strip(), 'alive 1')
+
+    def test_renew_during_the_exit_neither_stops_the_reaping_nor_changes_the_status(self):
+        start = SOURCE.index('cleanup() {')
+        cleanup = SOURCE[start:SOURCE.index('\n}\n', start) + 3]
+        for shell in self.each_shell():
+            with self.subTest(shell=shell):
+                r = self.sh(shell, f'''
+config=wan; ifname=sipa_eth0; urclog=/dev/null; addrmon=; routemon=; urcmon=
+events="$STUBLOG/events"; pdp_pending="$STUBLOG/events.pdp"; exec 3</dev/null
+reap() {{ echo "reap $1"; [ -e "$STUBLOG/sent" ] || {{ : >"$STUBLOG/sent"; kill -USR1 $$; }}; }}
+''' + cleanup + 'cleanup 2\n')
+                (self.tmp / 'sent').unlink(missing_ok=True)
+                self.assertEqual(r.returncode, 2, r.stderr)
+                self.assertEqual(len(r.stdout.splitlines()), 4, r.stdout)
 
 
 class Watchdog(ShellTest):
