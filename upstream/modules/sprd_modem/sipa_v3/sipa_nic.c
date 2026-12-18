@@ -658,7 +658,7 @@ int sipa_nic_trigger_flow_ctrl_work(enum sipa_nic_id nic_id, int err)
 		schedule_work(&ipa->flow_ctrl_work);
 		break;
 	default:
-		dev_warn(ipa->dev, "don't have this flow ctrl err type\n");
+		dev_dbg(ipa->dev, "don't have this flow ctrl err type\n");
 		break;
 	}
 
