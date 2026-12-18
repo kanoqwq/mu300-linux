@@ -1,6 +1,6 @@
 """Generated board metadata recovery with OpenWrt's real ucode parser.
 
-MU300_WRT_IMAGE=mu300-openwrt-base:25.12.5 python -m unittest discover -s tests -p test_board_recovery.py
+MU300_WRT_IMAGE=mu300-openwrt-base:25.12.6 python -m unittest discover -s tests -p test_board_recovery.py
 """
 import json
 import os

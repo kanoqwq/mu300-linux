@@ -25,7 +25,7 @@ class FlowSettings(unittest.TestCase):
         subprocess.run(['docker','run','-d','--network','none','--platform','linux/arm64',
                         '--user',str(os.getuid())+':'+str(os.getgid()),
                         '--name',cls.container,'-v',str(TOP)+':/src:ro','-v',str(cls.root)+':/fixture',
-                        os.environ.get('FLOW_TEST_IMAGE','mu300-openwrt-base:25.12.5'),
+                        os.environ.get('FLOW_TEST_IMAGE','mu300-openwrt-base:25.12.6'),
                         '/bin/sleep','1800'],check=True,stdout=subprocess.DEVNULL)
         cls.addClassCleanup(lambda: subprocess.run(['docker','rm','-f',cls.container],
                                                    check=True,stdout=subprocess.DEVNULL))

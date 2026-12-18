@@ -13,7 +13,7 @@ import threading
 import time
 
 TOP = Path(__file__).resolve().parents[1]
-IMAGE = 'mu300-openwrt-base:25.12.5'
+IMAGE = 'mu300-openwrt-base:25.12.6'
 
 
 def run(*args, timeout=10):

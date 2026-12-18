@@ -14,6 +14,6 @@ def main():
     subprocess.run(['docker','run','--rm','--pull=never','--network','none','--cpus=1','--memory=128m',
         '--mount',f'type=bind,src={lib},dst=/policy,readonly',
         '--mount',f'type=bind,src={repo}/openwrt/tests,dst=/tests,readonly',
-        '--entrypoint',exe,'mu300-openwrt-ra-native:25.12.5','/tests/'+script],check=True)
+        '--entrypoint',exe,'mu300-openwrt-ra-native:25.12.6','/tests/'+script],check=True)
 
 if __name__=='__main__': main()

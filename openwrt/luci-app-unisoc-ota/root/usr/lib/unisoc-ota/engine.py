@@ -28,12 +28,15 @@ MAX_BYTES = 2 << 30
 MAX_FILES = 50000
 STATE = 'etc/unisoc-ota'
 HEX = re.compile(r'[0-9a-f]{64}')
+# Keep the clean release database in a verified payload, not in the manifest
+# returned verbatim by older LuCI/rpcd inspection handlers.
+INDEX_RUNTIME = 'ota/release-index.json'
 # Persistent state, board firmware/NV and package-manager ownership are never
 # overwritten by release diffs. APK metadata uses explicit per-package merging.
 PROTECTED = ('lib/firmware', 'lib/apk', 'usr/lib/opkg', 'usr/lib/apk',
              'opt/e5/vendor', 'opt/e5/firmware', 'opt/e5/nv', 'opt/e5/android',
              'opt/mu300/vendor', 'opt/mu300/firmware', 'opt/mu300/nv',
-             'etc/unisoc-ota', 'etc/uci-defaults')
+             'etc/e5-nv', 'etc/unisoc-ota', 'etc/uci-defaults')
 # Retained as an empty API alias for older desktop imports, not a scope gate.
 OFFLINE_ONLY = ()
 
@@ -66,6 +69,19 @@ def protected(name):
     return any(name == p or name.startswith(p + '/') for p in PROTECTED)
 
 
+def package_versions(raw):
+    """Only installed package identity/dependencies; never rewrite APK metadata."""
+    result = {}
+    for paragraph in raw.decode('utf-8').split('\n\n'):
+        fields = {}
+        for line in paragraph.splitlines():
+            if len(line) > 2 and line[1] == ':':
+                fields[line[0]] = line[2:]
+        if 'P' in fields:
+            result[fields['P']] = {key:fields.get(key, '') for key in ('V', 'A', 'D')}
+    return result
+
+
 def package_records(raw):
     result = {}
     for paragraph in raw.decode('utf-8').split('\n\n'):
@@ -80,6 +96,85 @@ def package_paths(record):
         if line.startswith('F:'): directory = line[2:]
         elif line.startswith('R:'): paths.add(directory+'/'+line[2:] if directory else line[2:])
     return paths
+
+
+def package_replacements(installed, target, removed):
+    """A new provider may replace a base variant, e.g. dnsmasq -> full.
+
+    Require both a declared virtual provider and overlapping owned files;
+    merely sharing a dependency or dropping a package is not a replacement.
+    User-added packages are never candidates for automatic removal.
+    """
+    replaced = set()
+    for name in removed & installed.keys():
+        owned = package_paths(installed[name])
+        for record in target.values():
+            provided = next((s[2:].split() for s in record.splitlines() if s.startswith('p:')), [])
+            if (name in {re.split(r'[<>=~]', value, 1)[0] for value in provided}
+                    and owned & package_paths(record)):
+                replaced.add(name)
+                break
+    return replaced
+
+
+def retired_kernel_records(installed, target):
+    """Remove only our withdrawn generated capability records, never drivers."""
+    incoming = target.get('kernel', '')
+    marker = '\no:unisoc-native-kernel\n'
+    if not incoming or marker in '\n'+incoming+'\n':
+        return set()
+    retired = set()
+    for name, row in installed.items():
+        version = next((s[2:] for s in row.splitlines() if s.startswith('V:')), '')
+        if (name.startswith('kmod-') and marker in '\n'+row+'\n' and version
+                and '\nD:kernel='+version+'\n' in '\n'+row+'\n'):
+            retired.add(name)
+    return retired
+
+
+def retired_kernel_constraints(lines, installed, target, retired):
+    """Drop generated pins whose matching records were already replaced."""
+    versions = {next(s[2:] for s in installed[n].splitlines() if s.startswith('V:'))
+                for n in retired}
+    stale = set()
+    for line in lines:
+        key, equal, version = line.partition('=')
+        name = key.split('@', 1)[0]
+        if (equal and version in versions and name in target
+                and (name == 'kernel' or name.startswith('kmod-'))):
+            actual = next((s[2:] for s in installed.get(name, '').splitlines() if s.startswith('V:')), '')
+            if actual and actual != version:
+                stale.add(line)
+    return stale
+
+
+def shadowed_dnsmasq(installed, target=None):
+    """Retire a legacy duplicate owner, never the running DNS provider/files.
+
+    Old merges could leave both variants installed. APK then removes the
+    basic record's files even though dnsmasq-full still owns those paths.
+    Only the declared full provider covering every basic payload is eligible.
+    """
+    if target and 'dnsmasq-full' not in target:
+        return set()
+    basic, full = installed.get('dnsmasq'), installed.get('dnsmasq-full')
+    if not basic or not full:
+        return set()
+    provides = next((s[2:].split() for s in full.splitlines() if s.startswith('p:')), [])
+    if 'dnsmasq' not in {re.split(r'[<>=~]', p, 1)[0] for p in provides}:
+        return set()
+    payload = {p for p in package_paths(basic)
+               if not p.startswith(('lib/apk/packages/', 'lib/upgrade/keep.d/'))}
+    return {'dnsmasq'} if payload and payload <= package_paths(full) else set()
+
+
+def full_dnsmasq_world(raw):
+    """Keep other constraints/pins; select the actual full provider once."""
+    lines = [s for s in raw.decode().splitlines()
+             if re.split(r'[<>=~@]', s, 1)[0] != 'dnsmasq']
+    if not any(re.split(r'[<>=~@]', s, 1)[0] == 'dnsmasq-full' for s in lines):
+        lines.append('dnsmasq-full')
+    return ('\n'.join(lines)+'\n').encode()
 
 
 def merge_scripts(current, target):
@@ -103,7 +198,7 @@ def prepare_runtime(patch, root=''):
     if not patch.manifest.get('runtime'):
         raise ValueError('Patch has no portable runtime')
     home = Path(root or '/')/'tmp'/('unisoc-ota-'+patch.id)
-    home.mkdir(mode=0o700, exist_ok=True)
+    home.mkdir(mode=0o700, parents=True, exist_ok=True)
     if home.is_symlink() or home.stat().st_uid != 0:
         raise ValueError('Unsafe RAM runtime directory')
     for key, name, mode in (('busybox', 'busybox', 0o700), ('bootstrap', 'bootstrap.sh', 0o600)):
@@ -164,6 +259,9 @@ def validate_manifest(m):
             raise ValueError('Invalid ' + k)
     if m['base_version'] == m['target_version']:
         raise ValueError('Release versions are identical')
+    if 'release_index' in m:
+        from baseline import validate_target
+        validate_target(m['release_index'], m)
     ops = m.get('operations')
     if not isinstance(ops, list) or not 0 <= len(ops) <= MAX_FILES or not ops and not m.get('boot'):
         raise ValueError('Empty or excessive OTA operations')
@@ -243,6 +341,16 @@ class Patch:
                 with self.archive.open(info) as stream:
                     if digest(stream) != h:
                         raise ValueError('OTA content checksum mismatch: ' + h)
+            self.release_index = self.manifest.get('release_index')
+            index = self.manifest.get('runtime', {}).get(INDEX_RUNTIME)
+            if index is not None:
+                if self.release_index is not None:
+                    raise ValueError('Duplicate target release indexes')
+                if index['kind'] != 'file' or index['size'] > MAX_MANIFEST:
+                    raise ValueError('Invalid target release index payload')
+                self.release_index = json.loads(self.archive.read('blobs/' + index['sha256']))
+                from baseline import validate_target
+                validate_target(self.release_index, self.manifest)
         except BaseException:
             self.archive.close()
             raise
@@ -266,6 +374,7 @@ def sync_dir(path):
 
 
 def atomic_json(path, value):
+    path.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
     tmp = path.with_suffix('.new')
     with tmp.open('wb') as stream:
         stream.write(canonical(value) + b'\n')
@@ -312,7 +421,7 @@ class Engine:
                 paths = ['run/e5-part-update.lock', 'run/e5-upgrade/lock'] if (self.root / 'etc/e5/release.json').exists() else ['run/mu300-update/lock']
                 for name in paths:
                     target = self.path(name)
-                    target.parent.mkdir(mode=0o700, exist_ok=True)
+                    target.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
                     if target.is_symlink() or target.exists() and (not target.is_file() or target.stat().st_nlink != 1):
                         raise ValueError('Unsafe shared upgrade lock')
                     held = stack.enter_context(target.open('a'))
@@ -414,10 +523,11 @@ class Engine:
             if op['after'] and op['after']['kind'] == 'file': incoming += op['after']['size']
         boot_work = bool(m.get('boot')) or self.root == Path('/') or os.environ.get('UNISOC_OTA_LIVE') == '1'
         if boot_work:
-            from boot import target, check_file
+            from boot import target, check_file, native_scratch_bytes
             check_file(target(self.root, m['family']), m['family'])
             backup += 64 << 20
             incoming += (128 if m.get('boot') else 64) << 20
+            incoming += native_scratch_bytes(self.root, m['family'], bool(m.get('boot')))
         required = backup + incoming + (32 << 20)
         required += sum(d.get('size', 0) for d in m.get('runtime', {}).values())
         free = shutil.disk_usage(self.root).free
@@ -435,14 +545,40 @@ class Engine:
         m = patch.manifest
         installed_path = self.root/'lib/apk/db/installed'
         installed = package_records(installed_path.read_bytes()) if installed_path.is_file() else {}
-        extra_packages = set(installed)-set(m.get('base_packages', {}))
-        retained = set(extra_packages)
-        retained.update(set(m.get('base_packages', {}))-set(m.get('target_packages', {})))
+        removed_base = set(m.get('base_packages', {}))-set(m.get('target_packages', {}))
+        operations = list(m['operations'])
         target_records = {}
-        for op in m['operations']:
+        for op in operations:
             if op.get('merge') == 'apk-db' and op.get('after'):
                 target_records = package_records(patch.archive.read('blobs/'+op['after']['sha256']))
                 break
+        snapshot = m.get('runtime', {}).get('ota/package-db')
+        if not target_records and snapshot:
+            if snapshot['kind'] != 'file':
+                raise ValueError('Package database snapshot is not a file')
+            target_records = package_records(patch.archive.read('blobs/'+snapshot['sha256']))
+        shadowed = shadowed_dnsmasq(installed, target_records)
+        retired = retired_kernel_records(installed, target_records)
+        world_path = self.path('etc/apk/world')
+        constraints = retired_kernel_constraints(world_path.read_text().splitlines() if world_path.is_file() else [],
+                                                 installed, target_records, retired)
+        repair_names = retired | {re.split(r'[<>=~@]', line, 1)[0] for line in constraints}
+        repairs = set()
+        # Identical clean releases may need to finish an older live merge.
+        # Repair only our generated records/pins, retaining unrelated package
+        # versions and selections. Normal changes still use the existing merge.
+        if retired:
+            for key, name, merge in (('ota/package-db', 'lib/apk/db/installed', 'apk-db'),
+                                     ('ota/package-world', 'etc/apk/world', 'world')):
+                after = m.get('runtime', {}).get(key)
+                if after and not any(op['path'] == name for op in operations):
+                    if after['kind'] != 'file':
+                        raise ValueError('Package metadata snapshot is not a file: '+key)
+                    operations.append(dict(path=name, before=descriptor(self.path(name)), after=after, merge=merge))
+                    repairs.add(name)
+        extra_packages = set(installed)-set(m.get('base_packages', {}))-shadowed-retired
+        replaced = package_replacements(installed, target_records, removed_base) | shadowed | retired
+        retained = extra_packages | (removed_base - replaced)
         owned = set()
         for name in retained:
             if name in installed: owned.update(package_paths(installed[name]))
@@ -452,7 +588,7 @@ class Engine:
         for name in extra_packages:
             if name in target_records: owned.update(package_paths(target_records[name]))
         ops = []; generated = {}; preserved = []
-        for raw in m['operations']:
+        for raw in operations:
             op = dict(raw); name = op['path']; actual = descriptor(self.path(name))
             after = op['after']; merge = op.get('merge')
             if merge == 'default' and actual is not None or name in owned and merge not in ('apk-db', 'apk-scripts'):
@@ -462,8 +598,9 @@ class Engine:
                 with patch.archive.open('blobs/'+after['sha256']) as stream: new = stream.read()
                 current = self.path(name).read_bytes() if actual else b''
                 if merge == 'apk-db':
-                    records = package_records(current)
-                    records.update({n:r for n,r in package_records(new).items() if n not in extra_packages})
+                    records = {n:r for n,r in package_records(current).items() if n not in replaced}
+                    records.update({n:r for n,r in package_records(new).items() if n not in extra_packages
+                                    and (name not in repairs or n in retired)})
                     new = ('\n\n'.join(records[n].rstrip('\n') for n in sorted(records))+'\n\n').encode()
                 elif merge == 'apk-scripts':
                     new = merge_scripts(current, new)
@@ -472,12 +609,17 @@ class Engine:
                 else:
                     separator = ':' if merge == 'accounts' else None
                     lines = current.decode().splitlines()
-                    keys = {line.split(separator, 1)[0] if separator else re.split(r'[<>=~]', line, 1)[0] for line in lines}
+                    if merge == 'world':
+                        lines = [line for line in lines if re.split(r'[<>=~@]', line, 1)[0] not in replaced
+                                 and line not in constraints]
+                    keys = {line.split(separator, 1)[0] if separator else re.split(r'[<>=~@]', line, 1)[0] for line in lines}
                     for line in new.decode().splitlines():
-                        key = line.split(separator, 1)[0] if separator else re.split(r'[<>=~]', line, 1)[0]
+                        key = line.split(separator, 1)[0] if separator else re.split(r'[<>=~@]', line, 1)[0]
+                        if name in repairs and key not in repair_names:
+                            continue
                         if key not in keys: lines.append(line); keys.add(key)
                         elif merge == 'world' and key in m.get('base_packages', {}):
-                            lines = [line if re.split(r'[<>=~]', old, 1)[0] == key else old for old in lines]
+                            lines = [line if re.split(r'[<>=~@]', old, 1)[0] == key else old for old in lines]
                     new = ('\n'.join(lines)+'\n').encode()
                 after = dict(after, size=len(new), sha256=hashlib.sha256(new).hexdigest())
                 generated[after['sha256']] = new
@@ -489,7 +631,84 @@ class Engine:
             if actual and after and actual['kind'] == after['kind'] == 'dir': continue
             op.update(before=actual, after=after)
             ops.append(op)
-        return sorted(ops, key=lambda o:(o['path'].count('/'), o['path'])), generated, preserved
+        # Package-manager helper files travel in the hashed RAM payload. This
+        # preserves old manifest validators' protected-/lib/apk boundary while
+        # updating only files explicitly owned by the incoming package records.
+        metadata = {path for n,record in target_records.items() if n not in extra_packages
+                    for path in package_paths(record) if path.startswith('lib/apk/packages/')}
+        all_metadata = {path for record in target_records.values() for path in package_paths(record)
+                        if path.startswith('lib/apk/packages/')}
+        for key, after in m.get('runtime', {}).items():
+            if not key.startswith('ota/apk/'):
+                continue
+            name = 'lib/apk/packages/' + key[8:]
+            if name not in all_metadata or '/' in key[8:] or after['kind'] != 'file':
+                raise ValueError('Unowned APK metadata payload: ' + key)
+            if name not in metadata:
+                preserved.append(name); continue
+            actual = descriptor(self.path(name))
+            if actual and actual['kind'] == 'dir':
+                raise ValueError('Cannot replace a user directory: ' + name)
+            if actual != after:
+                ops.append(dict(path=name, before=actual, after=after))
+        for n in replaced:
+            for name in package_paths(installed[n]):
+                if name.startswith('lib/apk/packages/') and name not in metadata:
+                    actual = descriptor(self.path(name))
+                    if actual and actual['kind'] != 'dir':
+                        ops.append(dict(path=name, before=actual, after=None))
+        if shadowed:
+            # A Wi-Fi-only patch may not change clean-release APK metadata.
+            # Repair the live duplicate in this same journaled transaction,
+            # including rollback, without touching DNS binaries or config.
+            for name in ('lib/apk/db/installed', 'etc/apk/world'):
+                op = next((o for o in ops if o['path'] == name), None)
+                before = descriptor(self.path(name))
+                value = op['after'] if op else before
+                if value and value['kind'] != 'file':
+                    raise ValueError('Package metadata is not a file: '+name)
+                if op:
+                    raw = generated.get(value['sha256'])
+                    if raw is None: raw = patch.archive.read('blobs/'+value['sha256'])
+                else:
+                    raw = self.path(name).read_bytes() if before else b''
+                if name == 'lib/apk/db/installed':
+                    records = package_records(raw)
+                    raw = ('\n\n'.join(r.rstrip('\n') for n,r in records.items()
+                                      if n not in shadowed)+'\n\n').encode()
+                else:
+                    raw = full_dnsmasq_world(raw)
+                after = dict(value or dict(kind='file', mode=0o644, uid=0, gid=0, xattrs={}),
+                             size=len(raw), sha256=hashlib.sha256(raw).hexdigest())
+                generated[after['sha256']] = raw
+                if op: ops.remove(op)
+                if before != after:
+                    ops.append(dict(path=name, before=before, after=after))
+        # A directory may have existed in both clean releases but be absent
+        # on this device. Include missing ancestors in the transaction, too.
+        planned = {op['path']: op for op in ops}
+        entries = (patch.release_index or {}).get('release', {}).get('entries', {})
+        for op in ops:
+            if not op['after']:
+                continue
+            for parent in PurePosixPath(op['path']).parents:
+                name = str(parent)
+                if name == '.' or name in planned:
+                    continue
+                actual = descriptor(self.path(name))
+                if actual is not None:
+                    if actual['kind'] != 'dir':
+                        raise ValueError('Parent is not a directory: ' + name)
+                    continue
+                value = entries.get(name)
+                if value is not None and value['kind'] != 'dir':
+                    raise ValueError('Release parent is not a directory: ' + name)
+                # Legacy archives may have no release index. Newly created
+                # parents use the normal root-owned 0755 directory default;
+                # existing user directory metadata is never changed.
+                value = value or dict(kind='dir', mode=0o755, uid=0, gid=0, xattrs={})
+                planned[name] = dict(path=name, before=None, after=value)
+        return sorted(planned.values(), key=lambda o:(o['path'].count('/'), o['path'])), generated, preserved
 
     def install_descriptor(self, name, value, source=None):
         path = self.path(name)
@@ -498,8 +717,8 @@ class Engine:
                 path.unlink()
                 sync_dir(path.parent)
             return
-        # All new parents have explicit directory operations; never invent root
-        # ownership/mode for an existing user tree.
+        # All required parents are in the durable plan, including directories
+        # missing only on this device. Creation must not bypass that journal.
         if not path.parent.is_dir():
             raise ValueError('Missing parent directory: ' + name)
         if value['kind'] == 'dir':
@@ -575,12 +794,15 @@ class Engine:
             else:
                 self.install_descriptor(op['path'], old)
         if data.get('boot'):
-            from boot import write_file
+            from boot import write_file, native_restore
             original = self.state/data['backup']/'boot.img'
             with original.open('rb') as stream:
                 if digest(stream) != data['boot_sha256']:
                     raise ValueError('Boot recovery backup checksum mismatch')
+            native_restore(self.root, self.state/data['backup'], data.get('boot_companions', []))
             write_file(self.path(data['boot']), original, data['boot_family'])
+        from baseline import restore as restore_baseline
+        restore_baseline(self.state, self.state/data['backup'], data)
         previous = data.get('previous_identity')
         if previous:
             atomic_json(self.state / 'current.json', previous)
@@ -627,7 +849,8 @@ class Engine:
                 except (OSError, ValueError) as error:
                     raise ValueError('Rollback backup corrupt; do not reboot: '+op['path']) from error
         if data.get('boot'):
-            from boot import signature
+            from boot import signature, native_rollback_conflicts
+            conflicts.extend(native_rollback_conflicts(self.root, backup, data.get('boot_companions', [])))
             if data.get('boot_after_signature') and signature(self.path(data['boot']), data['boot_family']) != data['boot_after_signature']:
                 conflicts.append(dict(path=data['boot'], fields=['boot']))
             with (backup/'boot.img').open('rb') as stream:
@@ -685,6 +908,8 @@ class Engine:
         with original.open('rb') as stream: data['boot_sha256'] = digest(stream)
         data['boot_family'] = family
         data['boot_after_signature'] = signature(final, family)
+        from boot import native_prepare
+        data['boot_companions'] = native_prepare(self.root, family, backup, guard, final)
         return guard, final
 
     def apply(self, patch, progress=lambda *_: None):
@@ -711,6 +936,9 @@ class Engine:
                             target_version=patch.manifest['target_version'])
                 if previous.get('backup'):
                     data['previous_transaction'] = {k:v for k,v in previous.items() if k != 'previous_transaction'}
+                if patch.release_index is not None:
+                    from baseline import backup as backup_baseline
+                    backup_baseline(self.state, backup, data)
                 # The large immutable plan is written once, not rewritten for every
                 # file. A compact count journal keeps update writes O(n), not O(n squared).
                 atomic_json(backup / 'plan.json', ops)
@@ -747,7 +975,8 @@ class Engine:
                 atomic_json(journal, data)
             try:
                 if boot_paths and boot_paths[0]:
-                    from boot import write_file
+                    from boot import write_file, native_commit
+                    native_commit(self.root, backup, data.get('boot_companions', []), 'guard')
                     write_file(self.root/data['boot'], boot_paths[0], data['boot_family'])
                 for i, op in enumerate(ops):
                     # Recheck at commit time; a concurrent user edit is a conflict.
@@ -763,12 +992,15 @@ class Engine:
                         raise ValueError('Written file verification failed: ' + op['path'])
                     progress(i + 1, len(ops), op['path'])
                 if boot_paths and boot_paths[1] != boot_paths[0]:
-                    from boot import write_file
+                    from boot import write_file, native_commit
+                    native_commit(self.root, backup, data.get('boot_companions', []), 'final')
                     write_file(self.root/data['boot'], boot_paths[1], data['boot_family'])
                 identity = dict(family=patch.manifest['family'], profile=patch.manifest['profile'],
                                 version=patch.manifest['target_version'], kernel_release=kernel_release)
                 release_file = self.root/('etc/'+patch.manifest['family']+'/release.json')
                 if release_file.is_file(): identity['release_marker'] = hashlib.sha256(release_file.read_bytes()).hexdigest()
+                if patch.release_index is not None:
+                    atomic_json(self.state / 'baseline.json', patch.release_index)
                 atomic_json(self.state / 'current.json', identity)
                 data['status'] = 'complete'
                 data.pop('previous_transaction', None)

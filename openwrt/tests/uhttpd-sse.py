@@ -13,7 +13,7 @@ import time
 import runpy
 
 TOP = Path(__file__).resolve().parents[2]
-IMAGE = os.environ.get('UHTTPD_TEST_IMAGE', 'u30pro-rootfs:25.12.5')
+IMAGE = os.environ.get('UHTTPD_TEST_IMAGE', 'u30pro-rootfs:25.12.6')
 
 
 def run(*args, **kwargs):

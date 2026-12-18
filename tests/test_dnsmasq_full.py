@@ -36,7 +36,7 @@ done
 dnsmasq --test --conf-file=/etc/dnsmasq.conf
 '''
     subprocess.run(['docker', 'run', '--rm', '--platform', 'linux/arm64',
-                    '--entrypoint', '/bin/sh', 'mu300-openwrt-base:25.12.5',
+                    '--entrypoint', '/bin/sh', 'mu300-openwrt-base:25.12.6',
                     '-ec', script], check=True)
     print('PASS full APK replaces lite, preserves all custom DHCP/DNS files and exposes full features')
 

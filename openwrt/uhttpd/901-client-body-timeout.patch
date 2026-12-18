@@ -1,0 +1,28 @@
+From: Maxim Menshikov <maxim.menshikov@interpretica.io>
+Subject: [PATCH] client: time out a stalled request body
+
+Backport of https://github.com/openwrt/uhttpd/pull/50
+Commit: 2060df7cc6561320985f6f1cf9a84c4907d02da8
+Re-arm network_timeout while the body is incomplete; cancel before dispatching
+the complete body so CGI/script timeouts and persistent SSE remain independent.
+
+--- a/client.c
++++ b/client.c
+@@ -798,13 +798,17 @@ void client_poll_post_data(struct client *cl)
+ 	buf = ustream_get_read_buf(cl->us, &len);
+ 	if (!r->content_length && !r->transfer_chunked &&
+ 		cl->state != CLIENT_STATE_DONE) {
++		uloop_timeout_cancel(&cl->timeout);
+ 		st = cl->state;
+ 
+ 		if (cl->dispatch.data_done)
+ 			cl->dispatch.data_done(cl);
+ 
+ 		if (cl->state == st)
+ 			cl->state = CLIENT_STATE_DONE;
++	} else if (cl->state == CLIENT_STATE_DATA) {
++		/* bound the time spent waiting for an incomplete request body */
++		uh_set_client_timeout(cl, conf.network_timeout);
+ 	}
+ }
+ 

@@ -29,7 +29,7 @@ def main():
     for i,r in enumerate(repos):
         for k,path in ((i*2,r),(i*2+1,r/'installer')):
             env['GIT_CONFIG_KEY_'+str(k)]='safe.directory';env['GIT_CONFIG_VALUE_'+str(k)]=str(path)
-    image='mu300-openwrt-ra-native:25.12.5'
+    image='mu300-openwrt-ra-native:25.12.6'
     receipt={'hardware_accessed':False,'rounds':[],'image':subprocess.check_output(['docker','image','inspect','--format','{{.Id}}',image],text=True).strip()}
     def fingerprints():
         result={}

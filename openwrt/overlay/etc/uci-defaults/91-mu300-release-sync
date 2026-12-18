@@ -1,0 +1,19 @@
+#!/bin/sh
+# Diff OTA preserves /etc/openwrt_release from the previous release, so LuCI
+# kept showing the old OpenWrt version after an upgrade. Sync it from the
+# release identity the update itself installs.
+ver=$(sed -n 's/.*"openwrt": *"\([^"]*\)".*/\1/p' /etc/mu300/release.json)
+[ -n "$ver" ] || exit 0
+grep -q "^DISTRIB_RELEASE='$ver'" /etc/openwrt_release && exit 0
+rev=$(sed -n "s/^DISTRIB_REVISION='\(r[0-9]*-[0-9a-f]*\)'/\1/p" /etc/openwrt_release)
+# revision belongs to the old release; drop it rather than mislabel
+cat > /etc/openwrt_release <<EOF
+DISTRIB_ID='OpenWrt'
+DISTRIB_RELEASE='$ver'
+DISTRIB_REVISION=''
+DISTRIB_TARGET='armsr/armv8'
+DISTRIB_ARCH='aarch64_generic'
+DISTRIB_DESCRIPTION='OpenWrt $ver'
+DISTRIB_TAINTS=''
+EOF
+exit 0

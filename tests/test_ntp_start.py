@@ -174,7 +174,7 @@ class NtpDefaults(unittest.TestCase):
             for peers in (STOCK.split(),['custom.example.net'],[],DEFAULTS.split(),['ntp.aliyun.com','ntp.tencent.com','cn.pool.ntp.org','203.107.6.88']):
                 text="config system 'main'\n option timezone 'CST-8'\nconfig timeserver 'ntp'\n option enabled '0'\n option use_dhcp '1'\n"+''.join(" list server '"+peer+"'\n" for peer in peers)
                 config.write_text(text)
-                result=subprocess.run(['docker','run','--rm','--platform','linux/arm64','--network','none','-v',str(TOP)+':/repo:ro','-v',tmp+':/fixture','-e','UNISOC_NTP_CONFIG=/fixture','--entrypoint','ucode','u30pro-rootfs:25.12.5','/repo/openwrt/overlay/usr/libexec/unisoc-modem/ntp-defaults'],capture_output=True,text=True,timeout=20)
+                result=subprocess.run(['docker','run','--rm','--platform','linux/arm64','--network','none','-v',str(TOP)+':/repo:ro','-v',tmp+':/fixture','-e','UNISOC_NTP_CONFIG=/fixture','--entrypoint','ucode','u30pro-rootfs:25.12.6','/repo/openwrt/overlay/usr/libexec/unisoc-modem/ntp-defaults'],capture_output=True,text=True,timeout=20)
                 self.assertEqual(result.returncode,0,result.stderr)
                 after=config.read_text()
                 if peers==STOCK.split():

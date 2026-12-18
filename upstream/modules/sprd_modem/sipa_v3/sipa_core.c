@@ -498,7 +498,7 @@ static int sipa_thread_prepare_suspend(struct device *dev)
 	    !sipa_receiver_prepare_suspend(ipa->receiver)) {
 		ipa->suspend_stage |= SIPA_THREAD_SUSPEND;
 	} else {
-		dev_err(dev, "thread prepare suspend err\n");
+		dev_dbg(dev, "thread prepare suspend err\n");
 		pm_wakeup_dev_event(dev, 500, true);
 		return -EAGAIN;
 	}

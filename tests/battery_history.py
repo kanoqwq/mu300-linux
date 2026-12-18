@@ -47,7 +47,7 @@ class BatteryHistory(unittest.TestCase):
         command = ['docker','run','--rm','--platform','linux/arm64',
             '-v',str(LIB)+':/usr/share/ucode/mu300/battery-history.uc:ro',
             '-v',str(self.root)+':/fixture','-e','UNISOC_BATTERY_ROOT=/fixture',
-            '--entrypoint','/usr/bin/ucode','mu300-openwrt-base:25.12.5','-e',
+            '--entrypoint','/usr/bin/ucode','mu300-openwrt-base:25.12.6','-e',
             "import * as b from '/usr/share/ucode/mu300/battery-history.uc'; b.init(); "+script]
         result = subprocess.run(command, capture_output=True, text=True, timeout=30)
         self.assertEqual(result.returncode,0,result.stderr)
@@ -109,7 +109,7 @@ class BatteryHistory(unittest.TestCase):
         menu=PLUGIN/'root/usr/share/luci/menu.d/luci-app-mu300.json'
         script='import { open } from "fs"; let m=json(open("/menu.json","r")); printf("%J",m["admin/modem/battery"]);'
         result=subprocess.run(['docker','run','--rm','--platform','linux/arm64','-v',str(menu)+':/menu.json:ro',
-            '--entrypoint','/usr/bin/ucode','mu300-openwrt-base:25.12.5','-e',script],capture_output=True,text=True,timeout=30)
+            '--entrypoint','/usr/bin/ucode','mu300-openwrt-base:25.12.6','-e',script],capture_output=True,text=True,timeout=30)
         self.assertEqual(result.returncode,0,result.stderr)
         entry=json.loads(result.stdout)
         self.assertEqual(entry['action']['path'],'mu300/battery')
@@ -136,7 +136,7 @@ kill -TERM $worker; wait $worker
             '-v',str(LIB)+':/usr/share/ucode/mu300/battery-history.uc:ro',
             '-v',str(DAEMON)+':/usr/libexec/unisoc-modem/battery-history:ro',
             '-v',str(self.root)+':/fixture','-e','UNISOC_BATTERY_ROOT=/fixture',
-            '--entrypoint','/bin/sh','mu300-openwrt-base:25.12.5','-c',script],
+            '--entrypoint','/bin/sh','mu300-openwrt-base:25.12.6','-c',script],
             capture_output=True,text=True,timeout=30)
         self.assertEqual(result.returncode,0,result.stderr)
         value=json.loads(result.stdout)
@@ -172,7 +172,7 @@ kill -TERM $worker; wait $worker
             '-v',str(DAEMON)+':/usr/libexec/unisoc-modem/battery-history:ro',
             '-v',str(service)+':/service:ro','-v',str(self.root)+':/fixture',
             '-e','UNISOC_BATTERY_ROOT=/fixture','--entrypoint','/bin/sh',
-            'mu300-openwrt-base:25.12.5','-c',script],capture_output=True,text=True,timeout=30)
+            'mu300-openwrt-base:25.12.6','-c',script],capture_output=True,text=True,timeout=30)
         self.assertEqual(result.returncode,0,result.stderr)
         self.assertNotIn('SPAWNED',result.stdout)
         self.assertFalse((self.root/self.persist).exists())
