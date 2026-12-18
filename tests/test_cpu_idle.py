@@ -40,17 +40,18 @@ class CpuIdle(unittest.TestCase):
         self.assertTrue(self.call('boot')[1]['skipped'])
         self.assertEqual(self.values(),before);self.assertFalse(self.profile.exists())
 
-    def test_apply_persist_replay_and_only_cpu0_deep_states(self):
+    def test_apply_persist_replay_and_only_cpu0(self):
+        # WFI comes back with it (see test_cpu_idle_order.py); CPU1 stays as it was
         code,result=self.call('apply',{'enabled':True,'ubus_rpc_session':'fixture'})
         self.assertEqual(code,0);self.assertTrue(result['enabled'])
-        self.assertEqual(self.values(),['1','0','0','0','0','0'])
+        self.assertEqual(self.values(),['0','0','0','0','0','0'])
         self.assertEqual(json.loads(self.profile.read_text()),{'version':1,'enabled':True})
         self.assertEqual(self.profile.stat().st_mode&0o777,0o600)
         for p in self.root.glob('sys/devices/system/cpu/cpu0/cpuidle/state[12]/disable'):p.write_text('1')
         self.assertEqual(self.call('boot')[0],0)
-        self.assertEqual(self.values(),['1','0','0','0','0','0'])
+        self.assertEqual(self.values(),['0','0','0','0','0','0'])
         self.assertFalse(self.call('apply',{'enabled':False})[1]['enabled'])
-        self.assertEqual(self.values(),['1','1','1','0','0','0'])
+        self.assertEqual(self.values(),['0','1','1','0','0','0'])
 
     def test_ums9621_hidden_and_direct_write_rejected(self):
         (self.root/'sys/firmware/devicetree/base/compatible').write_bytes(b'sprd,ums9621\0')

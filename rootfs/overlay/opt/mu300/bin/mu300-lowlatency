@@ -7,13 +7,18 @@ R=${MU300_SYSROOT:-}
 if [ -s "$R/etc/unisoc-cpu-idle.json" ]; then
     UNISOC_IDLE_ROOT="$R" exec /usr/libexec/unisoc-modem/cpu-idle boot
 fi
-status=0
+# Deepest state first, WFI last. While WFI is off and a power-down state is still
+# on, the menu governor powers CPU0 down. Newer kernels (6.18.67) do so even when
+# a driver asks for zero latency, as Trusty does while the modem loads: the secure
+# OS then loses the timer it waits on and the modem never starts.
+set --
 for node in "$R"/sys/devices/system/cpu/cpu0/cpuidle/state*/disable; do
-    [ -f "$node" ] || continue
+    [ -f "$node" ] && set -- "$node" "$@"
+done
+for node; do
     [ "$(cat "$node" 2>/dev/null)" = 1 ] && continue
     if ! printf '1\n' > "$node"; then
         echo "mu300-lowlatency: cannot disable CPU0 idle: $node" >&2
-        status=1
+        exit 1  # keep the shallower states on
     fi
 done
-exit "$status"

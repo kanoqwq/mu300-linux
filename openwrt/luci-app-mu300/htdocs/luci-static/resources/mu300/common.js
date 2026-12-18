@@ -297,7 +297,7 @@ var DASH_I18N = {
     'CPU0 保持在线': ['CPU0 stays online', 'CPU0 açık kalır'],
     "CPU0 深度休眠": ["CPU0 deep idle", "CPU0 derin boşta bekleme"],
     "允许 CPU0 深度休眠": ["Allow CPU0 deep idle", "CPU0 derin boşta beklemesine izin ver"],
-    "开启有利于空闲省电；关闭优先低延迟。仅改变 CPU0 深层空闲状态，WFI 和其他核心保持原设置。": ["Enable to favor idle power savings; disable to favor low latency. Only CPU0 deep states change; WFI and other cores keep their settings.", "Boştayken enerji tasarrufu için açın; düşük gecikme için kapatın. Yalnızca CPU0 derin durumları değişir; WFI ve diğer çekirdek ayarları korunur."],
+    "开启有利于空闲省电；关闭优先低延迟。只影响 CPU0，其他核心保持原设置。": ["Enable to favor idle power savings; disable to favor low latency. Only CPU0 is affected; the other cores keep their settings.", "Boştayken enerji tasarrufu için açın; düşük gecikme için kapatın. Yalnızca CPU0 etkilenir; diğer çekirdeklerin ayarları korunur."],
     "设置即时生效并在开机后保留。": ["Changes apply immediately and persist across reboots.", "Ayarlar hemen uygulanır ve yeniden başlatmalarda korunur."],
     "设置已应用并保存，重启后继续生效。": ["Settings applied and saved for future boots.", "Ayarlar uygulandı ve sonraki açılışlar için kaydedildi."],
     "无法读取 CPU0 深度休眠状态": ["Cannot read CPU0 deep idle state", "CPU0 derin boşta bekleme durumu okunamıyor"],
