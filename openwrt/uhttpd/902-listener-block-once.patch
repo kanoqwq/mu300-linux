@@ -1,0 +1,17 @@
+Subject: [PATCH] listen: count each blocked listener only once
+
+uh_poll_listeners() may call listener_cb() while the listener is still blocked.
+If accept fills the connection slots again, do not increment n_blocked twice.
+
+--- a/listen.c
++++ b/listen.c
+@@ -63,6 +63,9 @@ static void uh_block_listener(struct listener *l)
+ {
++	if (l->blocked)
++		return;
++
+ 	uloop_fd_delete(&l->fd);
+ 	n_blocked++;
+ 	l->blocked = true;
+ }
+ 
