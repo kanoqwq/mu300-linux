@@ -2,7 +2,7 @@
 # Build vendor modules and collect the kernel's own modules, flat for kmodloader.
 # Run inside the mu300-mainline-build container: bash /work/build-modules.sh [module-dir...]
 set -eo pipefail
-KV=${KV:-6.18.54}
+KV=${KV:-7.3.9}
 [ "$(uname -m)" = aarch64 ] || export CROSS_COMPILE=${CROSS_COMPILE:-aarch64-linux-gnu-}
 K=/src/linux-$KV
 O=/src/out-$KV
