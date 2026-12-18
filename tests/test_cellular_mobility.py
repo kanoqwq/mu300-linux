@@ -1,5 +1,6 @@
 """Mobility address renewal and watchdog decisions, with isolated AT/IP/netifd."""
 from helpers import ShellTest, TOP, BIN
+import os
 import shlex
 PDP_LIB = TOP / "rootfs/overlay/opt/mu300/lib/pdp-address.sh"
 PDP_SOURCE = ". " + shlex.quote(str(PDP_LIB)) + "\n"
@@ -330,7 +331,7 @@ n=$(cat "$STUBLOG/round" 2>/dev/null || echo 0); n=$((n+1)); echo "$n" >"$STUBLO
                 r = self.sh(shell, code, REPLY=reply)
                 self.assertEqual(r.returncode, expected, r.stderr)
 
-    def run_watch(self, **env):
+    def run_watch(self, real_at='', **env):
         for name in ('calls', 'round'):
             (self.tmp / name).unlink(missing_ok=True)
         code = 'set -euo pipefail\n' + self.context + self.watch + '''
@@ -350,11 +351,48 @@ at() {
         *CFUN*) [ "${CFUN_FAIL:-0}" = 0 ] || return 1; echo "${CFUN_REPLY:-+CFUN: 1}" ;;
     esac
 }
-watch
-'''
+''' + real_at + '\nwatch\n'
         r = self.sh(['bash'], code, **dict(dict(MU300_DATA_EVENTS_LIB=self.event_transport),**env))
         self.assertEqual(r.returncode, 99, r.stderr)
+        self.said = r.stdout + r.stderr
         return (self.tmp / 'calls').read_text()
+
+    def test_openwrt_hands_what_the_watch_says_to_the_log(self):
+        post = (TOP / 'openwrt/overlay/etc/init.d/mu300-post').read_text()
+        instance = post[post.index('procd_open_instance cellwatch'):]
+        instance = instance[:instance.index('procd_close_instance')]
+        self.assertIn('/opt/mu300/bin/mobile-data watch', instance)
+        self.assertIn('procd_set_param stdout 1', instance)
+        self.assertIn('procd_set_param stderr 1', instance)
+
+    def test_watch_says_why_it_acts_and_is_silent_without_a_change(self):
+        self.run_watch()
+        self.assertIn('active PDP address differs on sipa_eth0', self.said)
+        self.run_watch(CGACT_REPLY='+CGACT:1,0', ROUNDS='2')
+        self.assertIn('mobile data lost (modem reset or detached), reconnecting', self.said)
+        self.run_watch(CGACT_REPLY='OK', CFUN_REPLY='+CFUN: 0')
+        self.assertIn('radio was off, switching it on', self.said)
+        self.run_watch(RDP_REPLY='+CGCONTRDP: 1,6,internet,10.0.0.1.255.0.0.0,,1.1.1.1,8.8.8.8', ROUNDS='3')
+        self.assertEqual(self.said, '')
+
+    def test_watch_passes_on_the_at_clients_line_once_a_round(self):
+        # at() of mobile-data and the real mu300-at. The client naps while it waits; without the stubs on its PATH
+        # those naps are not counted as rounds.
+        channel = self.tmp / 'channel'
+        channel.mkdir()
+        os.mkfifo(channel / 'cmd')
+        self.stub('mu300-at', 'PATH=${PATH#*:}; exec bash ' + shlex.quote(str(BIN / 'mu300-at')) + ' "$@"')
+        at = MOBILE[MOBILE.index('at() {  # at CMD'):MOBILE.index('\n# Interface identifier')]
+        at = at.replace('/opt/mu300/bin/mu300-at', 'mu300-at')
+        env = dict(MU300_SIM_SLOT='0', MU300_SIM_DIAL=channel)
+        calls = self.run_watch(at, ROUNDS='1', **env)   # nobody reads the fifo: the client gives up after 5 s
+        self.assertEqual(self.said, 'mu300-at: no answer from the daemon\n')
+        (channel / 'lock').mkdir()
+        (channel / 'lock/pid').write_text(str(os.getpid()))
+        calls += self.run_watch(at, ROUNDS='3', MU300_AT_LOCK_WAIT='0', **env)
+        self.assertEqual(self.said, 'mu300-at: busy\n' * 3)
+        self.assertNotIn('renew', calls)
+        self.assertNotIn('ifup', calls)
 
     def test_address_change_requests_renew_not_redial(self):
         calls = self.run_watch()
