@@ -194,8 +194,12 @@ export function info(slot) {
     }
     let vfs=statvfs(ROOT || '/'), storage={total_kb:null,used_kb:null,avail_kb:null};
     if(vfs?.frsize)storage={total_kb:vfs.blocks*vfs.frsize/1024,used_kb:(vfs.blocks-vfs.bfree)*vfs.frsize/1024,avail_kb:vfs.bavail*vfs.frsize/1024};
+    // Diff OTA preserves /etc/openwrt_release from the previous release, so it
+    // can lag the installed rootfs; release.json is updated by every update.
+    let owrt=obj('/etc/mu300/release.json')?.openwrt;
     let release=match(rd('/etc/openwrt_release'),/DISTRIB_DESCRIPTION='([^']*)'/);
-    let kernel=rd('/proc/sys/kernel/osrelease'), fw=release?release[1]:'Linux '+kernel;
+    let kernel=rd('/proc/sys/kernel/osrelease');
+    let fw=owrt?'OpenWrt '+owrt:(release?release[1]:'Linux '+kernel);
     let private_fw=obj('/etc/unisoc-ota/current.json')?.version || rd('/etc/mu300/image-version');
     if(private_fw)fw=private_fw+' ('+fw+')';
     let data_slot=cfg('data_sim','0')=='1'?'1':'0';
