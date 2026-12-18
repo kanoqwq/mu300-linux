@@ -2,7 +2,7 @@
 desktop_configure() {
     . "$P/desktop-settings.env"
     if [ -n "$SSID" ]; then
-        printf 'SSID=%s\nPSK=%s\nBAND=5\nCHANNEL=auto\nCOUNTRY=TR\n' "$SSID" "$WIFI_KEY" > "$1/etc/mu300/hotspot.conf"
+        printf 'SSID=%s\nPSK=%s\nBAND=5\nCHANNEL=auto\nCOUNTRY=CN\n' "$SSID" "$WIFI_KEY" > "$1/etc/mu300/hotspot.conf"
         chmod 600 "$1/etc/mu300/hotspot.conf"
     fi
     if [ -n "$APN" ]; then

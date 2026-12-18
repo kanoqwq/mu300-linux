@@ -32,7 +32,7 @@ def main():
                     if(o.method==='traffic_get')return fail?Promise.reject(new Error('offline')):slow?new Promise(resolve=>pending.push({slot,resolve})):Promise.resolve(clone(plans[+slot]));
                     if(o.method==='traffic_set'){plans[+slot].config=JSON.parse(args[0]);return Promise.resolve({ok:1,data:clone(plans[+slot])});}
                     if(o.method==='traffic_clear'){plans[+slot].status.today_used=0;return Promise.resolve({ok:1,data:clone(plans[+slot])});}
-                    if(o.method==='sim_get')return Promise.resolve({slots:2,data_sim:0});
+                    if(o.method==='sim_get')return Promise.resolve({slots:2,data_sim:0,actual_sim:window.hardwareSlot||0});
                     return Promise.resolve({});
                 }},base={extend:v=>v},L={env:{lang:'zh'},resolveDefault:(p,d)=>p.catch(()=>d)};
                 window.M=new Function('rpc','baseclass','L',common)(rpc,base,L);
@@ -95,6 +95,20 @@ def main():
             assert page.evaluate("calls.filter(c=>c.method==='traffic_set').length")==count
             page.evaluate('fail=false;v.refresh()')
             assert page.locator('#mud-tr-plan_name').input_value()=='SIM1 edited'
+            # Follow the real data SIM through the common module's RPC. A
+            # hardware change without a form refresh cannot save stale inputs.
+            page.evaluate("hardwareSlot=0;setSlot('auto');M.resolveSelectedSlot().then(()=>v.refresh())")
+            page.locator('#mud-tr-plan_name').fill('stale SIM0 draft')
+            page.evaluate("hardwareSlot=1;M.callSimGet()")
+            count=page.evaluate("calls.filter(c=>c.method==='traffic_set').length")
+            page.locator('#mud-tr-save').click()
+            assert page.evaluate("calls.filter(c=>c.method==='traffic_set').length")==count
+            page.wait_for_function("document.querySelector('#mud-tr-plan_name').value==='SIM1 edited'")
+            page.locator('#mud-tr-used_gb').fill('4')
+            page.locator('#mud-tr-save').click()
+            page.evaluate("hardwareSlot=0;M.callSimGet().then(()=>answer(true))")
+            page.wait_for_function("calls.filter(c=>c.method==='traffic_set').length>"+str(count))
+            assert page.evaluate("calls.filter(c=>c.method==='traffic_set').at(-1).args[1]")=='1'
             assert not errors,errors
             page.close()
         browser.close()

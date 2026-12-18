@@ -47,12 +47,12 @@ echo linux > "$R/etc/mu300/default-boot"
 echo "$DESKTOP_MODE" > "$R/etc/mu300/desktop-mode"
 if [ -z "${SSID:-}" ]; then
     X=/data/misc/apexdata/com.android.wifi/WifiConfigStoreSoftAp.xml
-    SSID=$(sed -n 's/.*<string name="WifiSsid">&quot;\(.*\)&quot;<\/string>.*/\1/p; s/.*<string name="WifiSsid">\([^&<]*\)<\/string>.*/\1/p' "$X" 2>/dev/null | head -1)
-    WIFI_KEY=$(sed -n 's/.*<string name="Passphrase">\(.*\)<\/string>.*/\1/p' "$X" 2>/dev/null | head -1 | sed "s/&amp;/\&/g; s/&lt;/</g; s/&gt;/>/g; s/&quot;/\"/g; s/&apos;/'/g")
+    SSID=$(sed -n 's/.*<string name="WifiSsid">&quot;\(.*\)&quot;<\/string>.*/\1/p; s/.*<string name="WifiSsid">\(.*\)<\/string>.*/\1/p' "$X" 2>/dev/null | head -1 | sed "s/&lt;/</g; s/&gt;/>/g; s/&quot;/\"/g; s/&apos;/'/g; s/&amp;/\&/g")
+    WIFI_KEY=$(sed -n 's/.*<string name="Passphrase">\(.*\)<\/string>.*/\1/p' "$X" 2>/dev/null | head -1 | sed "s/&lt;/</g; s/&gt;/>/g; s/&quot;/\"/g; s/&apos;/'/g; s/&amp;/\&/g")
     [ "${#WIFI_KEY}" -ge 8 ] || SSID=
 fi
 if [ -n "${SSID:-}" ]; then
-    printf 'SSID=%s\nPSK=%s\nBAND=5\nCHANNEL=auto\nCOUNTRY=TR\n' "$SSID" "$WIFI_KEY" > "$R/etc/mu300/hotspot.conf"
+    printf 'SSID=%s\nPSK=%s\nBAND=5\nCHANNEL=auto\nCOUNTRY=CN\n' "$SSID" "$WIFI_KEY" > "$R/etc/mu300/hotspot.conf"
     chmod 600 "$R/etc/mu300/hotspot.conf"
 fi
 if [ -n "${APN:-}" ]; then

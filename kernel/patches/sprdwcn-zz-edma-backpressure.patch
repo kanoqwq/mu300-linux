@@ -1,0 +1,47 @@
+Backport upstream PR #359: quiet counted backpressure and recover an empty failed channel.
+
+--- a/drivers/unisoc_platform/sprdwcn/pcie/edma_engine.c
++++ b/drivers/unisoc_platform/sprdwcn/pcie/edma_engine.c
+@@ -1012,14 +1012,14 @@
+ {
+ 	struct edma_pending_q *q;
+ 	struct edma_info *edma = edma_info();
+-	static DEFINE_RATELIMIT_STATE(full_rs, DEFAULT_RATELIMIT_INTERVAL, 1);
++	static DEFINE_RATELIMIT_STATE(full_rs, 60 * HZ, 1);
+ 
+ 	q = &(edma->chn_sw[chn].pending_q);
+ 
+ 	if ((q->wt + 1) % (q->max) == q->rd) {
+ 		atomic64_inc(&edma_pending_full[chn]);
+ 		if (__ratelimit(&full_rs))
+-			pr_warn("WARN %s(%d) full (rejected submissions=%lld)\n",
++			pr_info("%s(%d) full, backpressure (rejected submissions=%lld)\n",
+ 				__func__, chn,
+ 				(long long)atomic64_read(&edma_pending_full[chn]));
+ 		/* No ownership transfer: the producer may retry after completion. */
+@@ -1032,6 +1032,8 @@
+ 
+ 	return OK;
+ }
++
++static int edma_pending_q_num(int chn);
+ 
+ int edma_push_link_async(int chn, void *head, void *tail, int num)
+ {
+@@ -1053,6 +1055,16 @@
+ 	edma->chn_sw[chn].pending_q.status = 1;
+ 	spin_unlock_irqrestore(q->lock.irq_spinlock_p, q->lock.flag);
+ 	ret = edma_push_link(chn, head, tail, num);
++	/* A rejected direct push brings no completion to clear status. Only an
++	 * empty queue can be reset: queued lists were already accepted by us.
++	 * Never pop or release those lists from this failure path.
++	 */
++	if (ret) {
++		spin_lock_irqsave(q->lock.irq_spinlock_p, q->lock.flag);
++		if (edma_pending_q_num(chn) <= 0)
++			q->status = 0;
++		spin_unlock_irqrestore(q->lock.irq_spinlock_p, q->lock.flag);
++	}
+ 
+ 	return ret;
+ }

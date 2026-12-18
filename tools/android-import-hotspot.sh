@@ -7,8 +7,8 @@ adb shell "su -c '
 set -e
 X=/data/misc/apexdata/com.android.wifi/WifiConfigStoreSoftAp.xml
 R=/data/local/tmp/mu300root
-ssid=\$(sed -n \"s/.*<string name=\\\"WifiSsid\\\">&quot;\\(.*\\)&quot;<\\/string>.*/\\1/p; s/.*<string name=\\\"WifiSsid\\\">\\([^&<]*\\)<\\/string>.*/\\1/p\" \$X | head -1)
-psk=\$(sed -n \"s/.*<string name=\\\"Passphrase\\\">\\(.*\\)<\\/string>.*/\\1/p\" \$X | head -1 | sed \"s/&amp;/\\&/g; s/&lt;/</g; s/&gt;/>/g; s/&quot;/\\\"/g; s/&apos;/'\"'\"'/g\")
+ssid=\$(sed -n \"s/.*<string name=\\\"WifiSsid\\\">&quot;\\(.*\\)&quot;<\\/string>.*/\\1/p; s/.*<string name=\\\"WifiSsid\\\">\\(.*\\)<\\/string>.*/\\1/p\" \$X | head -1 | sed \"s/&lt;/</g; s/&gt;/>/g; s/&quot;/\\\"/g; s/&apos;/'\"'\"'/g; s/&amp;/\\&/g\")
+psk=\$(sed -n \"s/.*<string name=\\\"Passphrase\\\">\\(.*\\)<\\/string>.*/\\1/p\" \$X | head -1 | sed \"s/&lt;/</g; s/&gt;/>/g; s/&quot;/\\\"/g; s/&apos;/'\"'\"'/g; s/&amp;/\\&/g\")
 [ -n \"\$ssid\" ] && [ \${#psk} -ge 8 ] || { echo \"no usable SoftAP config in \$X\"; exit 1; }
 sh /data/local/tmp/android-mount-mu300root.sh \$R >/dev/null
 mkdir -p \$R/etc/mu300

@@ -1,0 +1,16 @@
+Backport upstream PR #359: retain pressure counters, only log hard submission errors.
+
+--- a/sc2355/pcie.c
++++ b/sc2355/pcie.c
+@@ -1663,8 +1663,9 @@
+ 
+ 	if (ret) {
+ 		atomic64_inc(&tx_push_failures);
+-		pr_err_ratelimited("%s: push link fail: %d, chn: %d!\n", __func__, ret,
+-		       chn);
++		if (ret != -EAGAIN)
++			pr_err_ratelimited("%s: push link fail: %d, chn: %d!\n",
++					   __func__, ret, chn);
+ 	}
+ 	return ret;
+ }

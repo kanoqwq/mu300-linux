@@ -13,6 +13,7 @@
 
 #define pr_fmt(fmt) "sipa_eth: " fmt
 
+#include <linux/atomic.h>
 #include <linux/debugfs.h>
 #include <linux/device.h>
 #include <linux/etherdevice.h>
@@ -44,6 +45,58 @@ static spinlock_t queue_lock; /* spin-lock for queue status protection */
 static struct dentry *root;
 static int sipa_eth_debugfs_mknod(void *root, void *data);
 #endif
+
+
+/* Backport of dikeckaan/mu300-linux#577 by 6jjvv6c56r-droid.
+ * UMS9620/9621 IPA can corrupt the last full block of an uplink IP packet
+ * whose length is 8 mod 16. Four trailing zero bytes change the IPA transfer
+ * length, without changing the IP header or transport payload. The modem
+ * strips this trailer at the IP length. Keep a runtime switch for A/B tests.
+ */
+static bool tx_tail = true;
+module_param(tx_tail, bool, 0644);
+MODULE_PARM_DESC(tx_tail, "IPA 8-mod-16 IP TX workaround (default on)");
+static atomic_long_t tx_tail_count = ATOMIC_LONG_INIT(0);
+
+static int sipa_eth_tail_count_get(char *buffer, const struct kernel_param *kp)
+{
+	(void)kp;
+	return scnprintf(buffer, PAGE_SIZE, "%ld\n", atomic_long_read(&tx_tail_count));
+}
+
+static const struct kernel_param_ops sipa_eth_tail_count_ops = {
+	.get = sipa_eth_tail_count_get,
+};
+module_param_cb(tx_tail_count, &sipa_eth_tail_count_ops, NULL, 0444);
+MODULE_PARM_DESC(tx_tail_count, "successfully submitted packets with an IPA trailer");
+
+/* Caller has already linearized the skb. Run before taking checksum
+ * pointers: expanding a cloned/short buffer can move its data. Returns
+ * the number of bytes added, or -ENOMEM with no added trailer.
+ */
+static int sipa_eth_tail(struct sk_buff *skb)
+{
+	int noff = skb_network_offset(skb);
+	unsigned int iplen;
+
+	if (noff < 0 || skb->len < noff + sizeof(struct iphdr))
+		return 0;
+	if (skb->protocol == htons(ETH_P_IP))
+		iplen = ntohs(((struct iphdr *)(skb->data + noff))->tot_len);
+	else if (skb->protocol == htons(ETH_P_IPV6) &&
+		 skb->len >= noff + sizeof(struct ipv6hdr))
+		iplen = sizeof(struct ipv6hdr) +
+			ntohs(((struct ipv6hdr *)(skb->data + noff))->payload_len);
+	else
+		return 0;
+	if ((iplen & 15) != 8 || noff + iplen != skb->len)
+		return 0;
+	if ((skb_cloned(skb) || skb_tailroom(skb) < 4) &&
+	    pskb_expand_head(skb, 0, 4, GFP_ATOMIC))
+		return -ENOMEM;
+	memset(skb_put(skb, 4), 0, 4);
+	return 4;
+}
 
 static void sipa_eth_flowctrl_handler(void *priv, int flowctrl)
 {
@@ -87,7 +140,7 @@ static netdev_tx_t sipa_eth_start_xmit(struct sk_buff *skb,
 	struct sipa_eth *sipa_eth = netdev_priv(dev);
 	struct sipa_eth_init_data *pdata = sipa_eth->pdata;
 	struct net_device_stats *stats = sipa_eth->stats;
-	int ret = 0;
+	int ret = 0, tail_len = 0;
 	int netid;
 	unsigned int len;
 	struct iphdr *iph;
@@ -111,6 +164,16 @@ static netdev_tx_t sipa_eth_start_xmit(struct sk_buff *skb,
 		return NETDEV_TX_OK;
 	}
 
+	len = skb->len;
+	if (READ_ONCE(tx_tail)) {
+		tail_len = sipa_eth_tail(skb);
+		if (unlikely(tail_len < 0)) {
+			stats->tx_dropped++;
+			dev_kfree_skb_any(skb);
+			return NETDEV_TX_OK;
+		}
+	}
+
 	/* Do this before taking pointers to transport checksum fields: expanding
 	 * a cloned/short head can relocate the packet's data. */
 	if (unlikely(skb_cow_head(skb, skb->mac_header == skb->network_header ?
@@ -121,7 +184,6 @@ static netdev_tx_t sipa_eth_start_xmit(struct sk_buff *skb,
 	}
 
 	netid = pdata->netid;
-	len = skb->len;
 
 	if (skb->ip_summed == CHECKSUM_PARTIAL) {
 		if (skb->protocol == htons(ETH_P_IP)) {
@@ -162,6 +224,8 @@ static netdev_tx_t sipa_eth_start_xmit(struct sk_buff *skb,
 		 */
 		if (header_pushed)
 			skb_pull_inline(skb, ETH_HLEN);
+		if (tail_len)
+			skb_trim(skb, len);
 		if (csum)
 			*csum = saved_csum;
 		if (ret != -EAGAIN && ret != -EINPROGRESS) {
@@ -182,6 +246,8 @@ static netdev_tx_t sipa_eth_start_xmit(struct sk_buff *skb,
 	}
 
 	/* update netdev statistics */
+	if (tail_len)
+		atomic_long_inc(&tx_tail_count);
 	stats->tx_packets++;
 	stats->tx_bytes += len;
 

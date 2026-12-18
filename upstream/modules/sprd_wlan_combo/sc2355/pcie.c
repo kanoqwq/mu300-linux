@@ -1663,8 +1663,9 @@ int sc2355_pcie_push_link(struct sprd_hif *hif, int chn,
 
 	if (ret) {
 		atomic64_inc(&tx_push_failures);
-		pr_err_ratelimited("%s: push link fail: %d, chn: %d!\n", __func__, ret,
-		       chn);
+		if (ret != -EAGAIN)
+			pr_err_ratelimited("%s: push link fail: %d, chn: %d!\n",
+					   __func__, ret, chn);
 	}
 	return ret;
 }

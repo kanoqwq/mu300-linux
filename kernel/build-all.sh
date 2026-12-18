@@ -45,7 +45,7 @@ echo "==> sources"
 fetch /src/zte-u30air "$KERNEL_REPO" "$KERNEL_REV"
 cd /src/zte-u30air
 # the tree is the pinned commit plus exactly these patches: reapply from a clean checkout whenever they change
-KPATCHES="bluetooth-marlin3-link-policy of-reserved-mem-skip regdb-wens-certificate sipa-delegate-einprogress wcn-pcie-scan-timeout sipc-base-addr-attr sprdwcn-mbuf-pool-deinit-null sprdwcn-edma-pressure-stats sprdwcn-tx-pending-backpressure sdhci-sprd-dma-ordering"
+KPATCHES="bluetooth-marlin3-link-policy of-reserved-mem-skip regdb-wens-certificate sipa-delegate-einprogress wcn-pcie-scan-timeout sipc-base-addr-attr sprdwcn-mbuf-pool-deinit-null sprdwcn-edma-pressure-stats sprdwcn-tx-pending-backpressure sprdwcn-zz-edma-backpressure sdhci-sprd-dma-ordering"
 sum=$(cd /work/patches && cat $(for p in $KPATCHES; do echo $p.patch; done) | sha256sum | cut -d" " -f1)
 if [ "$(cat .mu300-patches 2>/dev/null)" != "$sum" ]; then
     git checkout -q -f "$KERNEL_REV" && git clean -q -fdx -e .mu300-patches

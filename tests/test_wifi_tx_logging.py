@@ -138,9 +138,11 @@ static atomic64_t edma_pending_full[32];
 #define atomic64_inc(p) (++*(p))
 #define atomic64_read(p) (*(p))
 #define DEFAULT_RATELIMIT_INTERVAL 5
+#define HZ 100
 #define DEFINE_RATELIMIT_STATE(name, interval, burst) int name = 0
 static int warnings;
 #define pr_warn(...) (warnings++)
+#define pr_info(...) (warnings++)
 static int __ratelimit(int *state) { return !(*state)++; }
 #define ERROR (-1)
 #define OK 0
