@@ -11114,7 +11114,7 @@ char *get_project_name_fcc(void)
 		temp_name += strlen("prj_name=");
 		pr_info("fcc_prj_name=%s\n",temp_name);
 		}else{
-			pr_err("read prj_name err");
+			pr_debug("read prj_name err\n");
 		}
 	}
 	return temp_name;

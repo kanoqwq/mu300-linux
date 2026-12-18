@@ -458,7 +458,7 @@ static char *get_project_name()
 		temp_name += strlen("prj_name=");
 		pr_info("prj_name_hw_param=%s\n",temp_name);
 	    }else{
-		    pr_err("read prj_name_hw_param err");
+		    pr_debug("read prj_name_hw_param err\n");
 	    }
 	}
 	pr_info("temp_name=%s\n",temp_name);
