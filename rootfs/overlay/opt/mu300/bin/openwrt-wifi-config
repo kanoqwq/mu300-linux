@@ -64,16 +64,16 @@ if [ -e "$R/etc/mu300/wifi-configured" ]; then
 	fi
 	note="hotspot: channel $old_ch is a DFS channel: using channel 36, keeping ${ht:-NOHT}"
 	echo "$note" >&2; logger -t mu300-wifi "$note" 2>/dev/null || true
-	uci -q batch <<UCI
+	uci -q batch <<UCI || exit 1
 set wireless.$radio.channel='$ch'
 set wireless.$radio.channels='$(wifi_ap5_channels "$cc")'
 set wireless.$radio.acs_exclude_dfs='1'
 UCI
-	uci commit wireless
+	uci commit wireless || exit 1
 	exit 0
 fi
 # wifi-scripts may already have generated an open "OpenWrt" network; replace it once with our settings
-n=0; while [ "$n" -lt 300 ]; do [ -e "$R/sys/class/ieee80211/phy0" ] && break; /opt/mu300/bin/busybox usleep 100000; n=$((n + 1)); done
+for n in $(seq 1 30); do [ -e "$R/sys/class/ieee80211/phy0" ] && break; sleep 1; done
 CONF=$R/etc/mu300/hotspot.conf
 conf() { sed -n "s/^$1=//p" "$CONF" 2>/dev/null | head -1; }
 SSID=$(conf SSID); PSK=$(conf PSK); BAND=$(conf BAND); CHANNEL=$(conf CHANNEL); COUNTRY=$(conf COUNTRY)
@@ -105,7 +105,7 @@ else
 	ch_lines="delete wireless.$radio.channels
 delete wireless.$radio.acs_exclude_dfs"
 fi
-uci -q batch <<UCI
+uci -q batch <<UCI || exit 1
 set wireless.$radio.band='$band'
 set wireless.$radio.channel='$CHANNEL'
 set wireless.$radio.htmode='$htmode'
@@ -121,10 +121,16 @@ set wireless.ap0.network='lan'
 set wireless.ap0.mode='ap'
 set wireless.ap0.uapsd='0'
 set wireless.ap0.ifname='wlan0'
-set wireless.ap0.ssid='$SSID'
 set wireless.ap0.encryption='psk2'
-set wireless.ap0.key='$PSK'
 UCI
-uci commit wireless
-touch "$R/etc/mu300/wifi-configured"
+# Retain the native AIC AP defaults when replacing the bootstrap template.
+if [ "$(cat "$R/etc/mu300/platform" 2>/dev/null)" = u30pro ]; then
+    uci set wireless.ap0.bss_load_update_period='0' || exit 1
+    uci set wireless.ap0.disassoc_low_ack='0' || exit 1
+fi
+uci set "wireless.ap0.ssid=$SSID" || exit 1
+uci set "wireless.ap0.key=$PSK" || exit 1
+uci commit wireless || exit 1
+mkdir -p "$R/etc/mu300" || exit 1
+touch "$R/etc/mu300/wifi-configured" || exit 1
 echo "wireless configured: $band channel $CHANNEL"

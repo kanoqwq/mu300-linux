@@ -13,6 +13,7 @@
 
 #define pr_fmt(fmt) "sipa_eth: " fmt
 
+#include <linux/atomic.h>
 #include <linux/debugfs.h>
 #include <linux/device.h>
 #include <linux/etherdevice.h>
@@ -60,12 +61,22 @@ static int sipa_eth_debugfs_mknod(void *root, void *data);
 static bool tx_tail = true;
 module_param(tx_tail, bool, 0644);
 MODULE_PARM_DESC(tx_tail, "4 zero bytes after IP packets whose length is 8 mod 16, IP length unchanged (default on)");
-static unsigned long tx_tail_count;
-module_param(tx_tail_count, ulong, 0444);
-MODULE_PARM_DESC(tx_tail_count, "packets given the 4 trailing bytes");
+static atomic_long_t tx_tail_count = ATOMIC_LONG_INIT(0);
+
+static int sipa_eth_tail_count_get(char *buffer, const struct kernel_param *kp)
+{
+	(void)kp;
+	return scnprintf(buffer, PAGE_SIZE, "%ld\n", atomic_long_read(&tx_tail_count));
+}
+
+static const struct kernel_param_ops sipa_eth_tail_count_ops = {
+	.get = sipa_eth_tail_count_get,
+};
+module_param_cb(tx_tail_count, &sipa_eth_tail_count_ops, NULL, 0444);
+MODULE_PARM_DESC(tx_tail_count, "successfully submitted packets with the 4 trailing bytes");
 
 /* The buffer handed to the IPA gets 4 zero bytes after the IP packet; the IP header still gives its length.
- * 0, or -ENOMEM (skb untouched). */
+ * Bytes added (0 or 4), or -ENOMEM (skb untouched). */
 static int sipa_eth_tail(struct sk_buff *skb)
 {
 	int noff = skb_network_offset(skb);
@@ -84,8 +95,7 @@ static int sipa_eth_tail(struct sk_buff *skb)
 	if ((skb_cloned(skb) || skb_tailroom(skb) < 4) && pskb_expand_head(skb, 0, 4, GFP_ATOMIC))
 		return -ENOMEM;
 	memset(skb_put(skb, 4), 0, 4);
-	tx_tail_count++;
-	return 0;
+	return 4;
 }
 
 static void sipa_eth_flowctrl_handler(void *priv, int flowctrl)
@@ -130,7 +140,7 @@ static netdev_tx_t sipa_eth_start_xmit(struct sk_buff *skb,
 	struct sipa_eth *sipa_eth = netdev_priv(dev);
 	struct sipa_eth_init_data *pdata = sipa_eth->pdata;
 	struct net_device_stats *stats = sipa_eth->stats;
-	int ret = 0;
+	int ret = 0, tail_len = 0;
 	int netid;
 	unsigned int len;
 	struct iphdr *iph;
@@ -154,10 +164,14 @@ static netdev_tx_t sipa_eth_start_xmit(struct sk_buff *skb,
 		return NETDEV_TX_OK;
 	}
 
-	if (tx_tail && unlikely(sipa_eth_tail(skb))) {
-		stats->tx_dropped++;
-		dev_kfree_skb_any(skb);
-		return NETDEV_TX_OK;
+	len = skb->len;
+	if (READ_ONCE(tx_tail)) {
+		tail_len = sipa_eth_tail(skb);
+		if (unlikely(tail_len < 0)) {
+			stats->tx_dropped++;
+			dev_kfree_skb_any(skb);
+			return NETDEV_TX_OK;
+		}
 	}
 
 	/* Do this before taking pointers to transport checksum fields: expanding
@@ -170,7 +184,6 @@ static netdev_tx_t sipa_eth_start_xmit(struct sk_buff *skb,
 	}
 
 	netid = pdata->netid;
-	len = skb->len;
 
 	if (skb->ip_summed == CHECKSUM_PARTIAL) {
 		if (skb->protocol == htons(ETH_P_IP)) {
@@ -211,6 +224,8 @@ static netdev_tx_t sipa_eth_start_xmit(struct sk_buff *skb,
 		 */
 		if (header_pushed)
 			skb_pull_inline(skb, ETH_HLEN);
+		if (tail_len)
+			skb_trim(skb, len);
 		if (csum)
 			*csum = saved_csum;
 		if (ret != -EAGAIN && ret != -EINPROGRESS) {
@@ -229,6 +244,9 @@ static netdev_tx_t sipa_eth_start_xmit(struct sk_buff *skb,
 		sipa_nic_trigger_flow_ctrl_work(sipa_eth->nic_id, ret);
 		return NETDEV_TX_BUSY;
 	}
+
+	if (tail_len)
+		atomic_long_inc(&tx_tail_count);
 
 	/* update netdev statistics */
 	stats->tx_packets++;

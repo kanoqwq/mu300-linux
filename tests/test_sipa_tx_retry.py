@@ -35,6 +35,7 @@ typedef int netdev_tx_t;
 #define NEXTHDR_TCP IPPROTO_TCP
 #define NEXTHDR_UDP IPPROTO_UDP
 #define likely(x) (x)
+#define READ_ONCE(x) (x)
 #define unlikely(x) (x)
 #define pr_err(...) ((void)0)
 #define pr_info(...) ((void)0)
@@ -77,6 +78,14 @@ static unsigned char *sibling;
 static unsigned char sibling_original[256];
 static int skb_linearize(struct sk_buff *s) { return linear_fail; }
 static void dev_kfree_skb_any(struct sk_buff *s) { ++frees; }
+
+/* The trailer is disabled here; retain the legacy COW
+ * and retry fixture's original packet model with the trailer switched off. */
+#define tx_tail false
+#define sipa_eth_tail(skb) 0
+static unsigned long tx_tail_count;
+#define atomic_long_inc(p) ((void)(p))
+static void skb_trim(struct sk_buff *skb,unsigned len) { skb->len=len; }
 static unsigned int skb_headroom(struct sk_buff *s) { return s->data-s->head; }
 static int skb_cow_head(struct sk_buff *s,unsigned int n) {
     if(cow_fail)return cow_fail;
