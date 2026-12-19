@@ -1546,29 +1546,100 @@ class RelayMonitorBearer(ShellTest):
             r, _ = self.run_lib(shell, show, RDP='none')
             self.assertEqual(r.stdout.strip(), '')
 
-    def test_a_new_address_is_added_before_the_old_one_goes(self):
-        rdp = self.RDP.format(addr='10.9.8.7.255.255.255.0', dns1='1.1.1.1', dns2='8.8.8.8')
+    def test_a_new_mask_is_added_before_the_old_one_goes(self):
+        rdp = self.RDP.format(addr='10.0.0.2.255.255.0.0', dns1='1.1.1.1', dns2='8.8.8.8')
         for shell in self.each_shell():
             r, calls = self.run_lib(shell, 'refresh_bearer cgev; echo "now $ip4/$prefix4"', RDP=rdp, HAVE='10.0.0.2/24')
-            self.assertIn('now 10.9.8.7/24', r.stdout, r.stderr)
+            self.assertIn('now 10.0.0.2/16', r.stdout, r.stderr)
             ip = [c for c in calls if c.startswith('ip ')]
-            self.assertEqual(ip[:3], ['ip -4 addr add 10.9.8.7/24 dev sipa_eth0',
+            self.assertEqual(ip[:3], ['ip -4 addr add 10.0.0.2/16 dev sipa_eth0',
                                       'ip -4 route replace default dev sipa_eth0',
                                       'ip -4 addr del 10.0.0.2/24 dev sipa_eth0'], calls)
-            self.assertIn('proto_add_ipv4_address 10.9.8.7 24', calls)
+            self.assertIn('proto_add_ipv4_address 10.0.0.2 16', calls)
             self.assertIn('proto_send_update wan', calls)
 
+    def test_a_replaced_address_is_handed_back_to_netifd(self):
+        # #573: put in place, the rebuilt PDN's new address sent and got nothing back until a reconnect
+        for addr, dns1 in (('10.9.8.7.255.255.255.0', '1.1.1.1'), ('10.0.0.9.255.255.255.0', '1.1.1.1'),
+                           ('100.71.233.29.255.0.0.0', '9.9.9.9')):
+            rdp = self.RDP.format(addr=addr, dns1=dns1, dns2='8.8.8.8')
+            new = '.'.join(addr.split('.')[:4])
+            for shell in self.each_shell():
+                for have in ('10.0.0.2/24', ''):
+                    with self.subTest(addr=addr, shell=shell, have=have):
+                        r, calls = self.run_lib(shell, 'rc=0; refresh_bearer cgev || rc=$?; echo "rc=$rc $ip4/$prefix4 $dns1"',
+                                                RDP=rdp, HAVE=have)
+                        # nothing applied: the monitor still holds the old bearer when it ends
+                        self.assertIn('rc=2 10.0.0.2/24 1.1.1.1', r.stdout, r.stderr)
+                        self.assertIn(f'log cgev: IPv4 address replaced (10.0.0.2 -> {new}); requesting netifd recovery',
+                                      calls)
+                        self.assertFalse([c for c in calls if c.startswith(('ip ', 'proto_'))], calls)
+
+    def test_a_hand_back_ends_the_monitor_on_both_paths(self):
+        # netifd takes the protocol task's end for a lost link: teardown, then setup again (the interface is autostart).
+        # The loop runs with the script's own cleanup and traps; a loop that went on would reach the v6 line and stop.
+        text = MONITOR.read_text()
+        start = text.index('cleanup() {')
+        tail = text[start:]
+        for shell in self.each_shell():
+            for renew, reason in (('0', 'cgev'), ('1', 'manual-renew')):
+                with self.subTest(shell=shell, renew=renew):
+                    r = self.sh(shell, f'''
+renew_pending={renew}; pending="$STUBLOG/pending"; events="$STUBLOG/events"; ifname=sipa_eth0; urclog=/dev/null
+addrmon=; routemon=; urcmon=; last_v6=old
+sleep() {{ :; }}
+reap() {{ :; }}
+refresh_bearer() {{ echo "refresh $1"; return 2; }}
+v6_snapshot() {{ echo new; }}
+report() {{ echo "the loop went on"; exit 99; }}
+exec 3<<EOF
+pdp
+v6
+EOF
+''' + tail)
+                    self.assertEqual(r.returncode, 2, r.stderr)
+                    self.assertEqual(r.stdout.splitlines(), ['refresh ' + reason])
+
+    def test_a_renew_queued_across_the_hand_back_does_not_end_the_new_monitor(self):
+        # netifd sends a renew it took during teardown or setup the moment setup exits, long before the main loop
+        text = MONITOR.read_text()
+        trap = "trap 'renew_pending=1' USR1"
+        self.assertEqual(text.count(trap), 1)
+        # one reset, before the trap: a second one (where it used to be, before cleanup) would drop an early renew
+        self.assertEqual(text.count('\nrenew_pending=0\n'), 1)
+        self.assertLess(text.index('\nrenew_pending=0\n'), text.index(trap))
+        self.assertLess(text.index(trap), text.index('\nlast_v6=$(v6_snapshot)\nreport'))
+        start = text[:text.index('\n. /lib/functions.sh')]
+        for shell in self.each_shell():
+            r = self.sh(shell, 'set -- wan sipa_eth0\n' + start + '\nkill -USR1 $$\necho "alive $renew_pending"\n')
+            self.assertEqual((r.returncode, r.stdout.strip()), (0, 'alive 1'), r.stderr)
+
+    def test_a_renew_while_it_ends_does_not_stop_the_reaping(self):
+        text = MONITOR.read_text()
+        start = text.index('cleanup() {')
+        cleanup = text[start:text.index('\n}\n', start) + 3]
+        for shell in self.each_shell():
+            with self.subTest(shell=shell):
+                (self.tmp / 'sent').unlink(missing_ok=True)
+                r = self.sh(shell, f'''
+ifname=sipa_eth0; urclog=/dev/null; addrmon=; routemon=; urcmon=
+events="$STUBLOG/events"; pending="$STUBLOG/events.pdp"; exec 3</dev/null
+reap() {{ echo "reap $1"; [ -e "$STUBLOG/sent" ] || {{ : >"$STUBLOG/sent"; kill -USR1 $$; }}; }}
+''' + cleanup + 'cleanup\n')
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertEqual(len(r.stdout.splitlines()), 3, r.stdout)
+
     def test_a_failed_install_keeps_the_previous_state_for_the_next_try(self):
-        rdp = self.RDP.format(addr='10.9.8.7.255.255.255.0', dns1='1.1.1.1', dns2='8.8.8.8')
+        rdp = self.RDP.format(addr='10.0.0.2.255.255.0.0', dns1='1.1.1.1', dns2='8.8.8.8')
         for shell in self.each_shell():
             code = ('rc=0; refresh_bearer cgev || rc=$?; echo "first rc=$rc $ip4/$prefix4 $dns1"\n'
                     'IPFAIL=nothing-fails; refresh_bearer renew; echo "second $ip4/$prefix4"')
             r, calls = self.run_lib(shell, code, RDP=rdp, HAVE='10.0.0.2/24', IPFAIL='*route*')
             self.assertIn('first rc=1 10.0.0.2/24 1.1.1.1', r.stdout, r.stderr)
-            self.assertIn('second 10.9.8.7/24', r.stdout, r.stderr)
+            self.assertIn('second 10.0.0.2/16', r.stdout, r.stderr)
             # nothing was reported while it failed, and the old address was not taken away before the new one held
-            first = calls[:calls.index('log renew: bearer updated to 10.9.8.7/24')] if \
-                'log renew: bearer updated to 10.9.8.7/24' in calls else calls
+            first = calls[:calls.index('log renew: bearer updated to 10.0.0.2/16')] if \
+                'log renew: bearer updated to 10.0.0.2/16' in calls else calls
             fail_part = first[:next(i for i, c in enumerate(first) if 'keeping the previous state' in c)]
             self.assertFalse([c for c in fail_part if c.startswith('proto_') or 'addr del' in c], calls)
 
