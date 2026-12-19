@@ -1,0 +1,26 @@
+--- a/etc/init.d/sysntpd
++++ b/etc/init.d/sysntpd
+@@ -4,7 +4,7 @@
+ START=98
+ 
+ USE_PROCD=1
+-PROG=/usr/sbin/ntpd
++PROG=/opt/mu300/bin/mu300-ntpd
+ HOTPLUG_SCRIPT=/usr/sbin/ntpd-hotplug
+ 
+ get_dhcp_ntp_servers() {
+@@ -66,12 +66,11 @@
+ 		}
+ 	fi
+ 	[ -x "$HOTPLUG_SCRIPT" ] && procd_append_param command -S "$HOTPLUG_SCRIPT"
+-	for peer in $server; do
+-		procd_append_param command -p $peer
+-	done
++	procd_set_param env "MU300_NTP_SERVERS=$server"
+ 	procd_set_param respawn
+ 	[ -x /sbin/ujail -a -e /etc/capabilities/ntpd.json ] && {
+ 		procd_add_jail ntpd ubus
++		procd_add_jail_mount /usr/sbin/ntpd /opt/mu300/bin/busybox
+ 		procd_add_jail_mount "$HOTPLUG_SCRIPT"
+ 		procd_add_jail_mount "/usr/share/libubox/jshn.sh"
+ 		procd_add_jail_mount "/usr/bin/env"

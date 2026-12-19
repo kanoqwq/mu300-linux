@@ -10,7 +10,7 @@ import sys
 import tkinter as tk
 from tkinter import filedialog, messagebox, ttk
 
-from . import ISSUES, RELEASES, SITE, TELEGRAM, TOP, WIKI, desktop
+from . import ISSUES, RELEASES, SITE, TELEGRAM, TELEGRAM_GROUP, TOP, WIKI, desktop
 from . import adb as adbmod
 from .controller import Controller
 from .i18n import LANGUAGES, N_, _, language, os_language, set_language
@@ -1259,6 +1259,8 @@ class App:
         add(o)
         ttk.Label(i, text=_('News and new releases are on the project\'s Telegram channel; you can follow it.'), style='Accent.TLabel').pack(anchor='w')
         ttk.Button(i, text=_('Follow on Telegram'), command=lambda: desktop.open_url(TELEGRAM)).pack(anchor='w', pady=(S2, 0))
+        ttk.Label(i, text=_('Questions, help and chat with other users are in the project\'s Telegram group.'), style='Accent.TLabel').pack(anchor='w', pady=(S2, 0))
+        ttk.Button(i, text=_('Join the Telegram group'), command=lambda: desktop.open_url(TELEGRAM_GROUP)).pack(anchor='w', pady=(S2, 0))
         self._log_panel(body, add)
 
     def _ssh(self, user, ip):
@@ -1478,6 +1480,11 @@ class App:
         r.pack(anchor='w', pady=(S2, 0))
         ttk.Button(r, text=_('Follow on Telegram'), command=lambda: desktop.open_url(TELEGRAM)).pack(side='left')
         ttk.Label(r, text=TELEGRAM, style='Accent.Small.TLabel').pack(side='left', padx=S3)
+        ttk.Label(i, text=_('Questions, help and chat with other users are in the project\'s Telegram group.'), style='Accent.TLabel').pack(anchor='w', pady=(S2, 0))
+        r = ttk.Frame(i, style='Accent.TFrame')
+        r.pack(anchor='w', pady=(S2, 0))
+        ttk.Button(r, text=_('Join the Telegram group'), command=lambda: desktop.open_url(TELEGRAM_GROUP)).pack(side='left')
+        ttk.Label(r, text=TELEGRAM_GROUP, style='Accent.Small.TLabel').pack(side='left', padx=S3)
 
         o, i = card(body, _('Something went wrong?'), _('A diagnostics report holds what an issue needs: this computer\'s system and tools, the devices adb lists, what the last check found and the log. Serial numbers, IMEI, IMSI, ICCID, passwords and your home folder\'s name are masked in it. Read it before you post it.'))
         add(o)

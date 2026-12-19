@@ -38,6 +38,7 @@ One line of JSON on stdout, exit status 0, nothing on stderr:
 |---|---|---|
 | `mu300` | number | The version of this format: `1`. Fields may be added without changing it; it changes when a field goes away or changes meaning |
 | `device` | string | `f50`, `u30air` or `v50` (the ZTE V50, experimental: FINDINGS 95) |
+| `model` | string, optional | `m3` only for a labelled ZTE M3 / MU5352. Added after v2026.10.29.1; other models keep their existing JSON output without this field. M3 keeps `device: "u30air"` for hardware dispatch. |
 | `system` | string | `ubuntu`, `openwrt` or `openwrt-luci`: the system that is running (the name of its directory on the Linux partition; a system of the user's own has its own name) |
 | `version_id` | string | `VERSION_ID` of the system's `/etc/os-release`: `24.04` or `26.04` for Ubuntu, OpenWrt's version for OpenWrt; empty when there is none |
 | `release` | string | The mu300-linux release the running system's image came from (`/etc/mu300/image-version`), e.g. `v2026.10.23`; `unknown` when the file is missing, `dev` for an image built without a version |
@@ -105,7 +106,7 @@ module installed, `vpn_extra` mu300-extra there, `wifi_client`, `sms` (`cli`, `p
 | `hello` | - | above |
 | `overview` | - | `system os device release kernel kernel_choice hostname uptime now memory storage signal data traffic battery temperatures hotspot vpn lan boot` |
 | `wifi.get` | - | `enabled client_mode ssid band channel channel_live country security hidden password_set channels clients` (the password never) |
-| `wifi.set` | `ssid` `password` `band` (`2.4`/`5`) `channel` (`auto` or one of `channels`) `hidden` (bool); at least one | `restart` |
+| `wifi.set` | `ssid` `password` `band` (`2.4`/`5`) `channel` (`auto` or one of `channels`) `hidden` (bool) `country` (two letters, ISO 3166: the regulatory country; the band's channel goes back to auto, and a country without a 5 GHz channel outside DFS moves the hotspot to 2.4 GHz); at least one | `restart` |
 | `wifi.power` | `state` `on`/`off` (kept across restarts) | - |
 | `wificlient.status`, `.scan` | - | `active`, `text` (wifi-client's own words) |
 | `wificlient.join` | `ssid`, `password` or `open: true` | `job` |
@@ -149,7 +150,7 @@ module installed, `vpn_extra` mu300-extra there, `wifi_client`, `sms` (`cli`, `p
 | `modem.restart` | - | - (mobile data dials again: Ubuntu's mu300-mobile-data restarted, OpenWrt's WAN down and up) |
 | `ttl.get`, `ttl.set` | -, `value` 1-255 or `off` | `enabled value backend` (mu300-ttl) |
 | `tcp.get`, `tcp.set` | -, `value` `default cubic bbr` (what the kernel lacks is refused: 5.4 has no BBR) | `supported saved current qdisc default offered` (mu300-tcp) |
-| `traffic.get`, `traffic.set` | -, `key` `reset_day cap warn cut used clear` and its `value` (1-31, bytes (0: none), 1-100, `on`/`off`, bytes, `yes`) | `traffic` (mu300-traffic json) |
+| `traffic.get`, `traffic.set` | -, `key` `reset_day cap warn cut used clear yearly yearly_start yearly_cut used_remaining yearly_used yearly_used_remaining` and its `value` (1-31, bytes (0: none), 1-100, `on`/`off`, bytes, `yes`, bytes (0: none), MM-DD (a day the year has), `on`/`off`, bytes, bytes, bytes) | `traffic` (mu300-traffic json) |
 | `power.get`, `power.set` | -, `key` `PROFILE SAVER_BELOW CHARGE_TO POWER_ON_CHARGER RESUME_AT CHARGE_PAUSE FULL_ONCE` (the last three U30 Air only) or `plugged`/`battery`/`saver` `.WIFI_IDLE .RADIO_IDLE .LEDS_IDLE .CPU`, `value` | `state profile why supply battery charge_off conf text` (mu300-power) |
 | `led.get`, `led.set` | -, `timeout` (seconds, 0: always on) and/or `test` (bool: each LED in turn) | `timeout device` |
 | `zram.get`, `zram.set` | -, `state` on/off | `active enabled text` |

@@ -14,6 +14,8 @@
 #   mu300-sms-forward log-clear       empty the delivery log (the panel's button)
 #   mu300-sms-forward power CAP PLUG  the battery is at CAP % and the charger in (PLUG 1) or out (0): mu300-power's
 #                                     daemon says so when either changed (a board with a battery only)
+#   mu300-sms-forward call EVENT      a call notice: EVENT ring, missed or ended, the caller's number on stdin's first
+#                                     line (never an argument); mu300-call-watch says so (openwrt-luci)
 #
 # Driven by the pool, never by the modem: mu300-sms hands over each new message by its id, and nothing here polls
 # anything. The queue ("target <TAB> message file", at most MU300_FWD_QUEUE_MAX lines) is on flash, next to the
@@ -27,6 +29,11 @@
 # passes 5, 20, 40, 60, 80 or 100 % (the lowest one passed going down, the highest going up) and when the charger is
 # plugged in or out. The first reading of a boot is only a base. A notice is tried once, not queued: it is about now.
 #
+# Call notices (calls=1, off by default; shangjie1998's): one message to every target that is on when a call comes in
+# (ring), when it stops ringing without being answered (missed) and when an answered one ends (ended). mu300-call-watch
+# sees the calls (AT+CLCC) and says so here. The sender filters apply to the caller's number, the keywords do not. A
+# notice is tried once, not queued, and logged as "call" without the number.
+#
 # The configuration, /etc/mu300/sms-forward.conf, is written by the panel (unisoc-modem/forward) and is root's only
 # (0600): it holds the Telegram token, the webhook URL and headers and the mail password. None of them is ever put in
 # a command line or the log: an HTTP request goes to the ucode helper (/opt/mu300/lib/sms-forward-http.uc; on Ubuntu,
@@ -39,7 +46,7 @@
 # ("Name: value", repeated), webhook_secret (a token the custom body puts where {secret} is: PushPlus wants it in
 # the body; a secret like the others), timeout (seconds an HTTP request may take, 1-120, 15 by default), telegram,
 # telegram_token, telegram_chat, email, email_host, email_port, email_tls (starttls|tls|off), email_user,
-# email_password, email_from, email_to, sms, sms_number, power (0|1).
+# email_password, email_from, email_to, sms, sms_number, power (0|1), calls (0|1).
 set -u
 export PATH="$PATH:/opt/mu300/bin:/opt/mu300/busybox-bin:/usr/sbin:/sbin"
 # bytes, not characters: the template, the text and the cut to one SMS work on UTF-8 bytes
@@ -80,7 +87,7 @@ say() { echo "mu300-sms-forward: $*" >&2; }
 conf_load() {
     c_enabled=0 c_template=$DEFAULT_TEMPLATE c_allow= c_deny= c_keyword=
     c_webhook=0 c_webhook_url= c_webhook_format=json c_webhook_header= c_webhook_body= c_webhook_expect=
-    c_webhook_secret= c_timeout=15 c_power=0
+    c_webhook_secret= c_timeout=15 c_power=0 c_calls=0
     c_telegram=0 c_telegram_token= c_telegram_chat=
     c_email=0 c_email_host= c_email_port=587 c_email_tls=starttls c_email_user= c_email_password= c_email_from= c_email_to=
     c_sms=0 c_sms_number=
@@ -103,6 +110,7 @@ conf_load() {
             webhook_secret) c_webhook_secret=$_v ;;
             timeout) case $_v in [1-9]|[1-9][0-9]|1[01][0-9]|120) c_timeout=$_v ;; esac ;;
             power) c_power=$_v ;;
+            calls) c_calls=$_v ;;
             telegram) c_telegram=$_v ;;
             telegram_token) c_telegram_token=$_v ;;
             telegram_chat) c_telegram_chat=$_v ;;
@@ -511,12 +519,14 @@ answer_result() {
 }
 
 # deliver TARGET FILE: one attempt; 0 delivered, 1 worth another try, 2 not; why in d_detail. FILE "test": a sample;
-# "power": the battery notice in $power_text. {kind} is sms, test or power.
+# "power": the battery notice in $power_text; "call": the call notice in $call_text, from $call_number. {kind} is sms,
+# test, power or call.
 deliver() {
     d_detail=
     case $2 in
         test) _kind=test; _from=MU300; _time=$(date '+%Y-%m-%d %H:%M:%S'); _text='Test message from the control panel' ;;
         power) _kind=power; _from=MU300; _time=$(date '+%Y-%m-%d %H:%M:%S'); _text=$power_text ;;
+        call) _kind=call; _from=$call_number; _time=$(date '+%Y-%m-%d %H:%M:%S'); _text=$call_text ;;
         *)
             _kind=sms
             [ -f "$2" ] || { d_detail='message no longer in the pool'; return 2; }
@@ -839,6 +849,37 @@ cmd_power() {
     return 0
 }
 
+# cmd_call EVENT: a call notice (ring, missed, ended), the caller's number on stdin's first line: digits, with + * #
+# (20 at most); anything else is an unknown number. Sent to every target that is on, once, when forwarding and the
+# call notices are on and the sender filters let the number through; logged as "call", neither the number nor the
+# message in the log.
+cmd_call() {
+    case ${1:-} in
+        ring) call_text='Incoming call' ;;
+        missed) call_text='Missed call' ;;
+        ended) call_text='Call ended' ;;
+        *) say "call ring|missed|ended (the number on stdin)"; return 2 ;;
+    esac
+    call_number=
+    IFS= read -r call_number || true
+    call_number=${call_number%"$(printf '\r')"}
+    case $call_number in ''|*[!0-9+*#]*) call_number=unknown ;; esac
+    [ "${#call_number}" -le 21 ] || call_number=unknown
+    conf_load
+    [ "$c_enabled" = 1 ] && [ "$c_calls" = 1 ] || return 0
+    state_init
+    if [ -n "$c_deny" ] && in_list "$call_number" "$c_deny"; then log call - skipped 'sender denied'; return 0; fi
+    if [ -n "$c_allow" ] && ! in_list "$call_number" "$c_allow"; then log call - skipped 'sender not allowed'; return 0; fi
+    for _t in $(targets); do
+        deliver "$_t" call
+        case $? in
+            0) log call "$_t" sent "$d_detail" ;;
+            *) log call "$_t" failed "$d_detail" ;;
+        esac
+    done
+    return 0
+}
+
 case ${1:-} in
     enqueue) shift; cmd_enqueue "$@" ;;
     kick)    cmd_kick ;;
@@ -850,5 +891,6 @@ case ${1:-} in
     log)     cat "$LOG" 2>/dev/null; true ;;
     log-clear) cmd_log_clear ;;
     power)   shift; cmd_power "$@" ;;
-    *) sed -n '5,16p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+    call)    shift; cmd_call "$@" ;;
+    *) sed -n '5,18p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
 esac

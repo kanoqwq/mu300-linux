@@ -1,14 +1,53 @@
 --- a/usr/share/ucode/fw4.uc
 +++ b/usr/share/ucode/fw4.uc
-@@ -551,6 +551,11 @@
- 					if (fs.access(`/sys/class/net/${device}`))
- 						push(devices, device);
+@@ -538,19 +538,44 @@
+ 	},
  
-+			/* mu300cell exposes sipa_eth0 as l3_device only, so fw4's
-+			 * physical-device discovery misses its software ingress hook. */
-+			if (fs.access('/sys/class/net/sipa_eth0'))
-+				push(devices, 'sipa_eth0');
+ 	resolve_offload_devices: function() {
++		// unisoc-flowtable-ports-v1: use actual bridge/VLAN ingress ports.
+ 		if (!this.default_option("flow_offloading"))
+ 			return [];
+ 
+ 		let devices = this.resolve_hw_offload_devices();
+ 
+ 		if (!devices) {
+-			devices = [];
+-
+-			for (let zone in this.zones())
+-				for (let device in zone.related_physdevs)
+-					if (fs.access(`/sys/class/net/${device}`))
+-						push(devices, device);
++			// netifd's device topology; without it the zones' own devices, as stock fw4 does: a failed lookup never
++			// stops the ruleset from loading (die() here would leave the device without its firewall)
++			let devstatus = null, bus = ubus.connect();
++			if (bus) {
++				try { devstatus = bus.call("network.device", "status"); } catch (e) { devstatus = null; }
++				bus.disconnect();
++			}
++			if (type(devstatus) != "object") {
++				devices = [];
++				for (let zone in this.zones())
++					for (let device in zone.related_physdevs)
++						if (fs.access(`/sys/class/net/${device}`))
++							push(devices, device);
++				return sort(uniq(devices));
++			}
 +
++			let selected = [];
++			for (let zone in this.zones()) {
++				push(selected, ...(zone.related_physdevs || []));
++				// Include active L3-only protocols in their configured zones.
++				// This follows SIM/PDP changes without pinning a SIPA index.
++				for (let e in (zone.network || [])) {
++					let net = this.state.networks[e.device];
++					if (!e.invert && net?.up && net.device)
++						push(selected, net.device);
++				}
++			}
+ 
++			devices = [];
++			for (let device in uniq(selected))
++				push(devices, ...resolve_lower_devices(devstatus, device));
  			devices = sort(uniq(devices));
  		}
  

@@ -301,6 +301,68 @@ class Helper(unittest.TestCase):
         self.assertNotEqual(r.returncode, 0)
         self.assertNotIn('E ', (self.tmp / 'log').read_text())
 
+    def files_only_tar(self, members):
+        """a tar.gz of regular files and no directory entries at all: what install.ps1 packed (issue #564)"""
+        tb = self.tmp / 'files-only.tar.gz'
+        with tarfile.open(tb, 'w:gz', format=tarfile.GNU_FORMAT) as t:
+            for name, data in members.items():
+                ti = tarfile.TarInfo(name)
+                ti.size, ti.mode = len(data), 0o755 if '/bin/' in name else 0o644
+                t.addfile(ti, io.BytesIO(data))
+        return tb
+
+    def test_a_directory_the_archive_has_no_entry_for_is_made_as_the_old_one_is(self):
+        # the Windows vendor tarball: apex files without their parents. Every file is unchanged, so tar makes
+        # none of the directories and tarlink has to (issue #564)
+        apex = 'opt/mu300/android/apex/com.android.runtime'
+        files = {f'{apex}/bin/linker64': elf('linker'), f'{apex}/lib64/bionic/libm.so': elf('libm'),
+                 f'{apex}/lib64/bionic/libc.so': elf('libc'), 'opt/mu300/android/system/bin/x': elf('x')}
+        old = build(self.tmp / 'old', {k: ('f', v, 0o755 if '/bin/' in k else 0o644) for k, v in files.items()})
+        (old / apex / 'lib64').chmod(0o751)
+        tb = self.files_only_tar(dict(files, **{'opt/mu300/android/system/bin/x': elf('x changed')}))
+        new = untar(None, self.tmp / 'new', data=self.filtered(old, tb, '*'))
+        self.assertFalse((new / 'opt/mu300/android/apex').exists())
+        r = subprocess.run([str(CARRY), 'tarlink', str(old), str(new)], stdin=open(self.tmp / 'log'), capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(inode_shared(new, old), {k for k in files if '/apex/' in k})
+        self.assertEqual((new / 'opt/mu300/android/system/bin/x').read_bytes(), elf('x changed'))
+        for d in ('opt/mu300/android/apex', apex, f'{apex}/bin', f'{apex}/lib64', f'{apex}/lib64/bionic'):
+            self.assertTrue((new / d).is_dir() and not (new / d).is_symlink(), d)
+            self.assertEqual(stat.S_IMODE(os.lstat(new / d).st_mode), stat.S_IMODE(os.lstat(old / d).st_mode), d)
+            # the times of the installed directory, not of the moment it was made
+            self.assertEqual(os.lstat(new / d).st_mtime_ns, os.lstat(old / d).st_mtime_ns, d)
+
+    def test_a_directory_is_never_made_through_a_link_or_where_the_old_system_has_none(self):
+        apex = 'opt/mu300/android/apex/com.android.runtime'
+        files = {f'{apex}/bin/linker64': elf('linker')}
+        tb = self.files_only_tar(files)
+        # NEW has a link where the directory goes: nothing is written through it
+        old = build(self.tmp / 'old', {k: ('f', v, 0o755) for k, v in files.items()})
+        out = self.filtered(old, tb, '*')
+        new = untar(None, self.tmp / 'new', data=out)
+        elsewhere = self.tmp / 'elsewhere'
+        elsewhere.mkdir()
+        (new / 'opt/mu300/android').mkdir(parents=True)
+        os.symlink(str(elsewhere), new / 'opt/mu300/android/apex')
+        r = subprocess.run([str(CARRY), 'tarlink', str(old), str(new)], stdin=open(self.tmp / 'log'), capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn('its directory is not there', r.stderr)
+        self.assertEqual(list(elsewhere.iterdir()), [])
+        # OLD's directory is a link: not copied as a directory
+        shutil.rmtree(new)
+        new = untar(None, self.tmp / 'new', data=out)
+        (old / 'opt/mu300/android/apex').rename(self.tmp / 'real-apex')
+        os.symlink(str(self.tmp / 'real-apex'), old / 'opt/mu300/android/apex')
+        r = subprocess.run([str(CARRY), 'tarlink', str(old), str(new)], stdin=open(self.tmp / 'log'), capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertFalse((new / 'opt/mu300/android/apex').exists())
+        # a log line whose path leaves the root is never followed
+        (self.tmp / 'evil').write_text('D ../outside/x\nE 0 0\n')
+        r = subprocess.run([str(CARRY), 'tarlink', str(old), str(new)], stdin=open(self.tmp / 'evil'), capture_output=True, text=True)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn('not a plain path', r.stderr)
+        self.assertFalse((self.tmp / 'outside').exists())
+
     def test_a_member_name_that_leaves_the_root_is_never_compared(self):
         old = build(self.tmp / 'old', {'x/secret': ('f', elf('s'), 0o600)})
         buf = io.BytesIO()

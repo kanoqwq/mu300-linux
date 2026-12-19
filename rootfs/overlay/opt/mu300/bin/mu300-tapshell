@@ -1,0 +1,43 @@
+#!/bin/sh
+# root's login shell while SSH logins need an NFC tap (mu300-tap-login enable ssh, docs/design/NFC-TAP-LOGIN.md).
+# An SSH session (dropbear sets SSH_CONNECTION) - interactive, a command, scp or sftp alike - first waits for a phone
+# held to the device; then the shell root had before starts with the same arguments. Anything that is not an SSH session
+# (the serial console's login, su, adb's shell, a service) goes straight to that shell: the way back in when the tag
+# does not answer. No tap within the window: the session ends.
+# (MU300_SYSROOT and MU300_BIN are for tests/)
+R=${MU300_SYSROOT:-}
+BIN=${MU300_BIN:-/opt/mu300/bin}
+real=$(sed -n 's/^SHELL=\(\/[A-Za-z0-9_\/.-]*\)$/\1/p' "$R/etc/mu300/tap-login.conf" 2>/dev/null | tail -n1)
+case $real in ''|*mu300-tapshell) real=/bin/ash ;; esac
+[ -x "$real" ] || real=/bin/sh
+
+if [ -n "${SSH_CONNECTION:-}" ]; then
+    from=${SSH_CONNECTION%% *}
+    case $from in *[!0-9a-fA-F.:]*) from=? ;; esac
+    mode=$(sed -n 's/^MODE=\([a-z]*\)$/\1/p' "$R/etc/mu300/tap-login.conf" 2>/dev/null | tail -n1)
+    if { [ "$mode" = code ] || [ "$mode" = totp ]; } && [ -t 0 ]; then
+        # an interactive login types the code the tag shows (the phone opens it); the prompt is the helper's
+        "$BIN/mu300-tap-login" code "" "ssh $from" >/dev/null
+    elif [ "$mode" = totp ]; then
+        # scp, sftp and commands cannot type the app's code, and there may be no tag to tap: refused
+        echo "Refused: 2FA logins need an interactive SSH session (ssh -t)." >&2
+        exit 1
+    else
+        # a tap: scp, sftp and commands cannot type a code
+        if [ -t 2 ] || [ -t 0 ]; then
+            echo "Hold a phone to the device to approve this login ($("$BIN/mu300-tap-login" status 2>/dev/null | sed -n 's/^window: //p'))..." >&2
+        fi
+        "$BIN/mu300-tap-login" wait "" "ssh $from" </dev/null >/dev/null
+    fi
+    rc=$?
+    if [ "$rc" != 0 ]; then
+        case $rc in
+            3) echo "Refused: another login is waiting for its tap." >&2 ;;
+            4) echo "Refused: this device cannot tell a tap now (mu300-tap-login disable ssh from the serial console)." >&2 ;;
+            *) echo "Refused: no tap, or not the code." >&2 ;;
+        esac
+        exit 1
+    fi
+fi
+# a login shell is called "-mu300-tapshell": the real one then starts as a login shell too (-l), so the profile is read
+case $0 in -*) exec "$real" -l "$@" ;; *) exec "$real" "$@" ;; esac

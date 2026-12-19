@@ -7,6 +7,11 @@ export PATH="$PATH:/opt/mu300/busybox-bin"
 # finished, so anything slow (or hanging) in here costs the device its serial console *and* its network - which
 # is exactly what a hanging wifi-start did on the mainline kernel, leaving no way in at all.
 boot() {
+	# The M3 uses U30 Air drivers, but its user-facing board name stays its own.
+	if [ "$(/opt/mu300/bin/mu300-device --model)" = m3 ]; then
+		mkdir -p /tmp/sysinfo
+		printf 'ZTE M3 (MU5352)\n' > /tmp/sysinfo/model
+	fi
 	/opt/mu300/bin/mu300-led power on
 	/opt/mu300/bin/mu300-usb boot
 	# the kernel's module helper once its table is made (~2 s; FINDINGS 163)
@@ -52,6 +57,9 @@ hw_bringup() {
 		echo "access point up under the configured rules, no restart" >>/tmp/mu300-wifi-start.log
 		return 0
 	fi
+	# A charging boot took the access point down on purpose while ap_enabled_soon waited for it (issue #510):
+	# the down/up below would start it again. mu300-atd skips a charging boot the same way.
+	[ -e /run/mu300/charging-boot ] && { echo "charging boot: access point left off" >>/tmp/mu300-wifi-start.log; return 0; }
 	# a reload does not restart a hostapd interface that went AP-DISABLED while the world regulatory domain
 	# was still active; one down/up right after the country is live does
 	wifi down >>/tmp/mu300-wifi-start.log 2>&1

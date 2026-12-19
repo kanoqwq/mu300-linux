@@ -26,7 +26,8 @@
 # like the address. A new address without a new secret drops the saved one, so that it never follows the body to
 # an address that was not its own. timeout is the seconds an HTTP request may take (1-120; empty keeps the saved one,
 # 15 when there is none); power (0|1, empty keeps the saved one) turns the battery notices on (mu300-sms-forward
-# power; only a board with a battery sends them, and get says whether this one has one: power_available).
+# power; only a board with a battery sends them, and get says whether this one has one: power_available). calls (0|1,
+# empty keeps the saved one) turns the call notices on (mu300-sms-forward call; mu300-call-watch, openwrt-luci).
 set -u
 export PATH="$PATH:/opt/mu300/bin:/usr/sbin:/sbin"
 LIB=${0%/*}/../../share/unisoc-modem/lib.sh
@@ -104,8 +105,8 @@ do_get() {
         "$(b "$(saved webhook)")" "$(set01 "$_url")" "$(json_str "$_h_url")" "$(json_str "$(saved webhook_format)")" \
         "$(set01 "$_names")" "$(json_str "$_names")"
     printf '"webhook_body":%s,"webhook_expect":%s,' "$(json_str "$_body")" "$(json_str "$(saved webhook_expect)")"
-    printf '"webhook_secret_set":%s,"timeout":%s,"power":%s,"power_available":%s,' \
-        "$(set01 "$(saved webhook_secret)")" "$_tmo" "$(b "$(saved power)")" "$(b "$_bat")"
+    printf '"webhook_secret_set":%s,"timeout":%s,"power":%s,"power_available":%s,"calls":%s,' \
+        "$(set01 "$(saved webhook_secret)")" "$_tmo" "$(b "$(saved power)")" "$(b "$_bat")" "$(b "$(saved calls)")"
     printf '"telegram":%s,"telegram_token_set":%s,"telegram_token_hint":%s,"telegram_chat":%s,' \
         "$(b "$(saved telegram)")" "$(set01 "$_tok")" "$(json_str "$_h_tok")" "$(json_str "$(saved telegram_chat)")"
     printf '"email_available":%s,"email":%s,"email_host":%s,"email_port":%s,"email_tls":%s,"email_user":%s,"email_password_set":%s,"email_from":%s,"email_to":%s,' \
@@ -227,6 +228,9 @@ do_set() {
     inp power
     if [ -z "$V" ]; then pw_n=$(saved power); [ "$pw_n" = 1 ] || pw_n=0
     else flag power || error 'Invalid forwarding setting'; pw_n=$V; fi
+    inp calls
+    if [ -z "$V" ]; then calls=$(saved calls); [ "$calls" = 1 ] || calls=0
+    else flag calls || error 'Invalid forwarding setting'; calls=$V; fi
     inp sms_number; num=$V
     [ -z "$num" ] || like "$num" '\+?[0-9]{3,20}' || error 'The number may only contain digits (and a leading +)'
 
@@ -255,7 +259,7 @@ do_set() {
             printf 'webhook_body=%s\n' "$(esc_tpl "$body")"
             printf 'webhook_expect=%s\n' "$exp"
             printf '%s' "$hdrs" | sed 's/^/webhook_header=/'
-            printf 'webhook_secret=%s\ntimeout=%s\npower=%s\n' "$sec" "$tmo" "$pw_n"
+            printf 'webhook_secret=%s\ntimeout=%s\npower=%s\ncalls=%s\n' "$sec" "$tmo" "$pw_n" "$calls"
             printf 'telegram=%s\ntelegram_token=%s\ntelegram_chat=%s\n' "$tg" "$tok" "$chat"
             printf 'email=%s\nemail_host=%s\nemail_port=%s\nemail_tls=%s\nemail_user=%s\nemail_password=%s\n' \
                 "$em" "$host" "$port" "$etls" "$user" "$pw"

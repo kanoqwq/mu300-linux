@@ -1,4 +1,4 @@
-# Linux on the ZTE F50 / MU300 and U30 Air
+# Linux on the ZTE F50 / MU300, U30 Air and V50
 
 [![Latest Release](https://img.shields.io/github/v/release/dikeckaan/mu300-linux?logo=github)](https://github.com/dikeckaan/mu300-linux/releases/latest)
 [![Total Downloads](https://img.shields.io/github/downloads/dikeckaan/mu300-linux/total?color=blue&logo=github)](https://github.com/dikeckaan/mu300-linux/releases)
@@ -7,11 +7,14 @@
 [![Issues](https://img.shields.io/github/issues/dikeckaan/mu300-linux?logo=github)](https://github.com/dikeckaan/mu300-linux/issues)
 [![License](https://img.shields.io/badge/license-MIT%20%2F%20GPL--2.0-blue)](LICENSE)
 [![Telegram](https://img.shields.io/badge/Telegram-mu300project-26A5E4?logo=telegram)](https://t.me/mu300project)
+[![Telegram group](https://img.shields.io/badge/Telegram%20group-mu300projectchat-26A5E4?logo=telegram)](https://t.me/mu300projectchat)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25152563.svg)](https://doi.org/10.5281/zenodo.25152563)
 
 New here? The [website](https://kaandikec.com/mu300-linux/) explains it step by step, with pictures (English, Türkçe, 中文), and the [wiki](https://github.com/dikeckaan/mu300-linux/wiki) has a glossary and deeper pages.
 
 News and new releases are announced on the Telegram channel: **[t.me/mu300project](https://t.me/mu300project)**. Follow it to hear
-about updates first.
+about updates first. Questions, help and chat with other users: the Telegram group
+**[t.me/mu300projectchat](https://t.me/mu300projectchat)**.
 
 The ZTE F50 is a pocket 5G router. This project turns it into a small Linux computer: **Ubuntu** (24.04 or
 26.04 LTS) or **OpenWrt** (plain, or with a control panel for the modem), with SSH, Wi-Fi, Bluetooth and its 5G
@@ -19,14 +22,30 @@ modem working. Android stays on the device, and you can go back to it at any tim
 
 Think of it as a Raspberry Pi that already has a 5G modem, a Wi-Fi access point and 32 GB of storage inside.
 
-The **ZTE U30 Air** is supported too: the same board and chip with a battery. The installer recognises which one it
-is talking to; see [Supported devices](#supported-devices).
+The **ZTE U30 Air** (the same board and chip with a battery) and the **ZTE V50** (two SIM slots, NFC, three front
+lamps) are supported too. The installer recognises which one it is talking to; see [Supported devices](#supported-devices).
 
 > **Türkçe:** ZTE F50 / MU300'ü küçük bir Linux bilgisayarına çevirir: Ubuntu (24.04 veya 26.04) veya OpenWrt
 > (düz ya da modem kontrol paneliyle); SSH, Wi-Fi, Bluetooth ve 5G modem çalışır. Android cihazda kalır,
 > istediğiniz an geri dönersiniz. Kurulum: önce `./install.sh --check` ile cihazınıza bakın, sonra `./install.sh`
 > ile kurun; `./uninstall.sh` ile kaldırın. Linux dahili belleğe ya da SD karta kurulur; bilgisayarsız kurulum için
-> Magisk zip'leri de var. ZTE U30 Air de desteklenir (aynı kart, pilli); kurulum programı cihazı kendisi tanır.
+> Magisk zip'leri de var. ZTE U30 Air (aynı kart, pilli) ve ZTE V50 de desteklenir; kurulum programı cihazı kendisi tanır.
+
+> [!IMPORTANT]
+> **The reset pin (the small hole on the device).** In Linux, with a pin:
+> - **held 10 seconds:** the settings go back to the release's (network, Wi-Fi, LuCI, the LAN address, the login
+>   protection) and the device restarts. **The password goes back to the default: OpenWrt `root` has none (empty),
+>   Ubuntu `ubuntu` is `ubuntu`.** The hotspot comes back with the Wi-Fi name and password on the device's label, as with Android's reset (`1234567890` if there was no password). Your old settings
+>   are kept aside: `mu300-reset undo` brings them back. Files, installed packages and the VPN settings stay.
+> - **pressed 5 times quickly:** the device restarts into **Android**.
+>
+> Anyone holding the device can do this. Turn it off with `mu300-reset pin off` or in LuCI → Security. Details:
+> [The reset pin](#the-reset-pin).
+>
+> **Türkçe — sıfırlama deliği:** Linux'tayken iğneyle **10 saniye basılı tutun**: ayarlar sürümün ayarlarına döner
+> ve cihaz yeniden başlar; **şifre varsayılana döner: OpenWrt'de `root` şifresiz (boş), Ubuntu'da `ubuntu` /
+> `ubuntu`**. Hotspot, Android'in sıfırlamasında olduğu gibi etiketteki Wi-Fi adı ve şifresiyle gelir (şifre yoksa `1234567890`); eski ayarlarınız saklanır (`mu300-reset undo`).
+> **Hızlıca 5 kez basın**: cihaz **Android**'e döner. Kapatmak için: `mu300-reset pin off` veya LuCI → Security.
 
 ---
 
@@ -83,21 +102,35 @@ Air's charger and LEDs, which its boot image loads in place of the F50's ([`kern
 Nothing about the device has to be chosen by hand: the installer reads it from Android, and the boot image, the
 LEDs and the default address follow. The U30 **Pro** is a different chip (UMS9632) and is not supported.
 
-### ZTE V50 (MU3351): experimental
+### ZTE M3 (MU5352): shared U30 Air hardware profile
+
+The **ZTE M3 (MU5352)** is recognized only when Android reports `MU5352 / MU5352` on `ums9620`.
+OpenWrt 25.12.6 with kernel 7.3.0, 5G, the Wi-Fi hotspot, SSH/LuCI and Android/Linux switching have been
+tested on one M3. Linux keeps the `u30air` hardware profile and `.78.1` LAN, with a separate M3 model label.
+M3 and U30 Air are separate models sharing the hardware design: M3 has no NFC, and the owner reports that its
+buttons work like the U30 Air's. The existing command, service, module and path names stay unchanged.
+See [the device run and untested features](docs/M3-MU5352.md).
+
+### ZTE V50 (MU3351)
 
 The ZTE **V50** (`ro.product.model` V50, `ro.product.device` MU3351, platform `ums9620`; not the Blade V50 phone) is
 the F50's platform with two SIM slots, NFC and three front lamps on an AW9523B LED controller. kano (kanoqwq) ported
-this project to it in his line of it; what he found and measured is in [FINDINGS 95](docs/FINDINGS.md). **Nobody in
-this project has a V50 or has tested one**: install it only if you can get back to Android on your own.
+this project to it; what he found and measured is in [FINDINGS 95](docs/FINDINGS.md). It has been supported since
+then, and since 2026-12-07 it is tested here as well, on a V50 running v2026.11.02.1: OpenWrt 25.12.6 with kernel
+6.18.60. That run covered USB network and SSH/LuCI at `192.168.79.1`, the 5 GHz hotspot (80 MHz), mobile data
+(LTE + NR n78) on built-in card 3, the network and Wi-Fi lamps, the keys (power, volume, function) and NFC (`show`,
+`on`/`off`; on OpenWrt from the release after v2026.11.02.1, which finds `od` in the static busybox). Not tried on it
+here yet: Ubuntu (and with it Bluetooth: the OpenWrt image carries no Bluetooth userspace), kernel 7.3 and switching
+SIM cards.
 
 | | ZTE V50 / MU3351 |
 |---|---|
 | Kernel | mainline only: 6.18 or 7.3 of a release that names the V50 (its kernel bundle lists `v50` in `devices`); 5.4 is refused |
 | What runs | what runs on an F50: the same systems, modules and settings, USB-powered (no battery) |
-| LEDs | NET1 lamp: blue 4G, white 5G, red no service; Wi-Fi lamp: white 5 GHz, blue 2.4 GHz; NET2 dark (`leds-aw9523b`, mainline) |
+| LEDs | the network LED is the lamp of the SIM slot in use, as in ZTE's firmware (FINDINGS 199): slot 0 lights NET2, slot 1 NET1; blue 4G, white 5G, red no service, the other lamp dark. Wi-Fi lamp: white 5 GHz, blue 2.4 GHz (`leds-aw9523b`, mainline) |
 | USB network | `192.168.79.1` (neither the F50's nor the U30 Air's subnet) |
-| SIM cards | one per boot: built-in SIM 1, 2, 3 or the external SIM, as the board has them (`mu300-sim card`, LuCI Cellular > SIM; [docs/SIM-SELECTION.md](docs/SIM-SELECTION.md), FINDINGS 204); untested on a V50 here |
-| NFC | the U30 Air's `mu300-nfc` on the same tag (reset line 189 from ZTE's device tree, FINDINGS 229); untested on a V50 here |
+| SIM cards | one per boot: built-in SIM 1, 2, 3 or the external SIM, as the board has them (`mu300-sim card`, LuCI Cellular > SIM; [docs/SIM-SELECTION.md](docs/SIM-SELECTION.md), FINDINGS 204); data tested here on built-in card 3, switching not yet |
+| NFC | the U30 Air's `mu300-nfc` on the same tag (reset line 189 from ZTE's device tree, FINDINGS 229); tested here: the hotspot record, on/off |
 | Not yet | the eMMC host is kept awake (kano's fix for lost files, patch 0017) |
 
 The installers say so in one line and stop a V50 that is not exactly that (a model V50 with another device or
@@ -105,6 +138,14 @@ platform). Linux tells the board by its device tree, as before for the other two
 F50's or U30 Air's has, so `mu300-device` says `v50` even where an older installer had labelled it `f50` (after an
 update such an installation moves from `192.168.77.1` to `192.168.79.1` unless `/etc/mu300/lan.conf` or OpenWrt's
 LAN setting pins the address).
+
+**The global V50** (`ro.build.display.id` `MU3351_GEN_...`) has the same model, device, platform and device tree
+as the Chinese one, so it installs the same way and nothing needs to be chosen for it. This was read from a firmware
+dump, not tried on a device ([FINDINGS 245](docs/FINDINGS.md)). Two things to know:
+
+* Its board reports `board_id` 0, so the SIM card list offers three built-in cards. Keep the default (no card
+  chosen): Linux then reaches SIM1 the way the global Android does. Please report which physical SIM gets service.
+* The unit that was read had a locked bootloader: the prerequisites under [Before you start](#before-you-start) apply.
 
 ## What you get
 
@@ -164,7 +205,17 @@ the Linux boot image and the device goes back to Android by itself after the ins
 * `./uninstall.sh` puts everything back.
 
 **You need:**
-* A ZTE F50 / MU300 or U30 Air, rooted, connected by USB, with USB debugging enabled.
+* A ZTE F50 / MU300, U30 Air or V50, rooted, connected by USB, with USB debugging enabled.
+  * **Root must reach `adb shell`.** The installer checks `su -c id -u` over adb first and stops with what to do if
+    it does not answer `0`. Not rooted yet: in the Magisk app choose *Install → Select and Patch a File*, patch the
+    device's boot image, flash it and reboot (rooting itself is not part of this project). Already rooted: in Magisk
+    open *Superuser* and allow **Shell**, and set *Settings → Superuser access* to *Apps and ADB*. Keep the screen on
+    and unlocked and tap **Grant** when Magisk asks; an unanswered request is refused after about 10 seconds. When
+    `su` is not on adb shell's PATH (Android 13 Magisk keeps it at `/debug_ramdisk/su`), the installer finds it there.
+* For the **M3 (MU5352)**, follow the same U30 Air installation path and Root/TrustOS prerequisites. The tested
+  M3 used an already enabled rooted TCP adb connection in place of USB (`adb connect <Android-IP>:5555`).
+  The project does not enable debugging or root it for you. Use the same desktop `--check` and installation
+  commands below; the installer selects `u30air` automatically, with no M3-specific directory or command.
 * A computer with `adb`:
   * **macOS or Linux:** also Python 3, `lz4` and `curl` (usually already installed).
   * **Windows 10/11:** PowerShell. The installer installs Python 3 (for your user, with winget or from
@@ -352,7 +403,7 @@ into Android for you over SSH.
 ssh ubuntu@192.168.77.1        # the password you chose during the install
 ```
 
-For OpenWrt use `ssh root@192.168.77.1`, or open `http://192.168.77.1` in a browser for LuCI. On a U30 Air the
+For OpenWrt use `ssh root@192.168.77.1`, or open `http://192.168.77.1` in a browser for LuCI. On a U30 Air or M3 the
 address is `192.168.78.1` instead.
 
 The Wi-Fi network the device broadcasts is its hotspot; unless you chose otherwise it uses the name and password
@@ -494,6 +545,43 @@ the archive once online). `mu300-panel status` says where it is.
 | Find out which LED is which | `sudo mu300-led test` |
 | LEDs: a lamp off, dimmer, how long they stay lit, a boot indicator, how the heat alarm shows | `mu300-led settings`, `sudo mu300-led set network 0` (`wifi`, `battery`; `network_brightness 30`, `timeout 120`, `boot 1`, `thermal blink` or `off`); on `openwrt-luci` the page System -> LEDs, on Ubuntu the panel's LEDs card. By default nothing changes: every lamp on at its usual level, no boot indicator, the siren |
 | `adb shell`, `adb push`/`pull`, `adb forward` to Linux from a computer, as with Android | on by default, for every computer (a root shell without a password for anyone with a cable); only your own computers: `sudo mu300-usb adb key adbkey.pub`, then `sudo mu300-usb adb auth keys`; not at all: `sudo mu300-usb adb off`; see [adb to Linux](#adb-to-linux) |
+
+### The reset pin
+
+The reset hole of the device is a key Linux sees (on the V50 it is wired to the volume-up line of the board; the F50
+and U30 Air use the same line). `mu300-buttons` watches it:
+
+| With a pin | What happens |
+| --- | --- |
+| held 10 s | `mu300-reset settings`: the settings back to the release's, then a restart (the LEDs flash first) |
+| pressed 5 times, each within 2 s of the one before | `mu300-next-boot android`, then a restart: the device comes up in Android |
+| pressed once | the LEDs wake, as any key |
+
+**After a reset the password is the default again: OpenWrt's `root` has none (log in to LuCI or `ssh
+root@192.168.77.1` with an empty password and set one), Ubuntu's `ubuntu` is `ubuntu`.** The login protection
+(Security) is off, the LAN address is the device's default (192.168.77.1, 78.1 on a U30 Air or M3, 79.1 on a V50),
+and the hotspot has the Wi-Fi name and password on the device's label again, as with Android's reset: the ones the
+installer took from Android (kept in `/etc/mu300/hotspot.factory`, which a reset never changes), or `1234567890`
+where there was no password, as on a stock device. The hotspot's country stays.
+
+What is reset: OpenWrt's `/etc/config`, `/etc/mu300`, `/etc/dropbear` (its `authorized_keys`, not the host keys),
+`/etc/rc.local`, `/etc/crontabs`, and the release's first-boot scripts run again; Ubuntu's `/etc/mu300`. What stays:
+`/root` and `/home`, installed packages (and their own files in `/etc/config`), the boot choice, the update state,
+the SMS store and the VPN settings (a reset never lets traffic
+out past the tunnel). Nothing is deleted: the old settings go to `/mnt/mu300-disk/.mu300-reset/<time>/`, and
+`sudo mu300-reset undo` puts them back.
+
+```sh
+mu300-reset status          # the pin on or off, the last reset
+sudo mu300-reset settings   # the same reset without the pin (asks first)
+sudo mu300-reset undo       # the settings from before the last reset
+sudo mu300-reset pin off    # the pin does nothing (on: back)
+```
+
+The pin works only while Linux runs (in Android it is Android's own reset), and only on an image that carries the
+release's settings (from this release on). Anyone holding the device can use it to get past the password and the
+login protection; if that matters more to you than a way back in, turn it off (`mu300-reset pin off`, or LuCI →
+Security → Reset pin).
 
 ### CPU voltage offset (EXPERIMENTAL)
 
@@ -1214,12 +1302,37 @@ and would overwrite the device's storage. A normal `apk upgrade` is fine, except
 The kernel source used here is mirrored at
 [`dikeckaan/zte-ums9620-kernel-5.4.254`](https://github.com/dikeckaan/zte-ums9620-kernel-5.4.254).
 
+## Community apps
+
+Made by contributors, outside this project: not reviewed or supported here. Ask their authors for help with them.
+
+* **[UU Linker](https://www.uulinker.cn/)** by [MichaelJiangg](https://github.com/MichaelJiangg): a phone app (iOS,
+  Android test builds) for the F50 / MU300 and the U30 Air: signal, battery and speed from the stock firmware or
+  the OpenWrt panel, with home-screen widgets. (#497)
+
 ## Support the project
 
 mu300-linux is a hobby project, made by one person in Turkey in spare time. If it saved you a device or some money
 and you want to give something back, you can sponsor it on [GitHub Sponsors](https://github.com/sponsors/dikeckaan).
 One-off and monthly amounts both work, from anywhere GitHub takes cards. It is entirely optional: everything here
 stays free.
+
+## Citing the project
+
+Every release is archived on Zenodo, with its source: the project's DOI, for all its versions, is
+**[10.5281/zenodo.25152563](https://doi.org/10.5281/zenodo.25152563)**, and each release has a DOI of its own
+(Zenodo lists them under "Versions"). GitHub's "Cite this repository" button gives the reference from
+[`CITATION.cff`](CITATION.cff), in APA and BibTeX:
+
+```bibtex
+@software{dikec_mu300_linux,
+  author    = {Dikeç, Abdurrahman Kaan},
+  title     = {{MU300 Linux: Linux on the ZTE F50 / MU300, U30 Air and V50 5G hotspots}},
+  publisher = {Zenodo},
+  doi       = {10.5281/zenodo.25152563},
+  url       = {https://doi.org/10.5281/zenodo.25152563}
+}
+```
 
 ## Credits and licenses
 

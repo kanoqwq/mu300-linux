@@ -82,6 +82,12 @@ msgstr "Ayarlar"
 msgid "Logs"
 msgstr "Günlükler"
 
+msgid "Security"
+msgstr "Güvenlik"
+
+msgid "Login protection"
+msgstr "Giriş koruması"
+
 msgid "Packages after an update"
 msgstr "Güncellemeden sonraki paketler"
 
@@ -150,6 +156,15 @@ msgstr "Tamam"
 
 msgid "Cancel"
 msgstr "İptal"
+
+msgid "Hotspot country"
+msgstr "Hotspot ülkesi"
+
+msgid "The country sets which channels and widths the hotspot may use. Its channel goes back to automatic; a country with no 5 GHz channel outside DFS moves it to 2.4 GHz. Devices on the hotspot are disconnected for a moment."
+msgstr "Ülke, hotspot'un kullanabileceği kanalları ve genişlikleri belirler. Kanal otomatiğe döner; DFS dışında 5 GHz kanalı olmayan bir ülke onu 2.4 GHz'e taşır. Hotspot'a bağlı cihazların bağlantısı bir an kesilir."
+
+msgid "Apply"
+msgstr "Uygula"
 
 msgid "%d s"
 msgstr "%d sn"
@@ -649,11 +664,26 @@ msgstr "Kalıcı"
 msgid "Enable selected protocol"
 msgstr "Seçilen protokolü etkinleştir"
 
+msgid "Name on a Linux computer"
+msgstr "Linux bilgisayardaki adı"
+
+msgid "usb0 (the default)"
+msgstr "usb0 (varsayılan)"
+
+msgid "eth0, as with Android"
+msgstr "eth0, Android’deki gibi"
+
 msgid "Save; apply after reboot"
 msgstr "Kaydet; yeniden başlatınca uygula"
 
 msgid "NCM is the default. Windows does not natively support ECM; RNDIS changes enumeration. With Enable selected protocol off, only your choice is saved. Next reboot only applies once, then returns to NCM."
 msgstr "NCM varsayılandır. Windows ECM’yi yerel olarak desteklemez; RNDIS aygıt tanımayı değiştirir. Seçilen protokolü etkinleştir kapalıysa yalnızca seçim kaydedilir. Yalnızca sonraki yeniden başlatma bir kez uygulanır, ardından NCM’ye dönülür."
+
+msgid "NCM + RNDIS: one cable that works on old and new Windows, macOS and Linux. Newer Windows and Linux show two network adapters. A kernel without RNDIS makes NCM alone."
+msgstr "NCM + RNDIS: eski ve yeni Windows, macOS ve Linux’ta çalışan tek kablo. Yeni Windows ve Linux iki ağ bağdaştırıcısı gösterir. RNDIS’i olmayan bir çekirdek yalnızca NCM kurar."
+
+msgid "eth0: the computer gets an address from the maker's range, as Android gives it, and Linux names the link eth0 rather than usb0. Windows and macOS are not affected."
+msgstr "eth0: bilgisayar, Android’in verdiği gibi üreticinin aralığından bir adres alır ve Linux bağlantıyı usb0 yerine eth0 olarak adlandırır. Windows ve macOS etkilenmez."
 
 msgid "USB adapters"
 msgstr "USB bağdaştırıcıları"
@@ -675,9 +705,6 @@ msgstr "Varsayılan kuyruk"
 
 msgid "TCP congestion control"
 msgstr "TCP tıkanıklık denetimi"
-
-msgid "Apply"
-msgstr "Uygula"
 
 msgid "Mainly affects new TCP connections made by this device. Forwarded hotspot and USB client connections do not automatically use BBR."
 msgstr "Temel olarak bu cihazın yeni TCP bağlantılarını etkiler. Hotspot ve USB üzerinden yönlendirilen istemci bağlantıları otomatik olarak BBR kullanmaz."
@@ -835,8 +862,8 @@ msgstr "Form (URL kodlu)"
 msgid "Plain text"
 msgstr "Düz metin"
 
-msgid "Also {sim} (SIM 1 or SIM 2) and {kind} (sms, test or power)."
-msgstr "Ayrıca {sim} (SIM 1 ya da SIM 2) ve {kind} (sms, test ya da power)."
+msgid "Also {sim} (SIM 1 or SIM 2) and {kind} (sms, test, power or call)."
+msgstr "Ayrıca {sim} (SIM 1 ya da SIM 2) ve {kind} (sms, test, power ya da call)."
 
 msgid "Received messages are sent on as they reach the SMS pool. A failed delivery is retried after 30 s, then after twice as long each time (an hour at most), ten times in all."
 msgstr "Gelen mesajlar SMS havuzuna ulaştıkça iletilir. Başarısız bir gönderim 30 sn sonra, ardından her seferinde iki kat sonra (en fazla bir saat) yeniden denenir; toplam on kez."
@@ -873,6 +900,15 @@ msgstr "Pil ve şarj bildirimleri"
 
 msgid "A message to every target when the battery passes 5, 20, 40, 60, 80 or 100 % and when the charger is plugged in or out."
 msgstr "Pil %5, %20, %40, %60, %80 ya da %100 seviyesini geçtiğinde ve şarj cihazı takılıp çıkarıldığında her hedefe bir mesaj."
+
+msgid "Calls"
+msgstr "Aramalar"
+
+msgid "Call notices"
+msgstr "Arama bildirimleri"
+
+msgid "A message to every target when a call comes in, when it is missed and when an answered call ends. {sender} is the caller's number; the sender filters apply to it. The device checks for calls every 3 seconds while this is on."
+msgstr "Bir arama geldiğinde, cevapsız kaldığında ve cevaplanan bir arama bittiğinde her hedefe bir mesaj. {sender} arayanın numarasıdır; gönderen filtreleri ona da uygulanır. Bu açıkken cihaz aramaları 3 saniyede bir denetler."
 
 msgid "Webhook"
 msgstr "Webhook"
@@ -931,9 +967,6 @@ msgstr "Posta sunucusu"
 msgid "Port"
 msgstr "Bağlantı noktası"
 
-msgid "Security"
-msgstr "Güvenlik"
-
 msgid "User name"
 msgstr "Kullanıcı adı"
 
@@ -981,6 +1014,9 @@ msgstr "Temizle"
 
 msgid "Test"
 msgstr "Test"
+
+msgid "Call"
+msgstr "Arama"
 
 msgid "Delivery log"
 msgstr "Gönderim günlüğü"
@@ -1057,17 +1093,32 @@ msgstr "Yazılabilir"
 msgid "This boot image cannot change the boot"
 msgstr "Bu açılış imajı açılışı değiştiremez"
 
+msgid "Remaining this year"
+msgstr "Bu yıl kalan"
+
+msgid "Remaining this cycle"
+msgstr "Bu dönemde kalan"
+
 msgid "%s of %s"
 msgstr "%s / %s"
+
+msgid "The yearly cap is reached"
+msgstr "Yıllık kotaya ulaşıldı"
 
 msgid "The monthly cap is reached"
 msgstr "Aylık kotaya ulaşıldı"
 
+msgid "%d%% of the yearly cap is used"
+msgstr "Yıllık kotanın %d%% kadarı kullanıldı"
+
 msgid "%d%% of the monthly cap is used"
 msgstr "Aylık kotanın %d%% kadarı kullanıldı"
 
-msgid "This billing cycle"
-msgstr "Bu fatura dönemi"
+msgid "Used this year"
+msgstr "Bu yılda kullanılan"
+
+msgid "Used this cycle"
+msgstr "Bu dönemde kullanılan"
 
 msgid "Link & traffic"
 msgstr "Bağlantı ve trafik"
@@ -1084,8 +1135,8 @@ msgstr "Toplam alınan"
 msgid "Total sent"
 msgstr "Toplam gönderilen"
 
-msgid "Used today"
-msgstr "Bugün kullanılan"
+msgid "Today"
+msgstr "Bugün"
 
 msgid "SIM source"
 msgstr "SIM kaynağı"
@@ -1345,6 +1396,9 @@ msgstr "kullanımda"
 msgid "Uptime %s"
 msgstr "Çalışma süresi %s"
 
+msgid "No SIM card"
+msgstr "SIM kart yok"
+
 msgid "Radio off"
 msgstr "Radyo kapalı"
 
@@ -1398,6 +1452,12 @@ msgstr "İzin verildi"
 
 msgid "Off"
 msgstr "Kapalı"
+
+msgid "Roaming now"
+msgstr "Şu an dolaşımda"
+
+msgid "Home network"
+msgstr "Ev şebekesi"
 
 msgid "LTE anchor"
 msgstr "LTE ankraj hücresi"
@@ -1789,6 +1849,30 @@ msgstr "Bu, artık kurulu olmayan bir paketin DNS yönlendiricisini kaldırır. 
 msgid "Repair DNS"
 msgstr "DNS'i onar"
 
+msgid "Unsigned packages"
+msgstr "İmzasız paketler"
+
+msgid "OpenWrt installs only packages signed by a key the device trusts. Allowing unsigned packages lets System > Software install a package file you upload, or one from a feed without a signature; only do this for packages from a source you trust."
+msgstr "OpenWrt yalnızca cihazın güvendiği bir anahtarla imzalanmış paketleri kurar. İmzasız paketlere izin vermek, Sistem > Yazılım'ın yüklediğiniz bir paket dosyasını ya da imzasız bir kaynaktan gelen paketi kurmasını sağlar; bunu yalnızca güvendiğiniz kaynaklardan gelen paketler için yapın."
+
+msgid "Unsigned packages are allowed"
+msgstr "İmzasız paketlere izin veriliyor"
+
+msgid "Only signed packages (default)"
+msgstr "Yalnızca imzalı paketler (varsayılan)"
+
+msgid "Allow signed packages only"
+msgstr "Yalnızca imzalı paketlere izin ver"
+
+msgid "Allow unsigned packages"
+msgstr "İmzasız paketlere izin ver"
+
+msgid "Allow unsigned packages?"
+msgstr "İmzasız paketlere izin verilsin mi?"
+
+msgid "A package without a valid signature can contain anything, and it runs as root. Allow it only while you install a package you trust, and switch it off again afterwards."
+msgstr "Geçerli imzası olmayan bir paket her şeyi içerebilir ve root olarak çalışır. Yalnızca güvendiğiniz bir paketi kurarken izin verin, sonra yeniden kapatın."
+
 msgid "Packages installed on the device are not part of a release image. An update writes them down, and the new system installs them again at its first boot, once it is online. Until a package is back its settings are set aside."
 msgstr "Cihaza kurulan paketler sürüm imajının parçası değildir. Güncelleme onları not eder ve yeni sistem, çevrimiçi olduğunda ilk açılışında onları yeniden kurar. Bir paket geri gelene kadar ayarları kenara alınır."
 
@@ -2028,6 +2112,105 @@ msgstr "Boştayken LED'ler"
 
 msgid "Ignored lines in power.conf: %s"
 msgstr "power.conf içindeki yok sayılan satırlar: %s"
+
+msgid "Hold a phone to the device now (within a minute)."
+msgstr "Şimdi telefonu cihaza yaklaştırın (bir dakika içinde)."
+
+msgid "Enabled."
+msgstr "Açıldı."
+
+msgid "Not enabled: no tap was seen."
+msgstr "Açılmadı: dokunuş algılanmadı."
+
+msgid "Add this to your authenticator app (Google Authenticator, Microsoft Authenticator, Aegis, 1Password, ...): open the link on the phone, or type the key by hand. Keep it secret: anyone who has it can make the codes."
+msgstr "Bunu doğrulama uygulamanıza ekleyin (Google Authenticator, Microsoft Authenticator, Aegis, 1Password, ...): bağlantıyı telefonda açın ya da anahtarı elle yazın. Gizli tutun: buna sahip olan herkes kod üretebilir."
+
+msgid "Open in the authenticator app"
+msgstr "Doğrulama uygulamasında aç"
+
+msgid "Authenticator app (2FA code)"
+msgstr "Doğrulama uygulaması (2FA kodu)"
+
+msgid "NFC tap"
+msgstr "NFC dokunuşu"
+
+msgid "NFC code"
+msgstr "NFC kodu"
+
+msgid "After the password, a login can also ask for a phone held to the device (NFC tap), for a one-time code the phone reads from the NFC tag, or for the code of an authenticator app. Off by default. The serial console and adb never ask."
+msgstr "Şifreden sonra bir giriş ayrıca cihaza yaklaştırılan bir telefon (NFC dokunuşu), telefonun NFC etiketinden okuduğu tek kullanımlık bir kod ya da bir doğrulama uygulamasının kodunu isteyebilir. Varsayılan olarak kapalı. Seri konsol ve adb hiçbir zaman sormaz."
+
+msgid "This device has no NFC tag: only the authenticator app."
+msgstr "Bu cihazda NFC etiketi yok: yalnızca doğrulama uygulaması."
+
+msgid "Method"
+msgstr "Yöntem"
+
+msgid "To change the method, turn the SSH and LuCI logins off first."
+msgstr "Yöntemi değiştirmek için önce SSH ve LuCI girişlerini kapatın."
+
+msgid "on the internet (kaandikec.com)"
+msgstr "internette (kaandikec.com)"
+
+msgid "on this device (no internet needed)"
+msgstr "bu cihazda (internet gerekmez)"
+
+msgid "The phone shows the code"
+msgstr "Telefon kodu şurada gösterir"
+
+msgid "Show the 2FA key"
+msgstr "2FA anahtarını göster"
+
+msgid "Create the 2FA key"
+msgstr "2FA anahtarı oluştur"
+
+msgid "New 2FA key"
+msgstr "Yeni 2FA anahtarı"
+
+msgid "Make a new 2FA key?"
+msgstr "Yeni bir 2FA anahtarı oluşturulsun mu?"
+
+msgid "The app then needs the new key; codes of the old one stop working."
+msgstr "Uygulamanın yeni anahtara ihtiyacı olur; eskisinin kodları çalışmaz."
+
+msgid "Turn off"
+msgstr "Kapat"
+
+msgid "Turn on"
+msgstr "Aç"
+
+msgid "Type a current code of your authenticator app first."
+msgstr "Önce doğrulama uygulamanızın geçerli bir kodunu yazın."
+
+msgid "on"
+msgstr "açık"
+
+msgid "off"
+msgstr "kapalı"
+
+msgid "Where it applies"
+msgstr "Nerede geçerli"
+
+msgid "Code of the app, to turn on"
+msgstr "Açmak için uygulamanın kodu"
+
+msgid "SSH logins"
+msgstr "SSH girişleri"
+
+msgid "LuCI logins"
+msgstr "LuCI girişleri"
+
+msgid "LuCI logins are on but not in force (a package upgrade replaced LuCI or rpcd files); it is put back within two minutes."
+msgstr "LuCI girişleri açık ama etkin değil (bir paket güncellemesi LuCI ya da rpcd dosyalarını değiştirdi); iki dakika içinde geri konur."
+
+msgid "Reset pin"
+msgstr "Sıfırlama deliği"
+
+msgid "Held 10 seconds with a pin: the settings go back to the release's (network, Wi-Fi, LuCI, the login protection; the password too), then the device restarts. Yours are kept aside: mu300-reset undo brings them back. Pressed 5 times: the device restarts into Android. Files, installed packages and the VPN settings stay."
+msgstr "İğneyle 10 saniye basılı tutulursa ayarlar sürümün ayarlarına döner (ağ, Wi-Fi, LuCI, giriş koruması; şifre de), sonra cihaz yeniden başlar. Sizinkiler kenara alınır: mu300-reset undo onları geri getirir. 5 kez basılırsa cihaz Android'e yeniden başlar. Dosyalar, kurulu paketler ve VPN ayarları kalır."
+
+msgid "Anyone holding the device can use the pin to get past the password and the login protection. Turn it off if that matters more than a way back in."
+msgstr "Cihazı eline alan herkes iğneyle şifreyi ve giriş korumasını aşabilir. Bu, geri dönüş yolundan daha önemliyse kapatın."
 
 msgid "Configure how this plugin connects to the current Unisoc OpenWrt platform. Changes do not require editing the dashboard, AT, locks or SMS pages."
 msgstr "Bu eklentinin mevcut Unisoc OpenWrt platformuna nasıl bağlandığını yapılandırın. Değişiklikler panel, AT, kilit veya SMS sayfalarını düzenlemeyi gerektirmez."
@@ -2385,8 +2568,17 @@ msgstr "Bu sayfa HTTPS ile açıldı, terminal ise LAN'da HTTP ile sunuluyor: bu
 msgid "The data usage could not be read"
 msgstr "Veri kullanımı okunamadı"
 
-msgid "Today"
-msgstr "Bugün"
+msgid "Year"
+msgstr "Yıl"
+
+msgid "Month"
+msgstr "Ay"
+
+msgid "Used"
+msgstr "Kullanılan"
+
+msgid "Days left this year"
+msgstr "Bu yılda kalan gün"
 
 msgid "Days left in this cycle"
 msgstr "Bu dönemde kalan gün"
@@ -2406,11 +2598,17 @@ msgstr "Aylık kota"
 msgid "%s, warning at %d%%"
 msgstr "%s, uyarı %d%% seviyesinde"
 
+msgid "Yearly cap"
+msgstr "Yıllık kota"
+
 msgid "Daily quota"
 msgstr "Günlük kota"
 
 msgid "The monthly cap is reached: mobile data was turned off. It comes back on when the next cycle starts."
 msgstr "Aylık kotaya ulaşıldı: mobil veri kapatıldı. Bir sonraki dönem başlayınca yeniden açılır."
+
+msgid "The yearly cap is reached: mobile data was turned off. It comes back on when the next year starts."
+msgstr "Yıllık kotaya ulaşıldı: mobil veri kapatıldı. Bir sonraki yıl başlayınca yeniden açılır."
 
 msgid "The daily quota is reached: mobile data was turned off. It comes back on at midnight."
 msgstr "Günlük kotaya ulaşıldı: mobil veri kapatıldı. Gece yarısı yeniden açılır."
@@ -2478,6 +2676,15 @@ msgstr "Günlük kotada mobil veriyi kapat"
 msgid "When today reaches the daily quota, mobile data is turned off until midnight, the quota is raised or this is turned off again. Turning mobile data back on by hand keeps it on until the next reboot."
 msgstr "Bugünün kullanımı günlük kotaya ulaştığında mobil veri gece yarısına, kota artırılana ya da bu yeniden kapatılana kadar kapatılır. Mobil veriyi elle yeniden açmak, onu bir sonraki yeniden başlatmaya kadar açık tutar."
 
+msgid "What the operator shows as left is used: the count is corrected to the cap minus it."
+msgstr "Operatörün kalan olarak gösterdiği miktar kullanılmış sayılır: sayım, kotadan bu miktar çıkarılarak düzeltilir."
+
+msgid "Turn mobile data off at the yearly cap"
+msgstr "Yıllık kotada mobil veriyi kapat"
+
+msgid "When this year reaches the yearly cap, mobile data is turned off: no internet through the operator until the next year starts, the yearly cap is raised or this is turned off again. Turning mobile data back on by hand keeps it on until the next reboot."
+msgstr "Bu yıl yıllık kotaya ulaşınca mobil veri kapatılır: bir sonraki yıl başlayana, yıllık kota yükseltilene ya da bu seçenek yeniden kapatılana kadar operatör üzerinden internet olmaz. Mobil veriyi elle yeniden açarsanız bir sonraki yeniden başlatmaya kadar açık kalır."
+
 msgid "Both ways"
 msgstr "İki yön"
 
@@ -2496,9 +2703,6 @@ msgstr "Sayımı sıfırla"
 msgid "Every day and billing cycle counted so far is forgotten. Counting goes on from now."
 msgstr "Şimdiye kadar sayılan tüm günler ve fatura dönemleri silinir. Sayım şu andan itibaren devam eder."
 
-msgid "Billing cycle and cap"
-msgstr "Fatura dönemi ve kota"
-
 msgid "A billing cycle starts on day"
 msgstr "Fatura dönemi şu gün başlar"
 
@@ -2508,11 +2712,20 @@ msgstr "31: her ayın son günü"
 msgid "Monthly cap (GB, 0: none)"
 msgstr "Aylık kota (GB, 0: yok)"
 
-msgid "Warning at this percentage of the cap"
-msgstr "Kotanın bu yüzdesinde uyar"
+msgid "Warning at this percentage of the cap and the yearly cap"
+msgstr "Kotanın ve yıllık kotanın bu yüzdesinde uyar"
 
 msgid "Daily quota (GB, 0: none)"
 msgstr "Günlük kota (GB, 0: yok)"
+
+msgid "Yearly cap (GB, 0: none)"
+msgstr "Yıllık kota (GB, 0: yok)"
+
+msgid "A billing year starts on (MM-DD)"
+msgstr "Fatura yılı şu gün başlar (MM-DD)"
+
+msgid "For example 01-01; 02-29 is 02-28 in a common year."
+msgstr "Örneğin 01-01; 02-29 artık olmayan yılda 02-28 olur."
 
 msgid "The cap and the daily quota count"
 msgstr "Kota ve günlük kotanın saydığı"
@@ -2525,6 +2738,18 @@ msgstr "Bu dönemde şimdiye kadar kullanılan (GB)"
 
 msgid "What the operator shows for this cycle (for example when counting started in the middle of it); the count is corrected to it."
 msgstr "Operatörün bu dönem için gösterdiği miktar (örneğin sayım dönemin ortasında başladıysa); sayım buna göre düzeltilir."
+
+msgid "Used so far this year (GB)"
+msgstr "Bu yılda şimdiye kadar kullanılan (GB)"
+
+msgid "Left in this cycle as the operator shows it (GB)"
+msgstr "Operatörün gösterdiği şekilde bu dönemde kalan (GB)"
+
+msgid "Left this year as the operator shows it (GB)"
+msgstr "Operatörün gösterdiği şekilde bu yıl kalan (GB)"
+
+msgid "Billing cycle and cap"
+msgstr "Fatura dönemi ve kota"
 
 msgid "Current setting"
 msgstr "Geçerli ayar"
@@ -2555,9 +2780,6 @@ msgstr "%d yap"
 
 msgid "Enter a number from 1 to 255"
 msgstr "1 ile 255 arasında bir sayı girin"
-
-msgid "Turn off"
-msgstr "Kapat"
 
 msgid "64 makes every packet leave like the device's own traffic"
 msgstr "64, her paketin cihazın kendi trafiği gibi çıkmasını sağlar"
@@ -3078,9 +3300,6 @@ msgstr "Kill switch açılsın mı?"
 msgid "Turn the kill switch off?"
 msgstr "Kill switch kapatılsın mı?"
 
-msgid "Turn on"
-msgstr "Aç"
-
 msgid "unknown"
 msgstr "bilinmiyor"
 
@@ -3534,6 +3753,9 @@ msgstr "Gösterge paneli bilgisi alınamadı"
 msgid "The modem is restarting (network locks or a SIM switch): no live signal right now"
 msgstr "Modem yeniden başlıyor (ağ kilitleri ya da SIM geçişi): şu an canlı sinyal yok"
 
+msgid "The modem channels are busy with other readings; the live signal follows shortly"
+msgstr "Modem kanalları başka okumalarla meşgul; canlı sinyal birazdan gelir"
+
 msgid "Live signal read failed"
 msgstr "Canlı sinyal okunamadı"
 
@@ -3660,6 +3882,9 @@ msgstr "Geçersiz USB ağ modu"
 msgid "Invalid USB network scope"
 msgstr "Geçersiz USB ağ süresi"
 
+msgid "Invalid USB network name"
+msgstr "Geçersiz USB ağ adı"
+
 msgid "Unknown USB setting"
 msgstr "Bilinmeyen USB ayarı"
 
@@ -3761,6 +3986,21 @@ msgstr "Paket bağdaştırıcısı geçerli bir yanıt vermedi"
 
 msgid "Invalid packages operation"
 msgstr "Geçersiz paket işlemi"
+
+msgid "Login protection is not available on this system"
+msgstr "Giriş koruması bu sistemde yok"
+
+msgid "Invalid request"
+msgstr "Geçersiz istek"
+
+msgid "The setting could not be saved"
+msgstr "Ayar kaydedilemedi"
+
+msgid "Not enabled: not a current code of the app"
+msgstr "Açılmadı: uygulamanın geçerli bir kodu değil"
+
+msgid "The 2FA secret could not be made or read"
+msgstr "2FA anahtarı oluşturulamadı ya da okunamadı"
 
 msgid "The sizes parameter must be 0 or 1"
 msgstr "sizes parametresi 0 veya 1 olmalıdır"
@@ -3948,9 +4188,6 @@ msgstr "mu300-extra bu sistemde yok"
 msgid "Unknown VPN setting"
 msgstr "Bilinmeyen VPN ayarı"
 
-msgid "The setting could not be saved"
-msgstr "Ayar kaydedilemedi"
-
 msgid "The number of lines is 1 to 1000"
 msgstr "Satır sayısı 1 ile 1000 arasında olmalı"
 
@@ -3969,6 +4206,9 @@ msgstr "Radyo ayarına uymadı"
 
 msgid "The data roaming setting could not be saved"
 msgstr "Veri dolaşımı ayarı kaydedilemedi"
+
+msgid "The hotspot country could not be set"
+msgstr "Hotspot ülkesi ayarlanamadı"
 
 msgid "The hotspot setting is saved, but the wireless reload failed"
 msgstr "Erişim noktası ayarı kaydedildi ancak kablosuz yeniden yükleme başarısız oldu"
@@ -4326,33 +4566,3 @@ msgstr "Bu dosya kurulu olandan eski: bunun için onay gerekiyor"
 
 msgid "The release source was not changed"
 msgstr "Sürüm kaynağı değiştirilmedi"
-
-msgid "No SIM card"
-msgstr "SIM kart yok"
-
-msgid "Roaming now"
-msgstr "Şu an dolaşımda"
-
-msgid "Home network"
-msgstr "Ev şebekesi"
-
-msgid "The modem channels are busy with other readings; the live signal follows shortly"
-msgstr "Modem kanalları başka okumalarla meşgul; canlı sinyal birazdan gelir"
-
-msgid "Name on a Linux computer"
-msgstr "Linux bilgisayardaki adı"
-
-msgid "usb0 (the default)"
-msgstr "usb0 (varsayılan)"
-
-msgid "eth0, as with Android"
-msgstr "eth0, Android’deki gibi"
-
-msgid "NCM + RNDIS: one cable that works on old and new Windows, macOS and Linux. Newer Windows and Linux show two network adapters. A kernel without RNDIS makes NCM alone."
-msgstr "NCM + RNDIS: eski ve yeni Windows, macOS ve Linux’ta çalışan tek kablo. Yeni Windows ve Linux iki ağ bağdaştırıcısı gösterir. RNDIS’i olmayan bir çekirdek yalnızca NCM kurar."
-
-msgid "eth0: the computer gets an address from the maker's range, as Android gives it, and Linux names the link eth0 rather than usb0. Windows and macOS are not affected."
-msgstr "eth0: bilgisayar, Android’in verdiği gibi üreticinin aralığından bir adres alır ve Linux bağlantıyı usb0 yerine eth0 olarak adlandırır. Windows ve macOS etkilenmez."
-
-msgid "Invalid USB network name"
-msgstr "Geçersiz USB ağ adı"

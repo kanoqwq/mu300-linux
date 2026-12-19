@@ -1,11 +1,18 @@
 # Shared SIM preference storage. Runtime routing uses /run/mu300/sim-slot, never this preference.
 # The caller sets SIM_CONFIG_U30=1 only after positive U30 Air/OpenWrt identification.
 sim_config_root=${MU300_SIM_ROOT:-}
+# What mu300-reset kept of the SIM choice (/etc/mu300/sim-reset: slot=N, card=N): read only while OpenWrt's wan has no
+# value, which is the first boot after a reset - the card is set before the modem starts, long before the first-boot
+# script that writes wan back (and removes this file) runs. Without it a V50 came back on another card (FINDINGS 244).
+sim_cfg_reset_value() {
+    sed -n "s/^$1=\([0-9]\)\$/\1/p" "$sim_config_root/etc/mu300/sim-reset" 2>/dev/null | head -n 1 | grep .
+}
 sim_cfg_valid() { case "$1" in 0|1) return 0;; *) echo 'SIM slot must be 0 or 1' >&2; return 1;; esac; }
 sim_cfg_default() {
     local slot
     if command -v uci >/dev/null 2>&1; then
         if slot=$(uci -q get network.wan.sim_slot); then :
+        elif slot=$(sim_cfg_reset_value slot); then :
         elif [ "${SIM_CONFIG_U30:-0}" = 1 ]; then
             slot=$(cat "$sim_config_root/etc/mu300-sim-slot" 2>/dev/null || true)
         fi
@@ -50,7 +57,7 @@ sim_cfg_save_default() {
 # them). OpenWrt: network.wan.v50_card, next to sim_slot; other systems: /etc/mu300/v50-card. mu300-sim validates it.
 sim_cfg_card() {
     if command -v uci >/dev/null 2>&1; then
-        uci -q get network.wan.v50_card 2>/dev/null || true
+        uci -q get network.wan.v50_card 2>/dev/null || sim_cfg_reset_value card || true
     else
         cat "$sim_config_root/etc/mu300/v50-card" 2>/dev/null || true
     fi

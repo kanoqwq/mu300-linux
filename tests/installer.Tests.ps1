@@ -179,6 +179,8 @@ Check 'adbkey: plain'       (AdbPubKey $kf) "$key me@my-pc"
 Check 'adbkey: name cleaned' (AdbPubKey $kf) "$key evilreboot"
 [IO.File]::WriteAllText($kf, $key)
 Check 'adbkey: no name'     (AdbPubKey $kf) "$key installer"
+[IO.File]::WriteAllText($kf, "$key`0 @unknown")
+Check 'adbkey: NUL after the key' (AdbPubKey $kf) "$key @unknown"
 [IO.File]::WriteAllText($kf, "ssh-rsa AAAAB3NzaC1yc2E me@my-pc")
 Check 'adbkey: not adb'     (AdbPubKey $kf) ''
 [IO.File]::WriteAllText($kf, ($key.Substring(1)) + ' x')

@@ -82,6 +82,12 @@ msgstr "Inställningar"
 msgid "Logs"
 msgstr "Loggar"
 
+msgid "Security"
+msgstr "Säkerhet"
+
+msgid "Login protection"
+msgstr "Inloggningsskydd"
+
 msgid "Packages after an update"
 msgstr "Paket efter en uppdatering"
 
@@ -150,6 +156,15 @@ msgstr "OK"
 
 msgid "Cancel"
 msgstr "Avbryt"
+
+msgid "Hotspot country"
+msgstr "Surfzonens land"
+
+msgid "The country sets which channels and widths the hotspot may use. Its channel goes back to automatic; a country with no 5 GHz channel outside DFS moves it to 2.4 GHz. Devices on the hotspot are disconnected for a moment."
+msgstr "Landet avgör vilka kanaler och bredder surfzonen får använda. Kanalen går tillbaka till automatisk; ett land utan 5 GHz-kanal utanför DFS flyttar den till 2,4 GHz. Enheter på surfzonen kopplas från en kort stund."
+
+msgid "Apply"
+msgstr "Verkställ"
 
 msgid "%d s"
 msgstr "%d s"
@@ -649,11 +664,26 @@ msgstr "Permanent"
 msgid "Enable selected protocol"
 msgstr "Aktivera valt protokoll"
 
+msgid "Name on a Linux computer"
+msgstr "Namn på en Linux-dator"
+
+msgid "usb0 (the default)"
+msgstr "usb0 (standard)"
+
+msgid "eth0, as with Android"
+msgstr "eth0, som med Android"
+
 msgid "Save; apply after reboot"
 msgstr "Spara; verkställ efter omstart"
 
 msgid "NCM is the default. Windows does not natively support ECM; RNDIS changes enumeration. With Enable selected protocol off, only your choice is saved. Next reboot only applies once, then returns to NCM."
 msgstr "NCM är standard. Windows stöder inte ECM inbyggt; RNDIS ändrar enumereringen. Med ”Aktivera valt protokoll” av sparas bara ditt val. ”Endast nästa omstart” gäller en gång och återgår sedan till NCM."
+
+msgid "NCM + RNDIS: one cable that works on old and new Windows, macOS and Linux. Newer Windows and Linux show two network adapters. A kernel without RNDIS makes NCM alone."
+msgstr "NCM + RNDIS: en kabel som fungerar med gamla och nya Windows, macOS och Linux. Nyare Windows och Linux visar två nätverkskort. En kärna utan RNDIS skapar bara NCM."
+
+msgid "eth0: the computer gets an address from the maker's range, as Android gives it, and Linux names the link eth0 rather than usb0. Windows and macOS are not affected."
+msgstr "eth0: datorn får en adress från tillverkarens intervall, som Android ger den, och Linux kallar länken eth0 i stället för usb0. Windows och macOS påverkas inte."
 
 msgid "USB adapters"
 msgstr "USB-adaptrar"
@@ -675,9 +705,6 @@ msgstr "Standardkö"
 
 msgid "TCP congestion control"
 msgstr "TCP-överbelastningskontroll"
-
-msgid "Apply"
-msgstr "Verkställ"
 
 msgid "Mainly affects new TCP connections made by this device. Forwarded hotspot and USB client connections do not automatically use BBR."
 msgstr "Påverkar främst nya TCP-anslutningar från den här enheten. Vidarebefordrade anslutningar från hotspot- och USB-klienter använder inte BBR automatiskt."
@@ -835,8 +862,8 @@ msgstr "Formulär (URL-kodat)"
 msgid "Plain text"
 msgstr "Oformaterad text"
 
-msgid "Also {sim} (SIM 1 or SIM 2) and {kind} (sms, test or power)."
-msgstr "Även {sim} (SIM 1 eller SIM 2) och {kind} (sms, test eller power)."
+msgid "Also {sim} (SIM 1 or SIM 2) and {kind} (sms, test, power or call)."
+msgstr "Även {sim} (SIM 1 eller SIM 2) och {kind} (sms, test, power eller call)."
 
 msgid "Received messages are sent on as they reach the SMS pool. A failed delivery is retried after 30 s, then after twice as long each time (an hour at most), ten times in all."
 msgstr "Mottagna meddelanden vidarebefordras när de når SMS-poolen. En misslyckad leverans försöks igen efter 30 s och sedan efter dubbelt så lång tid varje gång (högst en timme), tio gånger totalt."
@@ -873,6 +900,15 @@ msgstr "Meddelanden om batteri och laddare"
 
 msgid "A message to every target when the battery passes 5, 20, 40, 60, 80 or 100 % and when the charger is plugged in or out."
 msgstr "Ett meddelande till varje mål när batteriet passerar 5, 20, 40, 60, 80 eller 100 % och när laddaren ansluts eller kopplas ur."
+
+msgid "Calls"
+msgstr "Samtal"
+
+msgid "Call notices"
+msgstr "Samtalsaviseringar"
+
+msgid "A message to every target when a call comes in, when it is missed and when an answered call ends. {sender} is the caller's number; the sender filters apply to it. The device checks for calls every 3 seconds while this is on."
+msgstr "Ett meddelande till varje mål när ett samtal kommer in, när det är missat och när ett besvarat samtal avslutas. {sender} är uppringarens nummer; avsändarfiltren gäller för det. Medan detta är på kontrollerar enheten samtal var 3:e sekund."
 
 msgid "Webhook"
 msgstr "Webhook"
@@ -931,9 +967,6 @@ msgstr "E-postserver"
 msgid "Port"
 msgstr "Port"
 
-msgid "Security"
-msgstr "Säkerhet"
-
 msgid "User name"
 msgstr "Användarnamn"
 
@@ -981,6 +1014,9 @@ msgstr "Rensa"
 
 msgid "Test"
 msgstr "Test"
+
+msgid "Call"
+msgstr "Samtal"
 
 msgid "Delivery log"
 msgstr "Leveranslogg"
@@ -1057,17 +1093,32 @@ msgstr "Skrivbar"
 msgid "This boot image cannot change the boot"
 msgstr "Den här startavbildningen kan inte ändra starten"
 
+msgid "Remaining this year"
+msgstr "Kvar i år"
+
+msgid "Remaining this cycle"
+msgstr "Kvar i denna period"
+
 msgid "%s of %s"
 msgstr "%s av %s"
+
+msgid "The yearly cap is reached"
+msgstr "Årsgränsen är nådd"
 
 msgid "The monthly cap is reached"
 msgstr "Månadsgränsen är nådd"
 
+msgid "%d%% of the yearly cap is used"
+msgstr "%d%% av årsgränsen använt"
+
 msgid "%d%% of the monthly cap is used"
 msgstr "%d%% av månadsgränsen använt"
 
-msgid "This billing cycle"
-msgstr "Denna faktureringsperiod"
+msgid "Used this year"
+msgstr "Använt i år"
+
+msgid "Used this cycle"
+msgstr "Använt i denna period"
 
 msgid "Link & traffic"
 msgstr "Länk & trafik"
@@ -1084,8 +1135,8 @@ msgstr "Totalt mottaget"
 msgid "Total sent"
 msgstr "Totalt skickat"
 
-msgid "Used today"
-msgstr "Använt i dag"
+msgid "Today"
+msgstr "I dag"
 
 msgid "SIM source"
 msgstr "SIM-källa"
@@ -1345,6 +1396,9 @@ msgstr "används"
 msgid "Uptime %s"
 msgstr "Drifttid %s"
 
+msgid "No SIM card"
+msgstr "Inget SIM-kort"
+
 msgid "Radio off"
 msgstr "Radio av"
 
@@ -1398,6 +1452,12 @@ msgstr "Tillåten"
 
 msgid "Off"
 msgstr "Av"
+
+msgid "Roaming now"
+msgstr "Roaming nu"
+
+msgid "Home network"
+msgstr "Hemnätverk"
 
 msgid "LTE anchor"
 msgstr "LTE-ankare"
@@ -1789,6 +1849,30 @@ msgstr "Detta tar bort DNS-vidarebefordran för ett paket som inte längre är i
 msgid "Repair DNS"
 msgstr "Reparera DNS"
 
+msgid "Unsigned packages"
+msgstr "Osignerade paket"
+
+msgid "OpenWrt installs only packages signed by a key the device trusts. Allowing unsigned packages lets System > Software install a package file you upload, or one from a feed without a signature; only do this for packages from a source you trust."
+msgstr "OpenWrt installerar bara paket som signerats med en nyckel som enheten litar på. Tillåter du osignerade paket kan System > Programvara installera en paketfil du laddar upp eller ett paket från en källa utan signatur; gör det bara för paket från en källa du litar på."
+
+msgid "Unsigned packages are allowed"
+msgstr "Osignerade paket är tillåtna"
+
+msgid "Only signed packages (default)"
+msgstr "Endast signerade paket (standard)"
+
+msgid "Allow signed packages only"
+msgstr "Tillåt endast signerade paket"
+
+msgid "Allow unsigned packages"
+msgstr "Tillåt osignerade paket"
+
+msgid "Allow unsigned packages?"
+msgstr "Tillåta osignerade paket?"
+
+msgid "A package without a valid signature can contain anything, and it runs as root. Allow it only while you install a package you trust, and switch it off again afterwards."
+msgstr "Ett paket utan giltig signatur kan innehålla vad som helst och körs som root. Tillåt det bara medan du installerar ett paket du litar på och stäng av det igen efteråt."
+
 msgid "Packages installed on the device are not part of a release image. An update writes them down, and the new system installs them again at its first boot, once it is online. Until a package is back its settings are set aside."
 msgstr "Paket som installerats på enheten ingår inte i versionens avbild. En uppdatering antecknar dem, och det nya systemet installerar dem igen vid första starten, så snart det är online. Tills ett paket är tillbaka läggs dess inställningar åt sidan."
 
@@ -2028,6 +2112,105 @@ msgstr "LED vid inaktivitet"
 
 msgid "Ignored lines in power.conf: %s"
 msgstr "Ignorerade rader i power.conf: %s"
+
+msgid "Hold a phone to the device now (within a minute)."
+msgstr "Håll nu en telefon mot enheten (inom en minut)."
+
+msgid "Enabled."
+msgstr "Påslaget."
+
+msgid "Not enabled: no tap was seen."
+msgstr "Inte påslaget: ingen beröring sågs."
+
+msgid "Add this to your authenticator app (Google Authenticator, Microsoft Authenticator, Aegis, 1Password, ...): open the link on the phone, or type the key by hand. Keep it secret: anyone who has it can make the codes."
+msgstr "Lägg till detta i din autentiseringsapp (Google Authenticator, Microsoft Authenticator, Aegis, 1Password, ...): öppna länken på telefonen eller skriv nyckeln för hand. Håll den hemlig: alla som har den kan skapa koderna."
+
+msgid "Open in the authenticator app"
+msgstr "Öppna i autentiseringsappen"
+
+msgid "Authenticator app (2FA code)"
+msgstr "Autentiseringsapp (2FA-kod)"
+
+msgid "NFC tap"
+msgstr "NFC-beröring"
+
+msgid "NFC code"
+msgstr "NFC-kod"
+
+msgid "After the password, a login can also ask for a phone held to the device (NFC tap), for a one-time code the phone reads from the NFC tag, or for the code of an authenticator app. Off by default. The serial console and adb never ask."
+msgstr "Efter lösenordet kan en inloggning också kräva en telefon som hålls mot enheten (NFC-beröring), en engångskod som telefonen läser från NFC-taggen eller koden från en autentiseringsapp. Av som standard. Seriekonsolen och adb frågar aldrig."
+
+msgid "This device has no NFC tag: only the authenticator app."
+msgstr "Den här enheten har ingen NFC-tagg: bara autentiseringsappen."
+
+msgid "Method"
+msgstr "Metod"
+
+msgid "To change the method, turn the SSH and LuCI logins off first."
+msgstr "Stäng först av SSH- och LuCI-inloggningsskyddet för att byta metod."
+
+msgid "on the internet (kaandikec.com)"
+msgstr "på internet (kaandikec.com)"
+
+msgid "on this device (no internet needed)"
+msgstr "på den här enheten (inget internet behövs)"
+
+msgid "The phone shows the code"
+msgstr "Telefonen visar koden"
+
+msgid "Show the 2FA key"
+msgstr "Visa 2FA-nyckeln"
+
+msgid "Create the 2FA key"
+msgstr "Skapa 2FA-nyckeln"
+
+msgid "New 2FA key"
+msgstr "Ny 2FA-nyckel"
+
+msgid "Make a new 2FA key?"
+msgstr "Skapa en ny 2FA-nyckel?"
+
+msgid "The app then needs the new key; codes of the old one stop working."
+msgstr "Appen behöver då den nya nyckeln; koder från den gamla slutar fungera."
+
+msgid "Turn off"
+msgstr "Stäng av"
+
+msgid "Turn on"
+msgstr "Slå på"
+
+msgid "Type a current code of your authenticator app first."
+msgstr "Skriv först en aktuell kod från din autentiseringsapp."
+
+msgid "on"
+msgstr "på"
+
+msgid "off"
+msgstr "av"
+
+msgid "Where it applies"
+msgstr "Var det gäller"
+
+msgid "Code of the app, to turn on"
+msgstr "Appens kod, för att slå på"
+
+msgid "SSH logins"
+msgstr "SSH-inloggningar"
+
+msgid "LuCI logins"
+msgstr "LuCI-inloggningar"
+
+msgid "LuCI logins are on but not in force (a package upgrade replaced LuCI or rpcd files); it is put back within two minutes."
+msgstr "LuCI-inloggningsskyddet är på men inte i kraft (en paketuppgradering ersatte LuCI- eller rpcd-filer); det återställs inom två minuter."
+
+msgid "Reset pin"
+msgstr "Återställningsknapp"
+
+msgid "Held 10 seconds with a pin: the settings go back to the release's (network, Wi-Fi, LuCI, the login protection; the password too), then the device restarts. Yours are kept aside: mu300-reset undo brings them back. Pressed 5 times: the device restarts into Android. Files, installed packages and the VPN settings stay."
+msgstr "Hållen i 10 sekunder med en nål: inställningarna går tillbaka till versionens (nätverk, Wi-Fi, LuCI, inloggningsskyddet; även lösenordet), sedan startar enheten om. Dina läggs undan: mu300-reset undo tar tillbaka dem. Tryckt 5 gånger: enheten startar om i Android. Filer, installerade paket och VPN-inställningarna finns kvar."
+
+msgid "Anyone holding the device can use the pin to get past the password and the login protection. Turn it off if that matters more than a way back in."
+msgstr "Den som håller i enheten kan med knappen ta sig förbi lösenordet och inloggningsskyddet. Stäng av den om det väger tyngre än en väg tillbaka."
 
 msgid "Configure how this plugin connects to the current Unisoc OpenWrt platform. Changes do not require editing the dashboard, AT, locks or SMS pages."
 msgstr "Ställ in hur detta plugin ansluter till den aktuella Unisoc OpenWrt-plattformen. Ändringar kräver ingen redigering av sidorna för panel, AT, lås eller SMS."
@@ -2390,8 +2573,17 @@ msgstr "Den här sidan öppnades via HTTPS, och terminalen levereras via HTTP p�
 msgid "The data usage could not be read"
 msgstr "Dataförbrukningen kunde inte läsas"
 
-msgid "Today"
-msgstr "I dag"
+msgid "Year"
+msgstr "År"
+
+msgid "Month"
+msgstr "Månad"
+
+msgid "Used"
+msgstr "Använt"
+
+msgid "Days left this year"
+msgstr "Dagar kvar i år"
 
 msgid "Days left in this cycle"
 msgstr "Dagar kvar i perioden"
@@ -2411,11 +2603,17 @@ msgstr "Månadsgräns"
 msgid "%s, warning at %d%%"
 msgstr "%s, varning vid %d%%"
 
+msgid "Yearly cap"
+msgstr "Årsgräns"
+
 msgid "Daily quota"
 msgstr "Daglig kvot"
 
 msgid "The monthly cap is reached: mobile data was turned off. It comes back on when the next cycle starts."
 msgstr "Månadsgränsen är nådd: mobildata stängdes av. Den slås på igen när nästa period börjar."
+
+msgid "The yearly cap is reached: mobile data was turned off. It comes back on when the next year starts."
+msgstr "Årsgränsen är nådd: mobildata stängdes av. Den slås på igen när nästa år börjar."
 
 msgid "The daily quota is reached: mobile data was turned off. It comes back on at midnight."
 msgstr "Den dagliga kvoten är nådd: mobildata stängdes av. Den slås på igen vid midnatt."
@@ -2483,6 +2681,15 @@ msgstr "Stäng av mobildata vid den dagliga kvoten"
 msgid "When today reaches the daily quota, mobile data is turned off until midnight, the quota is raised or this is turned off again. Turning mobile data back on by hand keeps it on until the next reboot."
 msgstr "När dagens förbrukning når den dagliga kvoten stängs mobildata av till midnatt, tills kvoten höjs eller detta stängs av igen. Slår du på mobildata för hand förblir den på till nästa omstart."
 
+msgid "What the operator shows as left is used: the count is corrected to the cap minus it."
+msgstr "Det operatören visar som kvar räknas som använt: räkningen korrigeras till gränsen minus det."
+
+msgid "Turn mobile data off at the yearly cap"
+msgstr "Stäng av mobildata vid årsgränsen"
+
+msgid "When this year reaches the yearly cap, mobile data is turned off: no internet through the operator until the next year starts, the yearly cap is raised or this is turned off again. Turning mobile data back on by hand keeps it on until the next reboot."
+msgstr "När detta år når årsgränsen stängs mobildata av: inget internet via operatören förrän nästa år börjar, årsgränsen höjs eller detta stängs av igen. Mobildata som slås på igen för hand förblir på till nästa omstart."
+
 msgid "Both ways"
 msgstr "Båda riktningarna"
 
@@ -2501,9 +2708,6 @@ msgstr "Rensa räkningen"
 msgid "Every day and billing cycle counted so far is forgotten. Counting goes on from now."
 msgstr "Alla dagar och faktureringsperioder som räknats hittills glöms. Räkningen fortsätter från nu."
 
-msgid "Billing cycle and cap"
-msgstr "Faktureringsperiod och gräns"
-
 msgid "A billing cycle starts on day"
 msgstr "En faktureringsperiod börjar dag"
 
@@ -2513,11 +2717,20 @@ msgstr "31: på den sista dagen i varje månad"
 msgid "Monthly cap (GB, 0: none)"
 msgstr "Månadsgräns (GB, 0: ingen)"
 
-msgid "Warning at this percentage of the cap"
-msgstr "Varna vid denna procent av gränsen"
+msgid "Warning at this percentage of the cap and the yearly cap"
+msgstr "Varna vid denna procent av gränsen och årsgränsen"
 
 msgid "Daily quota (GB, 0: none)"
 msgstr "Daglig kvot (GB, 0: ingen)"
+
+msgid "Yearly cap (GB, 0: none)"
+msgstr "Årsgräns (GB, 0: ingen)"
+
+msgid "A billing year starts on (MM-DD)"
+msgstr "Ett faktureringsår börjar (MM-DD)"
+
+msgid "For example 01-01; 02-29 is 02-28 in a common year."
+msgstr "Till exempel 01-01; 02-29 är 02-28 under ett vanligt år."
 
 msgid "The cap and the daily quota count"
 msgstr "Vad gränsen och den dagliga kvoten räknar"
@@ -2530,6 +2743,18 @@ msgstr "Använt hittills i denna period (GB)"
 
 msgid "What the operator shows for this cycle (for example when counting started in the middle of it); the count is corrected to it."
 msgstr "Det operatören visar för denna period (till exempel om räkningen började mitt i den); räkningen korrigeras till det."
+
+msgid "Used so far this year (GB)"
+msgstr "Använt hittills i år (GB)"
+
+msgid "Left in this cycle as the operator shows it (GB)"
+msgstr "Kvar i denna period enligt operatören (GB)"
+
+msgid "Left this year as the operator shows it (GB)"
+msgstr "Kvar i år enligt operatören (GB)"
+
+msgid "Billing cycle and cap"
+msgstr "Faktureringsperiod och gräns"
 
 msgid "Current setting"
 msgstr "Aktuell inställning"
@@ -2560,9 +2785,6 @@ msgstr "Sätt %d"
 
 msgid "Enter a number from 1 to 255"
 msgstr "Ange ett tal från 1 till 255"
-
-msgid "Turn off"
-msgstr "Stäng av"
 
 msgid "64 makes every packet leave like the device's own traffic"
 msgstr "Med 64 lämnar varje paket enheten som dess egen trafik"
@@ -3083,9 +3305,6 @@ msgstr "Slå på kill switch?"
 msgid "Turn the kill switch off?"
 msgstr "Slå av kill switch?"
 
-msgid "Turn on"
-msgstr "Slå på"
-
 msgid "unknown"
 msgstr "okänd"
 
@@ -3540,6 +3759,9 @@ msgstr "Panelinformation misslyckades"
 msgid "The modem is restarting (network locks or a SIM switch): no live signal right now"
 msgstr "The modem is restarting (network locks or a SIM switch): no live signal right now"
 
+msgid "The modem channels are busy with other readings; the live signal follows shortly"
+msgstr "Modemets kanaler är upptagna med andra avläsningar; livesignalen kommer strax"
+
 msgid "Live signal read failed"
 msgstr "Läsning av livesignal misslyckades"
 
@@ -3667,6 +3889,9 @@ msgstr "Ogiltigt USB-nätverksläge"
 msgid "Invalid USB network scope"
 msgstr "Ogiltigt omfång för USB-nätverk"
 
+msgid "Invalid USB network name"
+msgstr "Ogiltigt USB-nätverksnamn"
+
 msgid "Unknown USB setting"
 msgstr "Okänd USB-inställning"
 
@@ -3768,6 +3993,21 @@ msgstr "Paketadaptern gav inget giltigt svar"
 
 msgid "Invalid packages operation"
 msgstr "Ogiltig paketåtgärd"
+
+msgid "Login protection is not available on this system"
+msgstr "Inloggningsskydd finns inte på det här systemet"
+
+msgid "Invalid request"
+msgstr "Ogiltig begäran"
+
+msgid "The setting could not be saved"
+msgstr "Inställningen kunde inte sparas"
+
+msgid "Not enabled: not a current code of the app"
+msgstr "Inte påslaget: inte en aktuell kod från appen"
+
+msgid "The 2FA secret could not be made or read"
+msgstr "2FA-nyckeln kunde inte skapas eller läsas"
 
 msgid "The sizes parameter must be 0 or 1"
 msgstr "Parametern sizes måste vara 0 eller 1"
@@ -3955,9 +4195,6 @@ msgstr "mu300-extra finns inte på det här systemet"
 msgid "Unknown VPN setting"
 msgstr "Okänd VPN-inställning"
 
-msgid "The setting could not be saved"
-msgstr "Inställningen kunde inte sparas"
-
 msgid "The number of lines is 1 to 1000"
 msgstr "Antalet rader är 1 till 1000"
 
@@ -3976,6 +4213,9 @@ msgstr "Radion följde inte sin inställning"
 
 msgid "The data roaming setting could not be saved"
 msgstr "Inställningen för dataroaming kunde inte sparas"
+
+msgid "The hotspot country could not be set"
+msgstr "Surfzonens land kunde inte ställas in"
 
 msgid "The hotspot setting is saved, but the wireless reload failed"
 msgstr "Hotspotinställningen är sparad, men omladdningen av trådlöst misslyckades"
@@ -4333,33 +4573,3 @@ msgstr "Den här filen är äldre än det som är installerat: det kräver bekr�
 
 msgid "The release source was not changed"
 msgstr "Utgivningskällan ändrades inte"
-
-msgid "No SIM card"
-msgstr "Inget SIM-kort"
-
-msgid "Roaming now"
-msgstr "Roaming nu"
-
-msgid "Home network"
-msgstr "Hemnätverk"
-
-msgid "The modem channels are busy with other readings; the live signal follows shortly"
-msgstr "Modemets kanaler är upptagna med andra avläsningar; livesignalen kommer strax"
-
-msgid "Name on a Linux computer"
-msgstr "Namn på en Linux-dator"
-
-msgid "usb0 (the default)"
-msgstr "usb0 (standard)"
-
-msgid "eth0, as with Android"
-msgstr "eth0, som med Android"
-
-msgid "NCM + RNDIS: one cable that works on old and new Windows, macOS and Linux. Newer Windows and Linux show two network adapters. A kernel without RNDIS makes NCM alone."
-msgstr "NCM + RNDIS: en kabel som fungerar med gamla och nya Windows, macOS och Linux. Nyare Windows och Linux visar två nätverkskort. En kärna utan RNDIS skapar bara NCM."
-
-msgid "eth0: the computer gets an address from the maker's range, as Android gives it, and Linux names the link eth0 rather than usb0. Windows and macOS are not affected."
-msgstr "eth0: datorn får en adress från tillverkarens intervall, som Android ger den, och Linux kallar länken eth0 i stället för usb0. Windows och macOS påverkas inte."
-
-msgid "Invalid USB network name"
-msgstr "Ogiltigt USB-nätverksnamn"

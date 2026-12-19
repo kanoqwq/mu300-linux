@@ -199,6 +199,18 @@
 		"action": { "type": "view", "path": "mu300/vpn-logs" },
 		"depends": { "acl": [ "luci-app-mu300" ], "fs": { "/mnt/mu300-disk/extra/vpn/bin/mu300-vpn": "executable" } }
 	},
+	"admin/security": {
+		"title": "Security",
+		"order": 70,
+		"action": { "type": "firstchild" },
+		"depends": { "acl": [ "luci-app-mu300" ] }
+	},
+	"admin/security/login": {
+		"title": "Login protection",
+		"order": 1,
+		"action": { "type": "view", "path": "mu300/security" },
+		"depends": { "acl": [ "luci-app-mu300" ] }
+	},
 	"admin/system/mu300-packages": {
 		"title": "Packages after an update",
 		"order": 19,

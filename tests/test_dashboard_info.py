@@ -926,3 +926,40 @@ const self = { lastCell: ''' + json.dumps(last) + r''', servingMeta: {},
         t = self.run_page([{'error': 'Live signal read failed'}], last=self.GOOD)
         self.assertEqual(t['painted'][0]['error'], 'Live signal read failed')
         self.assertEqual(t['fails'], [1])
+
+
+class Stat8Registration(ShellTest):
+    """Issue #471: a modem that says stat 8 while registered on 5G SA, with the serving cell in the same answer, gets
+    the engineering reads (signal, serving cell) like a stat 1. A stat 8 without a cell stays unregistered."""
+
+    def setUp(self):
+        super().setUp()
+        self.stub('uci', 'exit 1')
+        self.stub('fake-at', r"""printf '%s\n' "$*" >> "$STUBLOG/at-commands"
+case "$*" in
+  *AT+CFUN?*)     printf '+CFUN: 1\nOK\n' ;;
+  *AT+CEREG?*)    printf '%s\nOK\n' "$CEREG_REPLY" ;;
+  *AT+C5GREG?*)   printf '%s\nOK\n' "$C5GREG_REPLY" ;;
+  *AT+CESQ*)      printf '+CESQ: 99,99,255,255,255,255,74,54,68\nOK\n' ;;
+  *)              printf 'OK\n' ;;
+esac""")
+        self.log = self.tmp / 'at-commands'
+
+    def commands(self, shell, cereg, c5greg, tag):
+        self.log.unlink(missing_ok=True)
+        r = self.script(shell, CELL, 'fast', MU300_AT=self.stubs / 'fake-at', MU300_DASH_DIR=self.tmp / f'run-{tag}',
+                        MU300_DASH_IDENT_DIR=self.tmp / f'ident-{tag}', MU300_DASH_POOL_DIR=self.tmp / f'pool-{tag}',
+                        CEREG_REPLY=cereg, C5GREG_REPLY=c5greg)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return self.log.read_text() if self.log.exists() else ''
+
+    def test_stat_8_with_a_cell_is_registered(self):
+        for i, shell in enumerate(self.each_shell()):
+            log = self.commands(shell, '+CEREG: 2,8,"88B250","0A642085",11',
+                                '+C5GREG: 0,8,"88B250","88A642085",11,9,01.040000', f'a{i}')
+            self.assertIn('AT+SPENGMD=0,14,1', log)
+
+    def test_stat_8_without_a_cell_is_not(self):
+        for i, shell in enumerate(self.each_shell()):
+            log = self.commands(shell, '+CEREG: 2,8', '+C5GREG: 0,8', f'b{i}')
+            self.assertNotIn('AT+SPENGMD', log)

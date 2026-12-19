@@ -59,7 +59,8 @@ h=$(sha256sum "$tmp" 2>/dev/null) || h=
 [ "${h%% *}" = "$PATCHED" ] || { say "the copy is not the one expected: the stock modem_control"; exit 0; }
 chmod 0755 "$tmp" && mv -f "$tmp" "$stage/modem_control" || { say "cannot place the copy: the stock modem_control"; exit 0; }
 if ! mountpoint -q "$target"; then
-    mount --bind "$stage" "$target" || { say "cannot bind $stage: the stock modem_control"; exit 0; }
+    # (the copy goes with it: mu300-power reads $stage/modem_control as "this charger boot has a CP", #565)
+    mount --bind "$stage" "$target" || { rm -f "$stage/modem_control"; say "cannot bind $stage: the stock modem_control"; exit 0; }
 fi
 say "charger boot with the CP down: loading the CP and CH images (the PM is running)"
 echo /tmp/mu300-coldboot/modem_control

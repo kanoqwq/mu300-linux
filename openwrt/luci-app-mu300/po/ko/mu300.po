@@ -82,6 +82,12 @@ msgstr "설정"
 msgid "Logs"
 msgstr "로그"
 
+msgid "Security"
+msgstr "보안"
+
+msgid "Login protection"
+msgstr "로그인 보호"
+
 msgid "Packages after an update"
 msgstr "업데이트 후 패키지"
 
@@ -150,6 +156,15 @@ msgstr "확인"
 
 msgid "Cancel"
 msgstr "취소"
+
+msgid "Hotspot country"
+msgstr "핫스팟 국가"
+
+msgid "The country sets which channels and widths the hotspot may use. Its channel goes back to automatic; a country with no 5 GHz channel outside DFS moves it to 2.4 GHz. Devices on the hotspot are disconnected for a moment."
+msgstr "국가에 따라 핫스팟이 쓸 수 있는 채널과 대역폭이 정해집니다. 채널은 자동으로 돌아가며, DFS 밖의 5 GHz 채널이 없는 국가는 2.4 GHz로 바꿉니다. 핫스팟에 연결된 기기는 잠시 끊깁니다."
+
+msgid "Apply"
+msgstr "적용"
 
 msgid "%d s"
 msgstr "%d초"
@@ -649,11 +664,26 @@ msgstr "영구"
 msgid "Enable selected protocol"
 msgstr "선택한 프로토콜 사용"
 
+msgid "Name on a Linux computer"
+msgstr "Linux 컴퓨터에서의 이름"
+
+msgid "usb0 (the default)"
+msgstr "usb0 (기본값)"
+
+msgid "eth0, as with Android"
+msgstr "eth0, Android와 같음"
+
 msgid "Save; apply after reboot"
 msgstr "저장 후 재부팅 시 적용"
 
 msgid "NCM is the default. Windows does not natively support ECM; RNDIS changes enumeration. With Enable selected protocol off, only your choice is saved. Next reboot only applies once, then returns to NCM."
 msgstr "기본값은 NCM입니다. Windows는 ECM을 기본적으로 지원하지 않으며, RNDIS는 열거 방식을 바꿉니다. '선택한 프로토콜 사용'이 꺼져 있으면 선택 내용만 저장됩니다. '다음 재부팅에만'은 한 번만 적용된 후 NCM으로 돌아갑니다."
+
+msgid "NCM + RNDIS: one cable that works on old and new Windows, macOS and Linux. Newer Windows and Linux show two network adapters. A kernel without RNDIS makes NCM alone."
+msgstr "NCM + RNDIS: 구형 및 신형 Windows, macOS, Linux에서 모두 동작하는 케이블 하나. 최신 Windows와 Linux에서는 네트워크 어댑터가 두 개 표시됩니다. RNDIS가 없는 커널은 NCM만 만듭니다."
+
+msgid "eth0: the computer gets an address from the maker's range, as Android gives it, and Linux names the link eth0 rather than usb0. Windows and macOS are not affected."
+msgstr "eth0: 컴퓨터가 Android처럼 제조사 범위의 주소를 받고, Linux는 연결 이름을 usb0 대신 eth0으로 정합니다. Windows와 macOS에는 영향이 없습니다."
 
 msgid "USB adapters"
 msgstr "USB 어댑터"
@@ -675,9 +705,6 @@ msgstr "기본 큐"
 
 msgid "TCP congestion control"
 msgstr "TCP 혼잡 제어"
-
-msgid "Apply"
-msgstr "적용"
 
 msgid "Mainly affects new TCP connections made by this device. Forwarded hotspot and USB client connections do not automatically use BBR."
 msgstr "주로 이 장치가 새로 만드는 TCP 연결에 영향을 줍니다. 전달되는 핫스팟 및 USB 클라이언트 연결이 자동으로 BBR을 쓰지는 않습니다."
@@ -835,8 +862,8 @@ msgstr "양식(URL 인코딩)"
 msgid "Plain text"
 msgstr "일반 텍스트"
 
-msgid "Also {sim} (SIM 1 or SIM 2) and {kind} (sms, test or power)."
-msgstr "또한 {sim} (SIM 1 또는 SIM 2)와 {kind} (sms, test 또는 power)."
+msgid "Also {sim} (SIM 1 or SIM 2) and {kind} (sms, test, power or call)."
+msgstr "또한 {sim} (SIM 1 또는 SIM 2)와 {kind} (sms, test, power 또는 call)."
 
 msgid "Received messages are sent on as they reach the SMS pool. A failed delivery is retried after 30 s, then after twice as long each time (an hour at most), ten times in all."
 msgstr "받은 메시지는 SMS 풀에 도착하는 즉시 전달됩니다. 전송에 실패하면 30초 후 다시 시도하고, 이후 매번 두 배 간격(최대 1시간)으로 모두 열 번 시도합니다."
@@ -873,6 +900,15 @@ msgstr "배터리 및 충전기 알림"
 
 msgid "A message to every target when the battery passes 5, 20, 40, 60, 80 or 100 % and when the charger is plugged in or out."
 msgstr "배터리가 5, 20, 40, 60, 80, 100 %를 지나거나 충전기를 꽂거나 뺄 때 모든 대상에 메시지를 보냅니다."
+
+msgid "Calls"
+msgstr "통화"
+
+msgid "Call notices"
+msgstr "통화 알림"
+
+msgid "A message to every target when a call comes in, when it is missed and when an answered call ends. {sender} is the caller's number; the sender filters apply to it. The device checks for calls every 3 seconds while this is on."
+msgstr "전화가 걸려 올 때, 부재중이 될 때, 받은 통화가 끝날 때 모든 대상에 메시지를 보냅니다. {sender}는 발신자 번호이며 발신자 필터가 적용됩니다. 이 기능이 켜져 있는 동안 기기는 3초마다 통화를 확인합니다."
 
 msgid "Webhook"
 msgstr "웹훅"
@@ -931,9 +967,6 @@ msgstr "메일 서버"
 msgid "Port"
 msgstr "포트"
 
-msgid "Security"
-msgstr "보안"
-
 msgid "User name"
 msgstr "사용자 이름"
 
@@ -981,6 +1014,9 @@ msgstr "비우기"
 
 msgid "Test"
 msgstr "테스트"
+
+msgid "Call"
+msgstr "통화"
 
 msgid "Delivery log"
 msgstr "전달 기록"
@@ -1057,17 +1093,32 @@ msgstr "쓰기 가능"
 msgid "This boot image cannot change the boot"
 msgstr "이 부트 이미지로는 부팅 설정을 바꿀 수 없습니다"
 
+msgid "Remaining this year"
+msgstr "올해 남은 양"
+
+msgid "Remaining this cycle"
+msgstr "이번 기간 남은 양"
+
 msgid "%s of %s"
 msgstr "%s / %s"
+
+msgid "The yearly cap is reached"
+msgstr "연간 한도에 도달했습니다"
 
 msgid "The monthly cap is reached"
 msgstr "월 한도에 도달했습니다"
 
+msgid "%d%% of the yearly cap is used"
+msgstr "연간 한도의 %d%% 사용"
+
 msgid "%d%% of the monthly cap is used"
 msgstr "월 한도의 %d%% 사용"
 
-msgid "This billing cycle"
-msgstr "이번 청구 기간"
+msgid "Used this year"
+msgstr "올해 사용량"
+
+msgid "Used this cycle"
+msgstr "이번 기간 사용량"
 
 msgid "Link & traffic"
 msgstr "링크 및 트래픽"
@@ -1084,8 +1135,8 @@ msgstr "총 수신량"
 msgid "Total sent"
 msgstr "총 송신량"
 
-msgid "Used today"
-msgstr "오늘 사용량"
+msgid "Today"
+msgstr "오늘"
 
 msgid "SIM source"
 msgstr "SIM 소스"
@@ -1345,6 +1396,9 @@ msgstr "사용 중"
 msgid "Uptime %s"
 msgstr "가동 시간 %s"
 
+msgid "No SIM card"
+msgstr "SIM 카드 없음"
+
 msgid "Radio off"
 msgstr "무선 꺼짐"
 
@@ -1398,6 +1452,12 @@ msgstr "허용됨"
 
 msgid "Off"
 msgstr "끔"
+
+msgid "Roaming now"
+msgstr "현재 로밍 중"
+
+msgid "Home network"
+msgstr "홈 네트워크"
 
 msgid "LTE anchor"
 msgstr "LTE 앵커"
@@ -1789,6 +1849,30 @@ msgstr "더 이상 설치되어 있지 않은 패키지의 DNS 전달을 제거�
 msgid "Repair DNS"
 msgstr "DNS 복구"
 
+msgid "Unsigned packages"
+msgstr "서명되지 않은 패키지"
+
+msgid "OpenWrt installs only packages signed by a key the device trusts. Allowing unsigned packages lets System > Software install a package file you upload, or one from a feed without a signature; only do this for packages from a source you trust."
+msgstr "OpenWrt는 기기가 신뢰하는 키로 서명된 패키지만 설치합니다. 서명되지 않은 패키지를 허용하면 시스템 > 소프트웨어에서 업로드한 패키지 파일이나 서명 없는 저장소의 패키지를 설치할 수 있습니다. 신뢰할 수 있는 출처의 패키지에만 사용하세요."
+
+msgid "Unsigned packages are allowed"
+msgstr "서명되지 않은 패키지 허용됨"
+
+msgid "Only signed packages (default)"
+msgstr "서명된 패키지만 (기본값)"
+
+msgid "Allow signed packages only"
+msgstr "서명된 패키지만 허용"
+
+msgid "Allow unsigned packages"
+msgstr "서명되지 않은 패키지 허용"
+
+msgid "Allow unsigned packages?"
+msgstr "서명되지 않은 패키지를 허용할까요?"
+
+msgid "A package without a valid signature can contain anything, and it runs as root. Allow it only while you install a package you trust, and switch it off again afterwards."
+msgstr "유효한 서명이 없는 패키지는 무엇이든 담을 수 있으며 root로 실행됩니다. 신뢰하는 패키지를 설치하는 동안에만 허용하고 끝나면 다시 끄세요."
+
 msgid "Packages installed on the device are not part of a release image. An update writes them down, and the new system installs them again at its first boot, once it is online. Until a package is back its settings are set aside."
 msgstr "기기에 설치한 패키지는 릴리스 이미지에 포함되지 않습니다. 업데이트가 이를 기록하고, 새 시스템은 첫 부팅 시 온라인이 되면 다시 설치합니다. 패키지가 돌아올 때까지 설정은 따로 보관됩니다."
 
@@ -2028,6 +2112,105 @@ msgstr "유휴 시 LED"
 
 msgid "Ignored lines in power.conf: %s"
 msgstr "power.conf에서 무시된 줄: %s"
+
+msgid "Hold a phone to the device now (within a minute)."
+msgstr "지금 휴대전화를 기기에 대세요(1분 이내)."
+
+msgid "Enabled."
+msgstr "켜졌습니다."
+
+msgid "Not enabled: no tap was seen."
+msgstr "켜지지 않음: 터치가 감지되지 않았습니다."
+
+msgid "Add this to your authenticator app (Google Authenticator, Microsoft Authenticator, Aegis, 1Password, ...): open the link on the phone, or type the key by hand. Keep it secret: anyone who has it can make the codes."
+msgstr "이것을 인증 앱(Google Authenticator, Microsoft Authenticator, Aegis, 1Password 등)에 추가하세요: 휴대전화에서 링크를 열거나 키를 직접 입력하세요. 비밀로 유지하세요: 이것을 가진 사람은 누구나 코드를 만들 수 있습니다."
+
+msgid "Open in the authenticator app"
+msgstr "인증 앱에서 열기"
+
+msgid "Authenticator app (2FA code)"
+msgstr "인증 앱(2FA 코드)"
+
+msgid "NFC tap"
+msgstr "NFC 터치"
+
+msgid "NFC code"
+msgstr "NFC 코드"
+
+msgid "After the password, a login can also ask for a phone held to the device (NFC tap), for a one-time code the phone reads from the NFC tag, or for the code of an authenticator app. Off by default. The serial console and adb never ask."
+msgstr "비밀번호 다음에 로그인에서 기기에 댄 휴대전화(NFC 터치), 휴대전화가 NFC 태그에서 읽는 일회용 코드 또는 인증 앱의 코드를 추가로 요구할 수 있습니다. 기본값은 꺼짐입니다. 직렬 콘솔과 adb는 절대 묻지 않습니다."
+
+msgid "This device has no NFC tag: only the authenticator app."
+msgstr "이 기기에는 NFC 태그가 없습니다: 인증 앱만 사용할 수 있습니다."
+
+msgid "Method"
+msgstr "방식"
+
+msgid "To change the method, turn the SSH and LuCI logins off first."
+msgstr "방식을 바꾸려면 먼저 SSH와 LuCI 로그인 보호를 끄세요."
+
+msgid "on the internet (kaandikec.com)"
+msgstr "인터넷에서(kaandikec.com)"
+
+msgid "on this device (no internet needed)"
+msgstr "이 기기에서(인터넷 필요 없음)"
+
+msgid "The phone shows the code"
+msgstr "휴대전화가 코드를 표시하는 곳"
+
+msgid "Show the 2FA key"
+msgstr "2FA 키 보기"
+
+msgid "Create the 2FA key"
+msgstr "2FA 키 만들기"
+
+msgid "New 2FA key"
+msgstr "새 2FA 키"
+
+msgid "Make a new 2FA key?"
+msgstr "새 2FA 키를 만들까요?"
+
+msgid "The app then needs the new key; codes of the old one stop working."
+msgstr "앱에 새 키가 필요하며, 이전 키의 코드는 더 이상 작동하지 않습니다."
+
+msgid "Turn off"
+msgstr "끄기"
+
+msgid "Turn on"
+msgstr "켜기"
+
+msgid "Type a current code of your authenticator app first."
+msgstr "먼저 인증 앱의 현재 코드를 입력하세요."
+
+msgid "on"
+msgstr "켜짐"
+
+msgid "off"
+msgstr "꺼짐"
+
+msgid "Where it applies"
+msgstr "적용 대상"
+
+msgid "Code of the app, to turn on"
+msgstr "인증 앱의 코드(켜기용)"
+
+msgid "SSH logins"
+msgstr "SSH 로그인"
+
+msgid "LuCI logins"
+msgstr "LuCI 로그인"
+
+msgid "LuCI logins are on but not in force (a package upgrade replaced LuCI or rpcd files); it is put back within two minutes."
+msgstr "LuCI 로그인 보호가 켜져 있지만 적용되지 않습니다(패키지 업그레이드가 LuCI 또는 rpcd 파일을 교체함). 2분 이내에 복원됩니다."
+
+msgid "Reset pin"
+msgstr "리셋 버튼"
+
+msgid "Held 10 seconds with a pin: the settings go back to the release's (network, Wi-Fi, LuCI, the login protection; the password too), then the device restarts. Yours are kept aside: mu300-reset undo brings them back. Pressed 5 times: the device restarts into Android. Files, installed packages and the VPN settings stay."
+msgstr "핀으로 10초 동안 누르면: 설정이 릴리스의 설정으로 돌아가고(네트워크, Wi-Fi, LuCI, 로그인 보호, 비밀번호도) 기기가 다시 시작됩니다. 기존 설정은 따로 보관됩니다: mu300-reset undo로 되돌릴 수 있습니다. 5번 누르면: 기기가 Android로 다시 시작됩니다. 파일, 설치된 패키지, VPN 설정은 그대로 남습니다."
+
+msgid "Anyone holding the device can use the pin to get past the password and the login protection. Turn it off if that matters more than a way back in."
+msgstr "기기를 손에 든 사람은 누구나 이 버튼으로 비밀번호와 로그인 보호를 우회할 수 있습니다. 되돌아갈 방법보다 그것이 더 중요하다면 끄십시오."
 
 msgid "Configure how this plugin connects to the current Unisoc OpenWrt platform. Changes do not require editing the dashboard, AT, locks or SMS pages."
 msgstr "이 플러그인이 현재 Unisoc OpenWrt 플랫폼에 연결되는 방식을 설정합니다. 변경해도 대시보드, AT, 잠금, SMS 페이지를 수정할 필요는 없습니다."
@@ -2390,8 +2573,17 @@ msgstr "이 페이지는 HTTPS로 열렸고 터미널은 LAN에서 HTTP로 제�
 msgid "The data usage could not be read"
 msgstr "데이터 사용량을 읽을 수 없습니다"
 
-msgid "Today"
-msgstr "오늘"
+msgid "Year"
+msgstr "연도"
+
+msgid "Month"
+msgstr "월"
+
+msgid "Used"
+msgstr "사용량"
+
+msgid "Days left this year"
+msgstr "올해 남은 일수"
 
 msgid "Days left in this cycle"
 msgstr "이번 기간 남은 일수"
@@ -2411,11 +2603,17 @@ msgstr "월 한도"
 msgid "%s, warning at %d%%"
 msgstr "%s, %d%%에서 경고"
 
+msgid "Yearly cap"
+msgstr "연간 한도"
+
 msgid "Daily quota"
 msgstr "일일 한도"
 
 msgid "The monthly cap is reached: mobile data was turned off. It comes back on when the next cycle starts."
 msgstr "월 한도에 도달했습니다: 모바일 데이터를 껐습니다. 다음 기간이 시작되면 다시 켜집니다."
+
+msgid "The yearly cap is reached: mobile data was turned off. It comes back on when the next year starts."
+msgstr "연간 한도에 도달했습니다: 모바일 데이터를 껐습니다. 다음 연도가 시작되면 다시 켜집니다."
 
 msgid "The daily quota is reached: mobile data was turned off. It comes back on at midnight."
 msgstr "일일 한도에 도달했습니다: 모바일 데이터를 껐습니다. 자정에 다시 켜집니다."
@@ -2483,6 +2681,15 @@ msgstr "일일 한도에서 모바일 데이터 끄기"
 msgid "When today reaches the daily quota, mobile data is turned off until midnight, the quota is raised or this is turned off again. Turning mobile data back on by hand keeps it on until the next reboot."
 msgstr "오늘 사용량이 일일 한도에 도달하면 자정까지, 한도를 올리거나 이 기능을 끌 때까지 모바일 데이터가 꺼집니다. 모바일 데이터를 직접 다시 켜면 다음 재부팅까지 켜진 상태로 유지됩니다."
 
+msgid "What the operator shows as left is used: the count is corrected to the cap minus it."
+msgstr "통신사가 남은 양으로 표시하는 값은 사용한 것으로 계산됩니다: 집계는 한도에서 그 값을 뺀 값으로 보정됩니다."
+
+msgid "Turn mobile data off at the yearly cap"
+msgstr "연간 한도에서 모바일 데이터 끄기"
+
+msgid "When this year reaches the yearly cap, mobile data is turned off: no internet through the operator until the next year starts, the yearly cap is raised or this is turned off again. Turning mobile data back on by hand keeps it on until the next reboot."
+msgstr "올해가 연간 한도에 도달하면 모바일 데이터가 꺼집니다: 다음 연도가 시작되거나, 연간 한도를 올리거나, 이 옵션을 다시 끌 때까지 통신사를 통한 인터넷을 사용할 수 없습니다. 모바일 데이터를 수동으로 다시 켜면 다음 재부팅까지 켜진 상태로 유지됩니다."
+
 msgid "Both ways"
 msgstr "양방향"
 
@@ -2501,9 +2708,6 @@ msgstr "집계 지우기"
 msgid "Every day and billing cycle counted so far is forgotten. Counting goes on from now."
 msgstr "지금까지 집계된 모든 날짜와 청구 기간이 삭제됩니다. 지금부터 다시 집계합니다."
 
-msgid "Billing cycle and cap"
-msgstr "청구 기간과 한도"
-
 msgid "A billing cycle starts on day"
 msgstr "청구 기간 시작일"
 
@@ -2513,11 +2717,20 @@ msgstr "31: 매월 마지막 날"
 msgid "Monthly cap (GB, 0: none)"
 msgstr "월 한도 (GB, 0: 없음)"
 
-msgid "Warning at this percentage of the cap"
-msgstr "한도의 이 백분율에서 경고"
+msgid "Warning at this percentage of the cap and the yearly cap"
+msgstr "한도와 연간 한도의 이 백분율에서 경고"
 
 msgid "Daily quota (GB, 0: none)"
 msgstr "일일 한도 (GB, 0: 없음)"
+
+msgid "Yearly cap (GB, 0: none)"
+msgstr "연간 한도 (GB, 0: 없음)"
+
+msgid "A billing year starts on (MM-DD)"
+msgstr "청구 연도 시작일 (MM-DD)"
+
+msgid "For example 01-01; 02-29 is 02-28 in a common year."
+msgstr "예: 01-01. 02-29는 평년에는 02-28입니다."
 
 msgid "The cap and the daily quota count"
 msgstr "한도와 일일 한도의 집계 방식"
@@ -2530,6 +2743,18 @@ msgstr "이번 기간 지금까지 사용량 (GB)"
 
 msgid "What the operator shows for this cycle (for example when counting started in the middle of it); the count is corrected to it."
 msgstr "통신사가 이번 기간에 대해 표시하는 사용량 (예: 기간 중간에 집계를 시작한 경우). 집계가 이 값으로 보정됩니다."
+
+msgid "Used so far this year (GB)"
+msgstr "올해 지금까지 사용량 (GB)"
+
+msgid "Left in this cycle as the operator shows it (GB)"
+msgstr "통신사 표시 기준 이번 기간 남은 양 (GB)"
+
+msgid "Left this year as the operator shows it (GB)"
+msgstr "통신사 표시 기준 올해 남은 양 (GB)"
+
+msgid "Billing cycle and cap"
+msgstr "청구 기간과 한도"
 
 msgid "Current setting"
 msgstr "현재 설정"
@@ -2560,9 +2785,6 @@ msgstr "%d(으)로 설정"
 
 msgid "Enter a number from 1 to 255"
 msgstr "1부터 255까지의 숫자를 입력하세요"
-
-msgid "Turn off"
-msgstr "끄기"
 
 msgid "64 makes every packet leave like the device's own traffic"
 msgstr "64로 하면 모든 패킷이 기기 자체의 트래픽처럼 나갑니다"
@@ -3083,9 +3305,6 @@ msgstr "킬 스위치를 켤까요?"
 msgid "Turn the kill switch off?"
 msgstr "킬 스위치를 끌까요?"
 
-msgid "Turn on"
-msgstr "켜기"
-
 msgid "unknown"
 msgstr "알 수 없음"
 
@@ -3540,6 +3759,9 @@ msgstr "대시보드 정보를 가져오지 못함"
 msgid "The modem is restarting (network locks or a SIM switch): no live signal right now"
 msgstr "The modem is restarting (network locks or a SIM switch): no live signal right now"
 
+msgid "The modem channels are busy with other readings; the live signal follows shortly"
+msgstr "모뎀 채널이 다른 읽기로 사용 중입니다. 실시간 신호가 곧 표시됩니다"
+
 msgid "Live signal read failed"
 msgstr "실시간 신호를 읽지 못함"
 
@@ -3667,6 +3889,9 @@ msgstr "잘못된 USB 네트워크 모드"
 msgid "Invalid USB network scope"
 msgstr "잘못된 USB 네트워크 적용 범위"
 
+msgid "Invalid USB network name"
+msgstr "USB 네트워크 이름이 잘못되었습니다"
+
 msgid "Unknown USB setting"
 msgstr "알 수 없는 USB 설정"
 
@@ -3768,6 +3993,21 @@ msgstr "패키지 어댑터가 유효한 응답을 주지 않았습니다"
 
 msgid "Invalid packages operation"
 msgstr "잘못된 패키지 작업"
+
+msgid "Login protection is not available on this system"
+msgstr "이 시스템에서는 로그인 보호를 사용할 수 없습니다"
+
+msgid "Invalid request"
+msgstr "잘못된 요청"
+
+msgid "The setting could not be saved"
+msgstr "설정을 저장할 수 없습니다"
+
+msgid "Not enabled: not a current code of the app"
+msgstr "켜지지 않음: 앱의 현재 코드가 아닙니다"
+
+msgid "The 2FA secret could not be made or read"
+msgstr "2FA 키를 만들거나 읽을 수 없습니다"
 
 msgid "The sizes parameter must be 0 or 1"
 msgstr "sizes 매개변수는 0 또는 1이어야 합니다"
@@ -3955,9 +4195,6 @@ msgstr "mu300-extra가 이 시스템에 없습니다"
 msgid "Unknown VPN setting"
 msgstr "알 수 없는 VPN 설정"
 
-msgid "The setting could not be saved"
-msgstr "설정을 저장할 수 없습니다"
-
 msgid "The number of lines is 1 to 1000"
 msgstr "줄 수는 1에서 1000 사이여야 합니다"
 
@@ -3976,6 +4213,9 @@ msgstr "무선이 설정을 따르지 않았습니다"
 
 msgid "The data roaming setting could not be saved"
 msgstr "데이터 로밍 설정을 저장할 수 없습니다"
+
+msgid "The hotspot country could not be set"
+msgstr "핫스팟 국가를 설정할 수 없습니다"
 
 msgid "The hotspot setting is saved, but the wireless reload failed"
 msgstr "핫스팟 설정은 저장했지만 무선 다시 불러오기에 실패했습니다"
@@ -4333,33 +4573,3 @@ msgstr "이 파일은 설치된 버전보다 오래되었습니다: 확인이 �
 
 msgid "The release source was not changed"
 msgstr "릴리스 소스가 변경되지 않았습니다"
-
-msgid "No SIM card"
-msgstr "SIM 카드 없음"
-
-msgid "Roaming now"
-msgstr "현재 로밍 중"
-
-msgid "Home network"
-msgstr "홈 네트워크"
-
-msgid "The modem channels are busy with other readings; the live signal follows shortly"
-msgstr "모뎀 채널이 다른 읽기로 사용 중입니다. 실시간 신호가 곧 표시됩니다"
-
-msgid "Name on a Linux computer"
-msgstr "Linux 컴퓨터에서의 이름"
-
-msgid "usb0 (the default)"
-msgstr "usb0 (기본값)"
-
-msgid "eth0, as with Android"
-msgstr "eth0, Android와 같음"
-
-msgid "NCM + RNDIS: one cable that works on old and new Windows, macOS and Linux. Newer Windows and Linux show two network adapters. A kernel without RNDIS makes NCM alone."
-msgstr "NCM + RNDIS: 구형 및 신형 Windows, macOS, Linux에서 모두 동작하는 케이블 하나. 최신 Windows와 Linux에서는 네트워크 어댑터가 두 개 표시됩니다. RNDIS가 없는 커널은 NCM만 만듭니다."
-
-msgid "eth0: the computer gets an address from the maker's range, as Android gives it, and Linux names the link eth0 rather than usb0. Windows and macOS are not affected."
-msgstr "eth0: 컴퓨터가 Android처럼 제조사 범위의 주소를 받고, Linux는 연결 이름을 usb0 대신 eth0으로 정합니다. Windows와 macOS에는 영향이 없습니다."
-
-msgid "Invalid USB network name"
-msgstr "USB 네트워크 이름이 잘못되었습니다"

@@ -5,6 +5,9 @@ miscserver path -- while the modem's NV still holds both IMEIs. The vendor's bac
 `imei-diag` makes the same read (no write) and `cell` asks it only when AT+CGSN gave nothing usable. The answers
 here are the bytes the modem sends, with the test's own IMEI in place of the unit's."""
 import json
+import os
+import subprocess
+import time
 import shutil
 import unittest
 
@@ -105,7 +108,7 @@ esac""")
             shutil.rmtree(d, ignore_errors=True)
         r = self.script(shell, CELL, 'full', MU300_AT=self.stubs / 'fake-at', MU300_IMEI_DIAG=DIAG,
                         MU300_DIAG_DEV=self.diag, MU300_DASH_DIR=run, MU300_DASH_IDENT_DIR=ident,
-                        MU300_DASH_POOL_DIR=self.tmp / f'pool-{tag}')
+                        MU300_DASH_POOL_DIR=self.tmp / f'pool-{tag}', MU300_DIAG_RUN=self.tmp / f'diagrun-{tag}')
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(r.stdout + r.stderr, '')
         return json.loads((run / 'cell.json').read_text())['ident'], ident
@@ -137,9 +140,90 @@ esac""")
                 shutil.rmtree(d, ignore_errors=True)
             (self.tmp / 'at').unlink(missing_ok=True)
             env = dict(MU300_AT=self.stubs / 'fake-at', MU300_IMEI_DIAG=DIAG, MU300_DIAG_DEV=self.diag,
-                       MU300_DASH_DIR=run, MU300_DASH_IDENT_DIR=ident, MU300_DASH_POOL_DIR=self.tmp / 'pool-l0')
+                       MU300_DASH_DIR=run, MU300_DASH_IDENT_DIR=ident, MU300_DASH_POOL_DIR=self.tmp / 'pool-l0', MU300_DIAG_RUN=self.tmp / 'diagrun-l0')
             for _ in range(2):
                 r = self.script(shell, CELL, 'full', **env)
                 self.assertEqual(r.returncode, 0, r.stderr)
             self.assertEqual(json.loads((run / 'cell.json').read_text())['ident']['imei'], '012345678901237')
             self.assertEqual(1, (self.tmp / 'at').read_text().count('AT+CGSN'))
+
+
+class DiagCannotHoldTheRound(ShellTest):
+    """Issue #500: a read of /dev/sdiag_nr that never returns (D state, deaf to SIGKILL) held the identity phase, the
+    collect lock with it, and the page at "Modem busy" until a reboot."""
+
+    def setUp(self):
+        super().setUp()
+        self.stub('uci', 'exit 1')
+        self.stub('fake-at', r"""case "$*" in
+  *AT+CEREG?*)    printf '+CEREG: 2,1,"1A2B","01234567",7\nOK\n' ;;
+  *AT+CGSN*)      printf '000000000000000\nOK\n' ;;
+  *AT+CIMI*)      printf '286016012345678\nOK\n' ;;
+  *AT+CCID*)      printf '+CCID: 8990011234567890123\nOK\n' ;;
+  *)              printf 'OK\n' ;;
+esac""")
+        # a diag reader that never comes back; each start is logged
+        self.stub('hung-diag', 'echo "$1" >> "$STUBLOG/diag-starts"; exec sleep 30')
+        self.stub('diag-log', 'echo "$1" >> "$STUBLOG/diag-starts"; echo 123456789012345')
+
+    def tearDown(self):
+        subprocess.run(['pkill', '-f', str(self.stubs / 'hung-diag')], capture_output=True)
+        super().tearDown()
+
+    def env(self, **extra):
+        e = dict(MU300_AT=self.stubs / 'fake-at', MU300_DASH_DIR=self.tmp / 'run', MU300_DASH_IDENT_DIR=self.tmp / 'ident',
+                 MU300_DASH_POOL_DIR=self.tmp / 'pool', MU300_DIAG_RUN=self.tmp / 'diagrun')
+        e.update(extra)
+        return super().env(**e)
+
+    def starts(self):
+        f = self.tmp / 'diag-starts'
+        return f.read_text().split() if f.exists() else []
+
+    def test_a_hung_diag_read_ends_neither_the_round_nor_the_lock(self):
+        shell = self.shells[0]
+        for n in range(2):
+            t = time.time()
+            r = subprocess.run(shell + [str(CELL), 'full'], capture_output=True, text=True, timeout=60,
+                               env=self.env(MU300_IMEI_DIAG=self.stubs / 'hung-diag'))
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertLess(time.time() - t, 15)
+            self.assertFalse((self.tmp / 'run' / 'collect.lck').exists())
+            self.assertTrue((self.tmp / 'run' / 'cell.json').exists())
+        # the reader still stuck from the first round is not joined by a second one
+        self.assertEqual(self.starts(), ['0'])
+
+    def test_known_imeis_are_not_read_again(self):
+        ident = self.tmp / 'ident'; ident.mkdir()
+        sim = ident / 'sim.json'
+        sim.write_text('{"ts":1,"slot":0,"mfg":null,"model":null,"fw":null,"imei":"123456789012345",'
+                       '"imei1":"123456789012345","imei2":"543210987654321","imsi":"286016012345678",'
+                       '"iccid":"8990011234567890123"}\n')
+        os.utime(sim, (1, 1))     # expired: the identity is read again, the IMEIs are not
+        for shell in self.each_shell():
+            r = subprocess.run(shell + [str(CELL), 'full'], capture_output=True, text=True, timeout=60,
+                               env=self.env(MU300_IMEI_DIAG=self.stubs / 'diag-log'))
+            self.assertEqual(r.returncode, 0, r.stderr)
+            got = json.loads((self.tmp / 'run' / 'cell.json').read_text())['ident']
+            self.assertEqual((got['imei1'], got['imei2']), ('123456789012345', '543210987654321'))
+        self.assertEqual(self.starts(), [])
+
+    @unittest.skipUnless(os.path.isdir('/proc/self'), 'needs /proc')
+    def test_an_old_lock_of_a_live_holder_is_taken_over(self):
+        run = self.tmp / 'run'; lock = run / 'collect.lck'; lock.mkdir(parents=True)
+        holder = subprocess.Popen(['sh', '-c', 'sleep 30; :', '/usr/libexec/unisoc-modem/cell'])
+        try:
+            (lock / 'pid').write_text(f'{holder.pid}\n')
+            time.sleep(0.3)   # the holder's cmdline names cell from now on (a plain `sleep 30` would be exec'd)
+            # a fresh lock of a live holder is respected: no round
+            r = subprocess.run(self.shells[0] + [str(CELL), 'full'], capture_output=True, text=True, timeout=60,
+                               env=self.env(MU300_IMEI_DIAG=self.stubs / 'diag-log'))
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertFalse((run / 'cell.json').exists())
+            os.utime(lock, (time.time() - 600, time.time() - 600))
+            r = subprocess.run(self.shells[0] + [str(CELL), 'full'], capture_output=True, text=True, timeout=60,
+                               env=self.env(MU300_IMEI_DIAG=self.stubs / 'diag-log'))
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertTrue((run / 'cell.json').exists())
+        finally:
+            holder.kill()

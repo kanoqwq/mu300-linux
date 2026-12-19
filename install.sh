@@ -253,7 +253,7 @@ fetch_vpn_module() {
 }
 
 # adb shell/exec-out read stdin; never let them eat the answers typed (or piped) into this script
-su_do() { adb shell "su -c '$1'" </dev/null | tr -d '\r'; }
+su_do() { adb shell "$SU -c '$1'" </dev/null | tr -d '\r'; }
 
 # Never stream a binary through `adb exec-out "su -c ..."`. On some devices su gives the command a pty, and
 # the tty layer's ONLCR rewrites every LF as CRLF: the bytes arrive inflated by about one in 256 and nothing
@@ -315,6 +315,7 @@ fi
 . "$TOP/tools/linux-mode.sh"
 . "$TOP/tools/usb-adb.sh"
 require_android
+find_su             # su is not always on adb shell's PATH (tools/linux-mode.sh)
 adb_prop() { adb shell getprop "$1" </dev/null 2>/dev/null | tr -d '\r' | head -n1; }
 # The bootloader's lock is a warning and never a refusal (the owner's decision of 2026-10-13, FINDINGS 71): Linux
 # needs a device that boots a modified boot image, and that is an unlocked bootloader or a locked one with a patched
@@ -335,12 +336,12 @@ if [ -n "$PROGRESS_FD" ]; then
     info bootloader.state "$BL_STATE"
     info bootloader.verified "$(adb_prop ro.boot.verifiedbootstate)"
     if [ "$(su_do 'id -u')" = 0 ]; then
-        info root yes; info root.su "$(adb shell su -v </dev/null 2>/dev/null | tr -d '\r' | head -n1)"
+        info root yes; info root.su "$(adb shell "$SU -v" </dev/null 2>/dev/null | tr -d '\r' | head -n1)"
     else
         info root no
     fi
 fi
-[ "$(su_do 'id -u')" = 0 ] || die "$(t 'su does not work on the device')"
+require_root
 usb_adb_only        # adb alone on USB for this run, no MTP (tools/usb-adb.sh); back at the end while in Android
 model="$(su_do 'getprop ro.product.model') / $(su_do 'getprop ro.product.device')"
 echo "$(t 'device: {1}' "$model")"
@@ -351,6 +352,11 @@ echo "$(t 'device: {1}' "$model")"
 # taken for an F50 (a V50 that is not all three is refused, not asked about), and only with a mainline kernel.
 # --- model begin
 case "$model" in
+    "MU5352 / MU5352")
+        [ "$(su_do 'getprop ro.board.platform')" = ums9620 ] || die 'M3/MU5352 requires the ums9620 platform'
+        DEVICE=u30air
+        info device.label 'ZTE M3 (MU5352)'
+        echo 'ZTE M3 (MU5352): U30 Air hardware profile' ;;
     "V50 / MU3351"|*" / MU3351"|"V50 / "*)
         [ "$model" = "V50 / MU3351" ] && [ "$(su_do 'getprop ro.board.platform')" = ums9620 ] ||
             die "$(t 'This looks like a ZTE V50 but is not one this installer knows (model V50, device MU3351, platform ums9620): {1}' "$model")"
@@ -1304,5 +1310,16 @@ progress done result ok boot_os "$BOOT_OS" systems "$OSES" ip "$IP" release "${R
 echo "  $(t 'USB network: {1}   SSH: {2}' $IP "$([ "$BOOT_OS" = ubuntu ] && echo ubuntu@$IP || echo root@$IP, LuCI http://$IP)")"
 echo "  $(t 'switch systems: mu300-os {1}   back to Android: mu300-next-boot android' "$(echo "$OSES" | tr ' ' '|')")"
 echo "  $(t 'back to Linux from Android (with Magisk): su -c mu300-linux')"
+# the reset pin, where nobody misses it (mu300-reset; README "The reset pin")
+echo
+echo "  ==================================================================="
+echo "  $(t 'RESET PIN (the hole on the device), in Linux:')"
+echo "  $(t '  held 10 s: settings back to the release, then a restart; the password')"
+echo "  $(t '  is the default again: OpenWrt root has none (empty), Ubuntu ubuntu/ubuntu')"
+echo "  $(t '  pressed 5 times: restart into Android')"
+echo "  $(t '  undo a reset: mu300-reset undo   turn the pin off: mu300-reset pin off')"
+echo "  ==================================================================="
+echo
 echo "  $(t 'News and new releases are on the Telegram channel of the project, you can follow it: {1}' https://t.me/mu300project)"
+echo "  $(t 'Questions and help: the Telegram group of the project: {1}' https://t.me/mu300projectchat)"
 adb reboot </dev/null

@@ -5,10 +5,12 @@
  * Watches every /dev/input/event* that has keys and prints, flushed at once:
  *   <code> short      released before the long-press time
  *   <code> long       still held when the long-press time is reached (once; nothing on its release)
+ *   <code> xlong      still held when the -x time is reached too (once; with -x only: the reset pin's 10 s)
  *   0 tick            every -t seconds (the LED timeout of mu300-buttons runs on these)
  * Codes are Linux key codes: 116 KEY_POWER, 138 the U30 Air's Wi-Fi key, 114/115 volume.
  *
- * usage: mu300-keys [-l MS] [-t SEC]   (long press: MS milliseconds, default 3000; tick: none by default)
+ * usage: mu300-keys [-l MS] [-x MS] [-t SEC]   (long press: MS milliseconds, default 3000; -x: none by default;
+ *                                             tick: none by default)
  * SPDX-License-Identifier: MIT
  */
 #include <dirent.h>
@@ -43,19 +45,22 @@ static int has_keys(int fd)
 
 int main(int argc, char **argv)
 {
-	long long hold = 3000, tick = 0, next_tick = 0;
+	long long hold = 3000, xhold = 0, tick = 0, next_tick = 0;
 	static long long down[MAXKEY + 1];	/* press time, 0: not held */
 	static char reported[MAXKEY + 1];	/* "long" already printed for this press */
+	static char xreported[MAXKEY + 1];	/* "xlong" already printed for this press */
 	struct pollfd pfd[MAXDEV];
 	int n = 0, opt;
 
-	while ((opt = getopt(argc, argv, "l:t:")) != -1) {
+	while ((opt = getopt(argc, argv, "l:t:x:")) != -1) {
 		if (opt == 'l')
 			hold = atoll(optarg);
+		else if (opt == 'x')
+			xhold = atoll(optarg);
 		else if (opt == 't')
 			tick = atoll(optarg) * 1000;
 		else {
-			fprintf(stderr, "usage: mu300-keys [-l MS] [-t SEC]\n");
+			fprintf(stderr, "usage: mu300-keys [-l MS] [-x MS] [-t SEC]\n");
 			return 2;
 		}
 	}
@@ -100,6 +105,13 @@ int main(int argc, char **argv)
 				if (timeout < 0 || left < timeout)
 					timeout = (int)left;
 			}
+			if (down[k] && xhold > 0 && !xreported[k]) {
+				long long left = down[k] + xhold - t;
+				if (left < 0)
+					left = 0;
+				if (timeout < 0 || left < timeout)
+					timeout = (int)left;
+			}
 		}
 		if (tick > 0) {
 			long long left = next_tick - t;
@@ -120,6 +132,10 @@ int main(int argc, char **argv)
 				printf("%d long\n", k);
 				reported[k] = 1;
 			}
+			if (down[k] && xhold > 0 && !xreported[k] && t - down[k] >= xhold) {
+				printf("%d xlong\n", k);
+				xreported[k] = 1;
+			}
 		}
 		for (int i = 0; i < n; i++) {
 			if (!(pfd[i].revents & POLLIN))
@@ -135,6 +151,7 @@ int main(int argc, char **argv)
 				if (ev[j].value == 1) {		/* press */
 					down[k] = t;
 					reported[k] = 0;
+					xreported[k] = 0;
 				} else if (ev[j].value == 0 && down[k]) {	/* release */
 					if (!reported[k])
 						printf("%d short\n", k);

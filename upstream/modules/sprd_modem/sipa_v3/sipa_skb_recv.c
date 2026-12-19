@@ -158,10 +158,10 @@ static void sipa_alloc_mem(struct sipa_skb_receiver *receiver, u32 chan,
 	skb_mem->page = page;
 	skb_mem->dma_addr = dma_map_single(receiver->dev,
 					   skb_mem->virt, size,
-					   DMA_FROM_DEVICE);
+					   DMA_BIDIRECTIONAL);
 	if (dma_mapping_error(receiver->dev, skb_mem->dma_addr)) {
 		dev_err(receiver->dev, "sipa alloc mem dma map err\n");
-		kfree(skb_mem);
+		devm_kfree(receiver->dev, skb_mem);
 		__free_pages(page, order);
 		return;
 	}
@@ -198,8 +198,21 @@ static void sipa_prepare_free_node(struct sipa_skb_receiver *receiver, u32 chan)
 				goto out;
 			}
 
+			dma_sync_single_range_for_cpu(receiver->dev,
+						      dma_addr, 0,
+						      SIPA_RECV_BUF_LEN,
+						      DMA_BIDIRECTIONAL);
 			skb = build_skb(virt, SIPA_RECV_BUF_LEN);
+			if (!skb) {
+				dev_err(receiver->dev, "sipa prepare build_skb err\n");
+				i--;
+				goto out;
+			}
 			page_ref_inc(skb_mem->page);
+			dma_sync_single_range_for_device(receiver->dev,
+							 dma_addr, 0,
+							 SIPA_RECV_BUF_LEN,
+							 DMA_BIDIRECTIONAL);
 			sipa_put_recv_array_node(fill_arrays, skb,
 						 dma_addr, false);
 
@@ -273,22 +286,25 @@ static void sipa_fill_free_fifo_node(struct sipa_skb_receiver *receiver,
 
 		ready = false;
 		for (j = 0; j < SIPA_PER_PAGE_CAPACITY; j++) {
-			skb = build_skb((void *)(skb_mem->virt +
-						 j * SIPA_RECV_BUF_LEN),
-					SIPA_RECV_BUF_LEN);
-			page_ref_inc(skb_mem->page);
 			dma_addr = skb_mem->dma_addr + j * SIPA_RECV_BUF_LEN;
 			if (!dma_addr) {
 				dev_err(receiver->dev, "dma_addr is null\n");
-				dev_kfree_skb_any(skb);
 				break;
 			}
 
-			dma_sync_single_range_for_device(receiver->dev,
-							 dma_addr,
-							 0,
-							 SIPA_RECV_BUF_LEN,
-							 DMA_TO_DEVICE);
+			dma_sync_single_range_for_cpu(receiver->dev,
+						      dma_addr,
+						      0,
+						      SIPA_RECV_BUF_LEN,
+						      DMA_BIDIRECTIONAL);
+			skb = build_skb((void *)(skb_mem->virt +
+						 j * SIPA_RECV_BUF_LEN),
+					SIPA_RECV_BUF_LEN);
+			if (!skb) {
+				dev_err(receiver->dev, "fill fifo build_skb err\n");
+				break;
+			}
+			page_ref_inc(skb_mem->page);
 
 			item = sipa_hal_get_rx_node_wptr(receiver->dev, id,
 							 success_cnt);
@@ -298,6 +314,11 @@ static void sipa_fill_free_fifo_node(struct sipa_skb_receiver *receiver,
 				break;
 			}
 
+			dma_sync_single_range_for_device(receiver->dev,
+							 dma_addr,
+							 0,
+							 SIPA_RECV_BUF_LEN,
+							 DMA_BIDIRECTIONAL);
 			sipa_put_recv_array_node(fill_array, skb,
 						 dma_addr, false);
 			item->address = dma_addr;
@@ -343,6 +364,7 @@ static int sipa_fill_free_node_by_alloc_skb(struct sipa_skb_receiver *receiver,
 			if (dma_mapping_error(receiver->dev, dma_addr)) {
 				dev_err(receiver->dev,
 					"prepare free node dma map err\n");
+				dev_kfree_skb_any(skb);
 				break;
 			}
 		} else {
@@ -355,6 +377,8 @@ static int sipa_fill_free_node_by_alloc_skb(struct sipa_skb_receiver *receiver,
 						 id, success_cnt);
 		if (!item) {
 			dev_err(receiver->dev, "item is null\n");
+			dma_unmap_single(receiver->dev, dma_addr,
+					 SIPA_RECV_BUF_LEN, DMA_FROM_DEVICE);
 			dev_kfree_skb_any(skb);
 			break;
 		}
@@ -455,13 +479,30 @@ static int sipa_fill_remaining_node(struct sipa_skb_receiver *receiver,
 		cnt = SIPA_PER_PAGE_CAPACITY;
 
 	for (i = 0; i < cnt; i++) {
-		skb = build_skb((void *)(skb_mem->virt +
-					 i * SIPA_RECV_BUF_LEN),
-				SIPA_RECV_BUF_LEN);
-		page_ref_inc(skb_mem->page);
 		dma_addr = skb_mem->dma_addr + i * SIPA_RECV_BUF_LEN;
 		if (!dma_addr) {
 			dev_err(receiver->dev, "dma_addr is null\n");
+			break;
+		}
+
+		dma_sync_single_range_for_cpu(receiver->dev,
+					      dma_addr,
+					      0,
+					      SIPA_RECV_BUF_LEN,
+					      DMA_BIDIRECTIONAL);
+		skb = build_skb((void *)(skb_mem->virt +
+					 i * SIPA_RECV_BUF_LEN),
+				SIPA_RECV_BUF_LEN);
+		if (!skb) {
+			dev_err(receiver->dev, "fill remaining build_skb err\n");
+			break;
+		}
+		page_ref_inc(skb_mem->page);
+
+		item = sipa_hal_get_rx_node_wptr(receiver->dev, id, i);
+		if (!item) {
+			dev_err(receiver->dev, "item is null\n");
+			dev_kfree_skb_any(skb);
 			break;
 		}
 
@@ -469,16 +510,10 @@ static int sipa_fill_remaining_node(struct sipa_skb_receiver *receiver,
 						 dma_addr,
 						 0,
 						 SIPA_RECV_BUF_LEN,
-						 DMA_TO_DEVICE);
+						 DMA_BIDIRECTIONAL);
 
 		sipa_put_recv_array_node(fill_array, skb,
 					 dma_addr, false);
-
-		item = sipa_hal_get_rx_node_wptr(receiver->dev, id, i);
-		if (!item) {
-			dev_err(receiver->dev, "item is null\n");
-			break;
-		}
 
 		item->address = dma_addr;
 		item->offset = NET_SKB_PAD;
@@ -739,9 +774,6 @@ struct sk_buff *sipa_recv_skb(struct sipa_skb_receiver *receiver,
 		goto status_err;
 	}
 
-	if (!sipa_check_recv_node_value(node, addr, receiver, id, recv_skb))
-		goto recv_err;
-
 	if (need_unmap) {
 		dma_unmap_single(receiver->dev, addr,
 				 SIPA_RECV_BUF_LEN,
@@ -750,10 +782,14 @@ struct sk_buff *sipa_recv_skb(struct sipa_skb_receiver *receiver,
 		dma_sync_single_range_for_cpu(receiver->dev, addr,
 					      0,
 					      SIPA_RECV_BUF_LEN,
-					      DMA_FROM_DEVICE);
-
-		skb_reserve(recv_skb, NET_SKB_PAD);
+					      DMA_BIDIRECTIONAL);
 	}
+
+	if (!sipa_check_recv_node_value(node, addr, receiver, id, recv_skb))
+		goto recv_err;
+
+	if (!need_unmap)
+		skb_reserve(recv_skb, NET_SKB_PAD);
 
 	*netid = node->net_id;
 	*src_id = node->src;
@@ -770,10 +806,6 @@ struct sk_buff *sipa_recv_skb(struct sipa_skb_receiver *receiver,
 
 recv_err:
 	dev_kfree_skb_any(recv_skb);
-	if (need_unmap)
-		dma_unmap_single(receiver->dev, addr,
-				 SIPA_RECV_BUF_LEN,
-				 DMA_FROM_DEVICE);
 tx_node_err:
 	sipa_hal_add_tx_fifo_rptr(receiver->dev, id, 1);
 status_err:

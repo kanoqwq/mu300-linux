@@ -9,6 +9,9 @@
 #   packages act repair_dns  start mu300-user-packages repair-dns in the background (it looks at the port for a
 #                            while): {"ok":1,"started":1}; it may make dnsmasq use the connection's resolvers
 #   packages act dismiss     drop the note: {"ok":1}
+#   packages act untrusted_on|untrusted_off  allow LuCI's package manager to install unsigned packages (apk add
+#                            --allow-untrusted, openwrt/build-rootfs.sh) or not, the default: {"ok":1}
+# get also says "untrusted":0|1, that setting (unisoc_modem.main.apk_allow_untrusted).
 # The operation is checked here again. Names read from the record are kept only when they look like package names
 # and paths only when they are plain paths in etc/; text (the reasons, the DNS note) goes through json_str.
 set -u
@@ -31,8 +34,10 @@ names() {
          END { printf "]" }' "$@"
 }
 
+untrusted() { [ "$(uci -q get unisoc_modem.main.apk_allow_untrusted)" = 1 ] && echo 1 || echo 0; }
 do_get() {
-    [ -x "$CMD" ] || error 'Reinstalling packages is not available on this system'
+    # the unsigned-package setting first: it is there without mu300-user-packages too
+    [ -x "$CMD" ] || { printf '{"ok":1,"recorded":0,"untrusted":%s}\n' "$(untrusted)"; return; }
     if [ ! -s "$D/wanted" ]; then rec=0; else rec=1; fi
     state=$(cat "$D/state" 2>/dev/null | head -n1)
     case $state in pending|running|done|failed|offline|gave-up|skipped) ;; *) state=none ;; esac
@@ -61,12 +66,19 @@ do_get() {
     orph="$orph]"
     if [ -s "$D/dns-note" ]; then dns=$(json_str "$(head -n 3 "$D/dns-note")"); else dns=null; fi
     if [ -d "$LOCK" ]; then running=1; else running=0; fi
-    printf '{"ok":1,"recorded":%s,"state":"%s","summary":%s,"from":%s,"wanted":%s,"done":%s,"pending":%s,"failed":%s,"orphaned":%s,"dns":%s,"running":%s}\n' \
-        "$rec" "$state" "$(json_str "$summary")" "$(json_str_or_null "$from")" "$(names "$D/wanted")" "$(names "$D/done")" \
+    printf '{"ok":1,"untrusted":%s,"recorded":%s,"state":"%s","summary":%s,"from":%s,"wanted":%s,"done":%s,"pending":%s,"failed":%s,"orphaned":%s,"dns":%s,"running":%s}\n' \
+        "$(untrusted)" "$rec" "$state" "$(json_str "$summary")" "$(json_str_or_null "$from")" "$(names "$D/wanted")" "$(names "$D/done")" \
         "$(printf '%s\n' "$pend" | names)" "$failed" "$orph" "$dns" "$running"
 }
 
 do_act() {
+    case ${1:-} in
+        untrusted_on|untrusted_off)
+            [ "$1" = untrusted_on ] && v=1 || v=0
+            uci -q set unisoc_modem.main.apk_allow_untrusted="$v" && uci -q commit unisoc_modem ||
+                error 'The setting could not be saved'
+            printf '{"ok":1}\n'; return ;;
+    esac
     [ -x "$CMD" ] || error 'Reinstalling packages is not available on this system'
     case ${1:-} in
         retry|repair_dns)

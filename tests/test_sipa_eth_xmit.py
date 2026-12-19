@@ -63,6 +63,8 @@ static struct sipa_eth the_eth;
 static void *netdev_priv(struct net_device *d) { (void)d; return &the_eth; }
 static int linearize_fails;
 static int skb_linearize(struct sk_buff *s) { (void)s; return linearize_fails ? -12 : 0; }
+static int cow_fails;
+static int skb_cow_head(struct sk_buff *s, unsigned int h) { (void)s; (void)h; return cow_fails ? -12 : 0; }
 static void dev_kfree_skb_any(struct sk_buff *s) { s->freed = 1; }
 static unsigned int skb_headroom(struct sk_buff *s) { return (unsigned int)(s->data - s->head); }
 static unsigned char *skb_push(struct sk_buff *s, unsigned int n) { s->data -= n; s->len += n; return s->data; }
@@ -76,7 +78,7 @@ static int busy_left;            /* sipa_nic_tx answers -EAGAIN this many times,
 static unsigned int sent_len; static unsigned char sent[256]; static uint16_t sent_check;
 static int sipa_nic_tx(int nic, int dst, int netid, struct sk_buff *s) {
     (void)nic; (void)dst; (void)netid;
-    if (busy_left > 0) { busy_left--; return -11; }
+    if (busy_left > 0) { busy_left--; return -EAGAIN; }
     sent_len = s->len; memcpy(sent, s->data, s->len); sent_check = tcp_hdr(s)->check; return 0;
 }
 static int sipa_nic_check_flow_ctrl(int nic) { (void)nic; return 1; }
@@ -93,6 +95,7 @@ int main(int argc, char **argv) {
     int retries = argc > 1 ? atoi(argv[1]) : 0, rc, n = 0;
     the_eth.state = DEV_ON; the_eth.netdev = &dev; the_eth.stats = &st; the_eth.pdata = &pd;
     linearize_fails = argc > 2;
+    cow_fails = getenv("COW_FAILS") != NULL;
     /* a raw IPv4/TCP packet, as the rawip device gets it: mac_header == network_header, 64 bytes of headroom */
     skb.head = buf; skb.data = buf + 64; skb.len = 40;
     skb.mac_header = skb.network_header = 64; skb.transport_header = 64 + 20;
@@ -143,8 +146,9 @@ class SipaEthXmit(unittest.TestCase):
     def tearDownClass(cls):
         cls.work.cleanup()
 
-    def run_x(self, *args):
-        r = subprocess.run([self.exe, *map(str, args)], capture_output=True, text=True, timeout=30)
+    def run_x(self, *args, env=None):
+        r = subprocess.run([self.exe, *map(str, args)], capture_output=True, text=True, timeout=30,
+                           env=dict(os.environ, **(env or {})))
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         return dict(kv.split('=') for kv in r.stdout.split())
 
@@ -162,6 +166,12 @@ class SipaEthXmit(unittest.TestCase):
         out = self.run_x(0, 'linearize-fails')
         self.assertEqual((out['rc'], out['freed'], out['dropped'], out['sent_len']), ('0', '1', '1', '0'))
 
+
+    def test_no_headroom_for_the_header_drops_it(self):
+        # skb_cow_head cannot make room for the Ethernet header (a shared or cloned skb, no memory): freed, dropped,
+        # and NETDEV_TX_OK, since the qdisc must not send a freed skb again (subezhj's #534)
+        out = self.run_x(0, env={'COW_FAILS': '1'})
+        self.assertEqual((out['rc'], out['freed'], out['dropped'], out['sent_len']), ('0', '1', '1', '0'))
 
 if __name__ == '__main__':
     unittest.main()

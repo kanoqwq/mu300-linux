@@ -1284,7 +1284,10 @@ static int cmd_tarfilter(const char *old, const char *listfile, const char *logf
 /* tarlink OLD NEW < LOG: what tarfilter left out, made in NEW once tar has unpacked the rest - "D PATH": NEW's PATH
  * a second name of OLD's (a copy of it, with its owner, mode and times, where a link cannot be: another filesystem,
  * too many names); "H PATH" "T TARGET": NEW's PATH a second name of NEW's TARGET. The directories they go into get
- * back the times tar gave them. The log must end with tarfilter's "E": else the stream was not whole. */
+ * back the times tar gave them. The log must end with tarfilter's "E": else the stream was not whole.
+ * A directory a file left out goes into, that the archive had no entry for (one packed from a list of files rather
+ * than from a tree, issue #564) and that no file written made, is made as OLD's directory of that name is: only
+ * where OLD has a directory there, every part opened without following a link (and unescape takes plain paths only). */
 /* what is at DNAME already (an earlier archive put a file there: the later one wins, as with tar) goes; never a
  * directory */
 static void clear_way(int dfd, const char *dname, const char *path)
@@ -1299,12 +1302,113 @@ static void clear_way(int dfd, const char *dname, const char *path)
 		die("%s: %s", path, strerror(errno));
 }
 
+/* NEW's directories that tarlink writes into, with the times to give them back at the end */
+static struct pset tl_dirs;
+static struct timespec *tl_times;
+static char **tl_order;
+static size_t tl_n;
+
+static void tl_note(const char *d, const struct stat *ds)
+{
+	pset_add(&tl_dirs, d);
+	tl_times = realloc(tl_times, 2 * (tl_n + 1) * sizeof(*tl_times));
+	tl_order = realloc(tl_order, (tl_n + 1) * sizeof(*tl_order));
+	if (!tl_times || !tl_order)
+		die("out of memory");
+	tl_times[2 * tl_n] = ds->st_atim;
+	tl_times[2 * tl_n + 1] = ds->st_mtim;
+	tl_order[tl_n] = strdup(d);
+	if (!tl_order[tl_n++])
+		die("out of memory");
+}
+
+/* NEW's directory DPATH ("" the root): its times as they are now, once */
+static void tl_record(int droot, const char *dpath)
+{
+	struct stat ds;
+	char *d = strdup(dpath);
+	int r;
+
+	if (!d)
+		die("out of memory");
+	if (pset_find(&tl_dirs, d) < 0) {
+		if (d[0]) {
+			const char *dn;
+			int pf = parent_of(droot, d, &dn, 0);
+
+			r = pf < 0 ? -1 : fstatat(pf, dn, &ds, AT_SYMLINK_NOFOLLOW);
+			if (pf >= 0)
+				close(pf);
+		} else {
+			r = fstat(droot, &ds);
+		}
+		if (r == 0)
+			tl_note(d, &ds);
+	}
+	free(d);
+}
+
+/* the directories PATH is in, in NEW: each one that is missing is made as OLD's of that name is (owner, mode,
+ * extended attributes; OLD's times at the end). Only a directory of OLD is copied, and every part is opened without
+ * following a link: anything else stays the error it was. */
+static void tl_parents(int sroot, int droot, const char *path, const char *new)
+{
+	char *buf = strdup(path), *p, *slash, *last;
+	int fd;
+
+	if (!buf)
+		die("out of memory");
+	last = strrchr(buf, '/');
+	if (!last) {
+		free(buf);
+		return;
+	}
+	*last = 0;
+	fd = dup(droot);
+	if (fd < 0)
+		die("%s", strerror(errno));
+	for (p = buf; p; p = slash ? slash + 1 : NULL) {
+		int next;
+
+		slash = strchr(p, '/');
+		if (slash)
+			*slash = 0;
+		next = openat(fd, p, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+		if (next < 0 && errno == ENOENT) {
+			/* BUF is this directory's path now; the one it goes into keeps the times it had before */
+			struct stat ost;
+			const char *on;
+			char *up = strndup(buf, p > buf ? (size_t)(p - buf - 1) : 0);
+			int of;
+
+			if (!up)
+				die("out of memory");
+			tl_record(droot, up);
+			free(up);
+			of = parent_of(sroot, buf, &on, 0);
+			if (of < 0 || fstatat(of, on, &ost, AT_SYMLINK_NOFOLLOW) || !S_ISDIR(ost.st_mode))
+				die("%s: its directory is not there in %s", path, new);
+			if (mkdirat(fd, p, 0700))
+				die("%s: %s", buf, strerror(errno));
+			copy_meta(of, on, fd, p, &ost, buf);
+			close(of);
+			tl_note(buf, &ost);
+			next = openat(fd, p, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+		}
+		if (next < 0)
+			die("%s: its directory is not there in %s", path, new);
+		if (slash)
+			*slash = '/';
+		close(fd);
+		fd = next;
+	}
+	close(fd);
+	free(buf);
+}
+
 static int cmd_tarlink(const char *old, const char *new)
 {
-	struct pset dirs = { 0 };
-	struct timespec *dtimes = NULL;
-	char **dorder = NULL;
-	size_t ndir = 0, i;
+	size_t i;
 	char *line = NULL, *hpath = NULL;
 	size_t cap = 0;
 	unsigned long long linked = 0, copied = 0;
@@ -1327,7 +1431,7 @@ static int cmd_tarlink(const char *old, const char *new)
 		}
 		if ((kind != 'D' && kind != 'H' && kind != 'T') || line[1] != ' ')
 			die("not a line of tarfilter's log: %s", line);
-		path = unescape(line + 2);
+		path = unescape(line + 2);	/* (refuses a path that is not plain) */
 		if (kind == 'H') {
 			free(hpath);
 			hpath = strdup(path);
@@ -1337,6 +1441,7 @@ static int cmd_tarlink(const char *old, const char *new)
 		}
 		if (kind == 'T' && !hpath)
 			die("a target without its link in the log");
+		tl_parents(sroot, droot, kind == 'T' ? hpath : path, new);
 		/* the directory it goes into: its times as tar left them, once */
 		{
 			char *d = strdup(kind == 'T' ? hpath : path);
@@ -1348,31 +1453,7 @@ static int cmd_tarlink(const char *old, const char *new)
 				*slash = 0;
 			else
 				d[0] = 0;
-			if (pset_find(&dirs, d) < 0) {
-				struct stat ds;
-				int r;
-
-				if (d[0]) {
-					const char *dn;
-					int pf = parent_of(droot, d, &dn, 0);
-
-					r = pf < 0 ? -1 : fstatat(pf, dn, &ds, AT_SYMLINK_NOFOLLOW);
-					if (pf >= 0)
-						close(pf);
-				} else {
-					r = fstat(droot, &ds);
-				}
-				if (r == 0) {
-					pset_add(&dirs, d);
-					dtimes = realloc(dtimes, 2 * (ndir + 1) * sizeof(*dtimes));
-					dorder = realloc(dorder, (ndir + 1) * sizeof(*dorder));
-					if (!dtimes || !dorder)
-						die("out of memory");
-					dtimes[2 * ndir] = ds.st_atim;
-					dtimes[2 * ndir + 1] = ds.st_mtim;
-					dorder[ndir++] = strdup(d);
-				}
-			}
+			tl_record(droot, d);
 			free(d);
 		}
 		if (kind == 'T') {
@@ -1414,15 +1495,15 @@ static int cmd_tarlink(const char *old, const char *new)
 	}
 	if (!ended)
 		die("the log does not end as tarfilter ends it: the archive was not read to its end");
-	for (i = 0; i < ndir; i++) {
-		if (dorder[i][0]) {
+	for (i = 0; i < tl_n; i++) {
+		if (tl_order[i][0]) {
 			const char *dn;
-			int pf = parent_of(droot, dorder[i], &dn, 0);
+			int pf = parent_of(droot, tl_order[i], &dn, 0);
 
-			if (pf < 0 || utimensat(pf, dn, dtimes + 2 * i, AT_SYMLINK_NOFOLLOW))
-				die("%s: times: %s", dorder[i], strerror(errno));
+			if (pf < 0 || utimensat(pf, dn, tl_times + 2 * i, AT_SYMLINK_NOFOLLOW))
+				die("%s: times: %s", tl_order[i], strerror(errno));
 			close(pf);
-		} else if (futimens(droot, dtimes + 2 * i)) {
+		} else if (futimens(droot, tl_times + 2 * i)) {
 			die("%s: times: %s", new, strerror(errno));
 		}
 	}

@@ -71,6 +71,8 @@ else
 	ch_lines="delete wireless.$radio.channels
 delete wireless.$radio.acs_exclude_dfs"
 fi
+# a value in single quotes for uci batch, as in mu300-api: a ' in it would end it there, and swallow the lines after it
+uq() { printf "'%s'" "$(printf '%s' "$1" | sed "s/'/'\\\\''/g")"; }
 uci -q batch <<UCI
 set wireless.$radio.band='$band'
 set wireless.$radio.channel='$CHANNEL'
@@ -86,9 +88,9 @@ set wireless.ap0.network='lan'
 set wireless.ap0.mode='ap'
 set wireless.ap0.uapsd='0'
 set wireless.ap0.ifname='wlan0'
-set wireless.ap0.ssid='$SSID'
+set wireless.ap0.ssid=$(uq "$SSID")
 set wireless.ap0.encryption='psk2'
-set wireless.ap0.key='$PSK'
+set wireless.ap0.key=$(uq "$PSK")
 UCI
 uci commit wireless
 touch "$R/etc/mu300/wifi-configured"

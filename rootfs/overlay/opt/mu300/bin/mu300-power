@@ -679,7 +679,34 @@ enter_charging_boot() {
     bounded "$LEDDL" mu300-led charge on </dev/null >/dev/null 2>&1 || true
     set_state charging-boot "charging boot (LK boot mode charger)"
 }
+# Whether this boot can have a modem once the charging boot ends (#565). LK loads no CP in a charger boot; only
+# mu300-modem-coldboot's copy of modem_control loads it (FINDINGS 196), and only on the modem_control it was checked
+# against: with another one (#494's unit) or /etc/mu300/no-modem-coldboot the CP stays down for the whole boot. And
+# the dual-SIM path (OpenWrt, U30 Air: start_sim2's freeze marker) never starts its card in a charger boot (#491). In
+# either case a wake in place leaves the device without a modem until a reboot, so the key restarts it into a normal
+# boot instead, as the stock charger mode does. CB_WHY says why.
+charging_boot_has_modem() {
+    CB_WHY=
+    [ "$(boot_mode)" = charger ] || return 0
+    if [ -e "$RUNROOT/mu300-radio-freeze" ]; then CB_WHY="the dual-SIM start waits for a normal boot"; return 1; fi
+    if [ ! -e "$RUN/coldboot/modem_control" ]; then
+        CB_WHY="LK loaded no modem and mu300-modem-coldboot did not load one"; return 1
+    fi
+    return 0
+}
+power_restart() {  # power_restart REASON: a clean reboot, once (the key's wake and the daemon may both get here)
+    rm -f "$ST/wake"
+    [ ! -e "$ST/restarting" ] || return 0
+    : > "$ST/restarting"
+    say "$1: restarting"
+    : > "$ST/shutdown"   # the TERM trap must not wake the radios on the way down
+    if is_openwrt; then reboot; else systemctl reboot </dev/null; fi
+}
 leave_charging_boot() {  # leave_charging_boot REASON
+    if ! charging_boot_has_modem; then
+        power_restart "$1, but no modem in this charger boot ($CB_WHY)"
+        return 0
+    fi
     bounded "$LEDDL" mu300-led charge off </dev/null >/dev/null 2>&1 || true
     rm -f "$RUN/charging-boot" "$ST/low-loops" "$ST/unplugged-loops"
     # skipped at boot by the flag; --no-block: its start waits 15 s, the hotspot must not wait for it

@@ -160,6 +160,19 @@ int main(void){
         assert(sprd_ssphy_charger_detect(&phy.phy)==types[i]);
         assert((reg_ctrl&~(BIT(14)|BIT(0)))==0x2f0);   /* the detector's delay fields are left alone */
     }
+    /* a data-only change to the host role keeps the same cable's finished result (kanoqwq e4d80b5b); a real
+     * VBUS edge drops it at once, and the next cable in the host role stays UNKNOWN */
+    for(int i=0;i<3;i++){
+        reset();attach(BIT(2)|BIT(11)|bits[i]);
+        phy.is_host=true;
+        mutex_lock(&phy.dpdm_lock);sprd_ssphy_bc12_role(&phy);mutex_unlock(&phy.dpdm_lock);
+        tick();assert(phy.phy.chg_type==types[i]&&usb_owner&&!attempts);
+        sprd_ssphy_vbus_notify(&phy.phy.vbus_nb,0,NULL);
+        assert(phy.phy.chg_type==UNKNOWN_TYPE);tick();
+        assert(phy.phy.chg_state==USB_CHARGER_ABSENT);
+        attach(BIT(2)|BIT(11)|bits[i]);
+        assert(phy.phy.chg_type==UNKNOWN_TYPE&&!attempts);
+    }
     /* still running: the detector keeps D+/D- until DONE */
     reset();attach(BIT(2));assert(queued&&!usb_owner&&phy.phy.chg_type==UNKNOWN_TYPE);
     reg_status=BIT(2)|BIT(11)|BIT(5);tick();assert(!queued&&usb_owner&&phy.phy.chg_type==CDP_TYPE);

@@ -11,6 +11,8 @@
 # run is taken over. (The Ubuntu side gets this from systemd: starting a oneshot that is already starting is one run.)
 # Based on kanoqwq/mu300-linux@23361ce.
 [ "$ACTION" = change ] && [ "$SOURCE" = unisocwl ] && [ "$EVENT" = FW_ERROR ] || exit 0
+# A charging boot keeps the radio off (issue #510): the next start of the Wi-Fi reopens the chip.
+[ -e /run/mu300/charging-boot ] && exit 0
 
 LOCK=${MU300_WCN_LOCK:-/run/mu300-wcn-reopen.lock}
 take_lock() {

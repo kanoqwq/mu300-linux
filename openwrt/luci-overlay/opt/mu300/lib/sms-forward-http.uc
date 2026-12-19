@@ -22,6 +22,9 @@
 import * as uclient from 'uclient';
 import * as uloop from 'uloop';
 import { stdin } from 'fs';
+// A match that covers the whole value. ucode 2026.07.09 (the OpenWrt 25.12 feed) compiles a pattern with REG_NEWLINE,
+// so ^ and $ also match at a line break: match() alone would accept a value with a second line after a valid one.
+function whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
 
 const CA = '/etc/ssl/certs/ca-certificates.crt';
 let secs = +(getenv('MU300_FWD_TIMEOUT') ?? 15);
@@ -47,7 +50,7 @@ if (!match(url, /^https?:\/\/[^\/[:space:]]+/))
 
 let headers = {};
 for (let i = 1; i < length(lines); i++) {
-	let m = match(lines[i], /^([A-Za-z0-9-]+):[ \t]*(.*)$/);
+	let m = whole(lines[i], /^([A-Za-z0-9-]+):[ \t]*(.*)$/);
 	if (m)
 		headers[m[1]] = m[2];
 }

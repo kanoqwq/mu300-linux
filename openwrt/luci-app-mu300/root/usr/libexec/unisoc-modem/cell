@@ -20,8 +20,10 @@
 #   AT+CESQ             RSRP/RSRQ indexes - the fallback when the engineering mode below says nothing
 #   AT+SPENGMD=0,6,0    Unisoc engineering: LTE serving cell (band/EARFCN/PCI/RSRP/RSRQ/bandwidth/ECI/TAC)
 #   AT+SPENGMD=0,14,1   NR serving cell (band/ARFCN/PCI/RSRP/RSRQ/SINR/MCS/BLER)
-#   AT+SPENGMD=0,6,6    LTE neighbour slots (8 x 12 fields, first 4 per slot are the reading)
-#   AT+SPQ5GNCELLEX     NR neighbour table with real per-cell SINR
+#   AT+SPENGMD=0,6,6    LTE neighbours (up to 8 comma blocks, first 4 values per block are the reading)
+#   AT+SPENGMD=0,14,2   NR neighbour arrays with each cell's band and SINR
+#   AT+SPQ5GNCELLEX     fallback NR neighbour table with real per-cell SINR (no band)
+#   AT+CCED=0,1         LTE Timing Advance (full rounds only, and only while an LTE serving cell is read)
 #   AT+CGEQOSRDP=<cid>  QCI + up/down AMBR of the bearer the WAN uses now (its CID from netifd's live device)
 #   AT+CNUM             the SIM's own number (full rounds only, until one is found; see "own number" below)
 #   AT+SPPAURI?         the IMS public identity, when the SIM has no number
@@ -63,6 +65,12 @@ AT=${MU300_AT:-/usr/libexec/unisoc-modem/at}
 IMEI_DIAG=${MU300_IMEI_DIAG:-/usr/libexec/unisoc-modem/imei-diag}
 IDENT_MAXAGE=21600   # seconds; a SIM change goes through a reboot, 6 h is plenty
 IDENT_RETRY=60       # seconds a partial identity (modem or SIM not ready) is shown before it is asked again
+# A collect lock older than this is stale even when its holder still runs: a round has a 25 s deadline, and a holder
+# past it is stuck in the kernel (issue #500: a read of /dev/sdiag_nr that never returns, in D state, deaf to
+# SIGKILL). mu300dash's collecting() uses the same age.
+LOCK_STALE=${MU300_DASH_LOCK_STALE:-90}
+# the diag reads' own runtime directory: one reader at a time, across every collector (issue #500)
+DIAG_RUN=${MU300_DIAG_RUN:-/run/unisoc-modem-diag}
 
 # a runtime directory someone else made is refused (lib.sh): write nothing
 private_dir "$DIR" || exit 1
@@ -156,6 +164,35 @@ ident_complete() {
         grep -q '"imsi":"[0-9]' "$1" && grep -q '"iccid":"[0-9A-F]' "$1"
 }
 file_age() { echo $(( $(now) - $(date -r "$1" +%s 2>/dev/null || echo 0) )); }
+# ident_field NAME FILE: a 15-digit IMEI field of a cached identity, else nothing
+ident_field() { [ -s "$2" ] && sed -n 's/.*"'"$1"'":"\([0-9]\{15\}\)".*/\1/p' "$2" 2>/dev/null | grep -vx '000000000000000'; }
+# diag_imeis: "IMEI1 IMEI2" from the diag port (imei-diag 0 and 1), or nothing. The port's read can hang for good in
+# the spipe driver (issue #500: sbuf_read never returns, the reader sits in D state and SIGKILL does not end it), and
+# `timeout` cannot end it either. So the reads run in the background, under one lock for every collector, and this
+# waits for them at most 3 s and at most what is left of the round. A reader still stuck from an earlier round keeps
+# the lock, and no second one is started while it lives.
+diag_imeis() {
+    local lck=$DIAG_RUN/lck out=$DIAG_RUN/imeis owner p end
+    [ -x "$IMEI_DIAG" ] || return 0
+    mkdir -p "$DIAG_RUN" 2>/dev/null
+    if ! mkdir "$lck" 2>/dev/null; then
+        owner=$(cat "$lck/pid" 2>/dev/null)
+        [ -n "$owner" ] || return 0                                   # its taking moment (mkdir, then the pid)
+        kill -0 "$owner" 2>/dev/null && return 0                      # a reader runs, or is stuck: not another one
+        rm -rf "$lck"; mkdir "$lck" 2>/dev/null || return 0
+    fi
+    rm -f "$out"
+    ( a=$("$IMEI_DIAG" 0 2>/dev/null); b=$("$IMEI_DIAG" 1 2>/dev/null)
+      printf '%s %s\n' "$a" "$b" > "$out.tmp" && mv "$out.tmp" "$out"; rm -rf "$lck" ) </dev/null >/dev/null 2>&1 &
+    p=$!
+    echo "$p" > "$lck/pid"
+    end=$(( $(now) + 3 )); [ "$end" -le "$DEADLINE" ] || end=$DEADLINE
+    while kill -0 "$p" 2>/dev/null && [ "$(now)" -lt "$end" ]; do
+        sleep 0.2 2>/dev/null || sleep 1
+    done
+    kill -0 "$p" 2>/dev/null && return 0                              # stuck: leave it, and its lock
+    cat "$out" 2>/dev/null
+}
 
 # ------------------------------------------------------------- own number
 # cnum_number: the first number of an AT+CNUM answer, +CNUM: "alpha","number",type[,...]: digits (spaces, dashes and
@@ -199,7 +236,7 @@ take_lock() {  # take_lock DIRVAR - drop overlap, take over a dead holder
     local lock=$1 owner
     while ! mkdir "$lock" 2>/dev/null; do
         owner=$(cat "$lock/pid" 2>/dev/null || true)
-        if alive "$owner"; then
+        if alive "$owner" && [ "$(file_age "$lock")" -le "$LOCK_STALE" ]; then
             exit 0
         fi
         # mkdir and writing pid are two operations. An empty pid here is the
@@ -237,7 +274,13 @@ done
 # the reading it has; kanoqwq's b9f71e72). The background refreshes do not look at the status.
 [ -n "$SLOT" ] || exit 75
 echo $$ > "$SLOT/pid"
-trap 'rm -rf "$LOCK" "$SLOT" 2>/dev/null' EXIT INT TERM
+# only what is still ours: a round taken over as stale (LOCK_STALE) that returns after all must not remove the lock
+# and the slot of the round that took over
+release() {
+    [ "$(cat "$LOCK/pid" 2>/dev/null)" != $$ ] || rm -rf "$LOCK" 2>/dev/null
+    [ "$(cat "$SLOT/pid" 2>/dev/null)" != $$ ] || rm -rf "$SLOT" 2>/dev/null
+}
+trap release EXIT INT TERM
 
 # ------------------------------------------------------------------- identity
 IDENT_JSON=null
@@ -251,7 +294,9 @@ IDENT_JSON=null
 # (No backslash line continuations inside the awk: comma-newline is portable,
 # busybox awk does not promise the GNU one.)
 sp_fragment() {  # sp_fragment MODE LINE [PHYLINE]  (MODE: lte | nr | ltenb)
-    [ -n "$2" ] || { echo null; return; }
+    # no line: null for a serving cell, nothing for the neighbour list (a "null" there became [null] in the page's
+    # neighbour table whenever the modem had no LTE neighbours to report; kanoqwq/mu300-linux@373e191)
+    [ -n "$2" ] || { [ "$1" = ltenb ] || echo null; return; }
     awk -v mode="$1" -v line="$2" -v phy="${3:-}" "$JSON_ESC"'
         function norm(l, arr,   s, n, i) {
             s = l; gsub(/\r/, "", s)
@@ -343,22 +388,63 @@ sp_fragment() {  # sp_fragment MODE LINE [PHYLINE]  (MODE: lte | nr | ltenb)
                 printf "{\"band\":%d,\"arfcn\":%d,\"pci\":%d,\"rsrp\":%s,\"rsrq\":%s,\"sinr\":%s,\"bw_mhz\":%s,\"gnb\":%s,\"cid\":%s,\"ul_mcs\":%s,\"dl_mcs\":%s,\"ul_bler\":%s,\"dl_bler\":%s}",
                     band, arfcn, pci, c1(f(t[3])), c1(f(t[4])), c1(f(t[15])), num(bw),
                     fs(t[8]), fs(t[9]), num(f(t[16])), num(f(t[17])), c1(f(t[18])), c1(f(t[19]))
-            } else {   # ltenb: eight 12-field slots, first four are EARFCN/PCI/RSRP/RSRQ
+            } else {   # ltenb: up to eight neighbours, first four values EARFCN/PCI/RSRP/RSRQ
+                # The modem writes each neighbour as one comma-separated block between the dashes
+                # ("1650,211,-9500,-800,...-46600,123,..."; kanoqwq/mu300-linux@373e191). Eight slots of
+                # twelve dash-separated fields, the layout this parser assumed before, are still read.
                 out = ""
+                csv = (index(t[0], ",") > 0)
                 for (s = 0; s < 8; s++) {
-                    b = s*12; if (b+3 >= n) break
-                    earfcn = f(t[b]); pci = f(t[b+1])
+                    if (csv) {
+                        if (s >= n) break
+                        if (split(t[s], row, ",") < 4) continue
+                        earfcn = f(row[1]); pci = f(row[2]); rsrp = f(row[3]); rsrq = f(row[4])
+                    } else {
+                        b = s*12; if (b+3 >= n) break
+                        earfcn = f(t[b]); pci = f(t[b+1]); rsrp = f(t[b+2]); rsrq = f(t[b+3])
+                    }
                     if (earfcn == 0 && pci == 0) continue
                     out = out sprintf("{\"rat\":\"lte\",\"band\":%d,\"arfcn\":%d,\"pci\":%d,\"rsrp\":%s,\"rsrq\":%s},",
-                        lteband(earfcn), earfcn, pci, c1(f(t[b+2])), c1(f(t[b+3])))
+                        lteband(earfcn), earfcn, pci, c1(rsrp), c1(rsrq))
                 }
                 sub(/,$/, "", out); print (out == "" ? "" : out)
             }
         }'
 }
 
-nr_neighbours() {  # SPQ5GNCELLEX CSV: serving 8-tuple, count at index 8, then 8-tuples (arfcn,pci,rsrp,rsrq,sinr,..)
+# nr_neighbours LINE [SOURCE]
+#   SOURCE spengmd: AT+SPENGMD=0,14,2, dash-separated comma arrays band/ARFCN/PCI/RSRP/RSRQ/SINR (centi-dB, "+" for
+#                   a negative value after the normalisation below): the modem's own band for every cell
+#                   (kanoqwq/mu300-linux@373e191)
+#   otherwise       SPQ5GNCELLEX CSV: serving 8-tuple, count at index 8, then 8-tuples (arfcn,pci,rsrp,rsrq,sinr,..),
+#                   no band: it is guessed from the ARFCN
+nr_neighbours() {
     [ -n "$1" ] || { echo ""; return; }
+    if [ "${2:-}" = spengmd ]; then
+        awk -v line="$1" '
+            function signed(v) { gsub(/\+/, "-", v); return v + 0 }
+            BEGIN {
+                gsub(/\r/, "", line); gsub(/ /, "", line)
+                gsub(/,-/, ",+", line); gsub(/--/, "-+", line); sub(/^-/, "+", line)
+                if (split(line, field, "-") < 6) exit
+                count = split(field[1], bands, ",")
+                a = split(field[2], arfcns, ","); if (a < count) count = a
+                a = split(field[3], pcis, ","); if (a < count) count = a
+                a = split(field[4], rsrps, ","); if (a < count) count = a
+                a = split(field[5], rsrqs, ","); if (a < count) count = a
+                a = split(field[6], sinrs, ","); if (a < count) count = a
+                out = ""
+                for (i = 1; i <= count && i <= 16; i++) {
+                    if (bands[i] !~ /^[0-9]+$/ || arfcns[i] !~ /^[0-9]+$/ || pcis[i] !~ /^[0-9]+$/) continue
+                    if (rsrps[i] !~ /^\+?[0-9]+$/ || rsrqs[i] !~ /^\+?[0-9]+$/ || sinrs[i] !~ /^\+?[0-9]+$/) continue
+                    if (bands[i] + 0 == 0 || arfcns[i] + 0 == 0) continue
+                    out = out sprintf("{\"rat\":\"nr\",\"band\":%d,\"arfcn\":%d,\"pci\":%d,\"rsrp\":%.1f,\"rsrq\":%.1f,\"sinr\":%.1f},",
+                        bands[i], arfcns[i], pcis[i], signed(rsrps[i]) / 100, signed(rsrqs[i]) / 100, signed(sinrs[i]) / 100)
+                }
+                sub(/,$/, "", out); print out
+            }'
+        return
+    fi
     awk -v line="$1" '
         function nrband(fr,   a,b,r,i,n) {
             n = split("1:422000-434000 3:361000-376000 5:173800-178800 8:185000-192000 28:151600-160600 40:460000-480000 41:499200-537999 78:620000-653333 77:620000-680000 79:693334-733333", a, " ")
@@ -515,6 +601,15 @@ bearer_qos() {
     printf '%s\n' "$reply"
 }
 
+# cced_ta: the LTE Timing Advance of an AT+CCED=0,1 answer, or nothing. The answer is one line of eight fields,
+# "+CCED: <mcc>,<mnc>,<tac>,<cell id>,<?>,<earfcn>,<rsrp index>,<TA>" (F50 on LTE: "+CCED: 286,03,43417,88103723,0,1279,37,18");
+# the TA is the eighth, 0..1282 in steps of 16 Ts (78.125 m of distance each; 3GPP 36.213 4.2.3). Any other shape,
+# or a value outside that range (65535 while the modem has none), is no reading. From DeeJayMX/mu300-linux@330b4f9d.
+cced_ta() {
+    sed -n 's/^+CCED: *//p' | head -n1 | tr -d ' \r' | awk -F',' '
+        NF == 8 && $8 ~ /^[0-9]+$/ && $8 + 0 <= 1282 { print $8 + 0 }'
+}
+
 qos_fragment() {  # "+CGEQOSRDP: 1,9,..OK" (this modem glues OK onto the line)
     [ -n "$1" ] || { echo null; return; }
     printf '%s\n' "$1" | sed 's/OK$//; s/^+CGEQOSRDP: *//' | awk -F',' '
@@ -542,7 +637,15 @@ R4=$(printf '%s\n' "$CEREG" | tr -d '"' | awk -F',' '{ gsub(/ /,"",$2); print $2
 R5=$(printf '%s\n' "$C5GREG" | tr -d '"' | awk -F',' '{ gsub(/ /,"",$2); print $2 }')
 REGISTERED=0
 case "$R4:$R5" in 1:*|5:*|10:*|*:1|*:5|*:10) REGISTERED=1 ;; esac
-SP_LTE=; SP_LTEPHY=; SP_NR=; SP_LN=; SP_NRNB=; QOS=; COPS=
+# Issue #471: some firmware (a U30 Air on 5G SA, China Telecom) says stat 8 ("emergency only" in 27.007) while it is
+# registered, data up, with the serving cell's TAC and cell ID in the same answer. A stat 8 that names a cell counts.
+if [ "$REGISTERED" = 0 ]; then
+    for L in "$CEREG" "$C5GREG"; do
+        printf '%s\n' "$L" | tr -d '"' | awk -F',' '{ gsub(/ /,"",$2); gsub(/ /,"",$3); gsub(/ /,"",$4)
+            exit !($2 == "8" && $3 ~ /^[0-9A-Fa-f]+$/ && $4 ~ /^[0-9A-Fa-f]+$/) }' && REGISTERED=1
+    done
+fi
+SP_LTE=; SP_LTEPHY=; SP_NR=; SP_LN=; SP_NRNB=; SP_NRNB_SOURCE=; QOS=; COPS=
 if [ "$REGISTERED" = 1 ]; then
     SP_LTE=$(at 'AT+SPENGMD=0,6,0' 2 | grep -v '^AT' | grep -- '-' | head -n1)
     SP_LTEPHY=$(at 'AT+SPENGMD=0,0,6' 2 | grep -v '^AT' | grep -- '-' | head -n1)
@@ -553,7 +656,13 @@ if [ "$MODE" = full ]; then
     OPN=$(operator_name "$COPS")
     if [ "$REGISTERED" = 1 ]; then
         SP_LN=$(at 'AT+SPENGMD=0,6,6' 2 | grep -v '^AT' | grep -- '-' | head -n1)
-        SP_NRNB=$(at 'AT+SPQ5GNCELLEX' 2 | sed -n 's/^+SPQ5GNCELLEX: *//p' | head -n1)
+        # the modem's own NR neighbour arrays first (they carry the band), SPQ5GNCELLEX when it has none
+        SP_NRNB=$(at 'AT+SPENGMD=0,14,2' 2 | grep -v '^AT' | grep -- '-' | head -n1)
+        SP_NRNB_SOURCE=spengmd
+        if [ -z "$SP_NRNB" ]; then
+            SP_NRNB=$(at 'AT+SPQ5GNCELLEX' 2 | sed -n 's/^+SPQ5GNCELLEX: *//p' | head -n1)
+            SP_NRNB_SOURCE=spq
+        fi
         QOS=$(bearer_qos)
     fi
     # The 6 h cache on flash holds a complete identity only: IMEI, IMSI and ICCID all read. A round where the modem
@@ -577,10 +686,14 @@ if [ "$MODE" = full ]; then
         # Some U30 Air firmware answers AT+CGSN with fifteen zeros -- on both SIM slots, and through the vendor's
         # own miscserver path -- while the NV holds both IMEIs and the diag port reads them (FINDINGS 220). The
         # panel shows the module's two IMEIs, so read both; the active slot's one still has AT+CGSN as fallback.
-        i_imei1=; i_imei2=
-        if [ -x "$IMEI_DIAG" ]; then
-            i_imei1=$("$IMEI_DIAG" 0 2>/dev/null)
-            i_imei2=$("$IMEI_DIAG" 1 2>/dev/null)
+        # The NV's IMEIs never change: an earlier complete identity (even an expired one) already has them, and the
+        # diag port is read only when it does not. That read can hang in the kernel (issue #500), so it never holds
+        # this round: diag_imeis waits for it a few seconds at most and leaves a stuck reader behind.
+        i_imei1=$(ident_field imei1 "$IDENT"); i_imei2=$(ident_field imei2 "$IDENT")
+        if [ -z "$i_imei1" ] || [ -z "$i_imei2" ]; then
+            read -r i_imei1 i_imei2 <<EOF_DIAG
+$(diag_imeis)
+EOF_DIAG
         fi
         case $i_imei in ''|000000000000000)
             if [ "$SIM_SLOT" = 0 ]; then i_imei=$i_imei1; else i_imei=$i_imei2; fi ;;
@@ -655,16 +768,20 @@ printf '{"ts":%d,"cfun":%s,"reg":%s,"reg5g":%s,"sig_src":"%s","sig":%s,"lte":%s,
 # the full tier: everything else the page needs only every few seconds
 LN=$(sp_fragment ltenb "$SP_LN")
 [ "$LN" != null ] || LN=
-NN=$(nr_neighbours "$SP_NRNB")
+NN=$(nr_neighbours "$SP_NRNB" "$SP_NRNB_SOURCE")
 # one neighbour list, NR first (the page shows NR cells at the top)
 if [ -n "$NN" ] && [ -n "$LN" ]; then NEIGH="[$NN,$LN]"
 elif [ -n "$NN" ]; then NEIGH="[$NN]"
 elif [ -n "$LN" ]; then NEIGH="[$LN]"
 else NEIGH=null; fi
 
+# the LTE Timing Advance: one command, full rounds only, and only with an LTE serving cell (on 5G SA there is none)
+TA=
+[ "$LTE" = null ] || TA=$(at 'AT+CCED=0,1' 2 | cced_ta)
+
 COPSJ=$(cops_fragment "$COPS" "$(printf '%s\n' "$OPN" | sed -n 1p)" "$(printf '%s\n' "$OPN" | sed -n 2p)")
 QOSJ=$(qos_fragment "$QOS")
 
-printf '{"ts":%d,"cfun":%s,"reg":%s,"reg5g":%s,"operator":%s,"sig_src":"%s","sig":%s,"lte":%s,"nr":%s,"qos":%s,"neigh":%s,"ident":%s,"msisdn":%s,"msisdn_src":%s}\n' \
+printf '{"ts":%d,"cfun":%s,"reg":%s,"reg5g":%s,"operator":%s,"sig_src":"%s","sig":%s,"lte":%s,"nr":%s,"qos":%s,"neigh":%s,"ident":%s,"msisdn":%s,"msisdn_src":%s,"lte_ta":%s}\n' \
     "$(now)" "$CFUNN" "$REG" "$REG5" "$COPSJ" "$SRC" "$SIG" "$LTE" "$NR" "$QOSJ" "$NEIGH" "$IDENT_JSON" \
-    "$(qs "$i_msisdn")" "$(qs "$i_msisdn_src")" > "$CELL.part" && mv "$CELL.part" "$CELL"
+    "$(qs "$i_msisdn")" "$(qs "$i_msisdn_src")" "$(n_or_null "$TA")" > "$CELL.part" && mv "$CELL.part" "$CELL"

@@ -198,7 +198,8 @@ class Pages(unittest.TestCase):
             self.assertIn('../install/', s)
             self.assertIn('web-installer/app.js', s)
             self.assertIn('aria-current="page"', s)
-            self.assertEqual(s.count('https://t.me/mu300project'), 1, f'{lang}: the Telegram line of the footer')
+            self.assertEqual(s.count('"https://t.me/mu300project"'), 1, f'{lang}: the Telegram channel line of the footer')
+            self.assertEqual(s.count('"https://t.me/mu300projectchat"'), 1, f'{lang}: the Telegram group line of the footer')
             found = re.findall(r'<h2 id="([a-z-]+)"', s)
             ids = ids or found
             self.assertEqual(found, ids, lang)
@@ -350,7 +351,10 @@ console.log("MIRROR-OK " + Object.keys(m.files).length);
 
     def test_linked_from_the_navigation_the_install_page_and_the_sitemap(self):
         for p in sorted((TOP / 'site').rglob('index.html')):
-            self.assertRegex(p.read_text(encoding='utf-8'), r'<a href="[^"]*web-installer/"', str(p))
+            text = p.read_text(encoding='utf-8')
+            if '<meta name="robots" content="noindex' in text:
+                continue   # a utility page outside the site's navigation (login/: the NFC login code)
+            self.assertRegex(text, r'<a href="[^"]*web-installer/"', str(p))
         for pre in ('', 'tr/', 'zh/'):
             self.assertIn('<a href="../web-installer/">', (TOP / 'site' / pre / 'install/index.html').read_text(encoding='utf-8'))
         self.assertEqual((TOP / 'site/sitemap.xml').read_text().count('web-installer/'), 5)

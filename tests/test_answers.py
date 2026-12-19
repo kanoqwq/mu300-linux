@@ -449,6 +449,20 @@ class Check(Device):
             self.assertIn('Nothing was written.', r.stdout)
             self.assert_nothing_written()
 
+    def test_m3_profile(self):
+        for shell in self.each_shell():
+            self.device(model='MU5352', device='MU5352', platform='ums9620', slot='b', locked='1', verified='green')
+            r, ev, facts = self.check(shell)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertEqual(facts['device.kind'], 'u30air')
+            self.assertEqual(facts['device.label'], 'ZTE M3 (MU5352)')
+            self.assertEqual((facts['slot.android'], facts['slot.linux']), ('b', 'a'))
+            self.assert_nothing_written()
+            self.device(model='MU5352', device='MU5352', platform='mt6789')
+            r, ev, facts = self.check(shell)
+            self.assertNotEqual(r.returncode, 0)
+            self.assert_nothing_written()
+
     def test_the_other_device_and_slot(self):
         for shell in self.each_shell():
             self.device(model='U30_Air', device='U30Air', slot='b', locked='1', verified='green')
@@ -476,14 +490,43 @@ class Check(Device):
             self.assertIn("UYARI: Bootloader kilitli. TrustOS'u yamaladınız mı?", r.stdout)
 
     def test_no_root_is_said_before_it_stops(self):
+        # Magisk that has not allowed the Shell (su on PATH, refused), and a device never rooted (no su anywhere)
         for shell in self.each_shell():
+            for su_path in ('su', None):
+                self.device(root=False, su_path=su_path)
+                r, ev, facts = self.check(shell)
+                self.assertEqual(r.returncode, 1)
+                self.assertEqual(facts['root'], 'no')
+                self.assertEqual(facts['device.model'], 'F50 / MU300')       # what needs no root is there all the same
+                self.assertEqual(facts['bootloader.locked'], '0')
+                self.assertEqual(ev[-1]['event'], 'error')
+                self.assertTrue(ev[-1]['message'].startswith('no root access: su does not work over adb on this device'))
+                for what in ('Select and Patch a File', 'Magisk > Superuser and allow Shell', 'tap Grant'):
+                    self.assertIn(what, ev[-1]['message'])
+                    self.assertIn(what, r.stderr)
+                self.assertIn('checking root (su)', r.stdout)
+                # a refused su on PATH is not tried again under other names: Magisk would ask once more for each
+                self.assertEqual([c['argv'] for c in self.calls() if '/debug_ramdisk/su -c' in ' '.join(c['argv'])], [])
+                self.assert_nothing_written()
+
+    def test_no_root_in_turkish_and_chinese(self):
+        for lang, want in (('tr', 'root erişimi yok'), ('zh', '没有 root 权限')):
             self.device(root=False)
-            r, ev, facts = self.check(shell)
+            r = self.run_script(['sh'], 'install.sh', '--check', MU300_NONINTERACTIVE=1, MU300_LANG=lang)
             self.assertEqual(r.returncode, 1)
-            self.assertEqual(facts['root'], 'no')
-            self.assertEqual(facts['device.model'], 'F50 / MU300')       # what needs no root is there all the same
-            self.assertEqual(facts['bootloader.locked'], '0')
-            self.assertEqual(ev[-1], {'event': 'error', 'message': 'su does not work on the device'})
+            self.assertIn(want, r.stderr, lang)
+
+    def test_su_only_at_debug_ramdisk(self):
+        # Android 13 with Magisk: su is not on adb shell's PATH, only at /debug_ramdisk/su (Tangweirui2021's fork)
+        for shell in self.each_shell():
+            self.device(su_path='/debug_ramdisk/su')
+            r, ev, facts = self.check(shell)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertEqual(ev[-1], {'event': 'done', 'result': 'ok'})
+            self.assertEqual((facts['root'], facts['root.su']), ('yes', '27.0:MAGISKSU'))
+            su = [' '.join(c['argv']) for c in self.calls() if ' -c ' in ' '.join(c['argv'])]
+            self.assertTrue(su)
+            self.assertEqual([a for a in su if 'shell /debug_ramdisk/su -c ' not in a], [])
             self.assert_nothing_written()
 
     def test_nothing_attached(self):

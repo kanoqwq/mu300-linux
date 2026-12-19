@@ -105,7 +105,7 @@ function SelectDevice([switch]$Quiet) {
     if ($env:ANDROID_SERIAL) { return }
     $all = @(AndroidLines (Quiet { adb devices -l }))
     if ($all.Count -eq 0) { return }
-    $f50 = @($all | Where-Object { $_ -match 'model:F50|product:MU300|device:MU300|device:U30Air|device:MU3351' })
+    $f50 = @($all | Where-Object { $_ -match 'model:F50|product:MU300|device:MU300|device:U30Air|device:MU3351|device:MU5352( |$)' })
     # the only adb device, and an F50/U30 Air: nothing to ask
     if ($all.Count -eq 1 -and $f50.Count -eq 1) { $env:ANDROID_SERIAL = ($all[0] -split '\s+')[0]; return }
     # -Quiet (waiting for the device to come back): only the one F50/U30 Air. Otherwise always ask: a phone or
@@ -141,14 +141,22 @@ function Ask($question, $default, $Id) {
     else { Progress 'question' 'id' $Id 'text' $question 'default' $default 'answer' $r }
     return $r
 }
-function SuDo($cmd) { (Quiet { adb shell "su -c '$cmd'" }) -join "`n" -replace "`r", '' }
+# the su adb's shell can run (install.ps1's FindSu: on Android 13 with Magisk it may be only at /debug_ramdisk/su)
+$script:Su = 'su'
+$SuProbe = 'command -v su >/dev/null 2>&1 && echo su || for p in /debug_ramdisk/su /sbin/su /system/xbin/su /system/bin/su; do [ -x $p ] && { echo $p; break; }; done'
+function FindSu {
+    $o = (@(Quiet { adb shell $SuProbe }) | Select-Object -First 1)
+    $o = ([string]$o).Trim()
+    $script:Su = if ($o -match '^(su|/.*/su)$') { $o } else { 'su' }
+}
+function SuDo($cmd) { (Quiet { adb shell "$($script:Su) -c '$cmd'" }) -join "`n" -replace "`r", '' }
 # see install.ps1: `su -c` may run on a pty that rewrites LF as CRLF, so binaries are written on the device
 # and pulled rather than streamed (issue #2)
 function SuDoToFile($cmd, $path) {
     $dev = '/data/local/tmp/mu300-pull.bin'
-    & adb shell "su -c '$cmd > $dev'" | Out-Null
+    & adb shell "$($script:Su) -c '$cmd > $dev'" | Out-Null
     Quiet { adb pull $dev "$path" } | Out-Null
-    & adb shell "su -c 'rm -f $dev'" | Out-Null
+    & adb shell "$($script:Su) -c 'rm -f $dev'" | Out-Null
 }
 $script:PyExe = $null
 function Python { param([Parameter(ValueFromRemainingArguments = $true)][string[]]$PyArgs)
@@ -206,7 +214,7 @@ if (-not (Get-Command adb -ErrorAction SilentlyContinue)) { Die 'adb not found' 
 $LinuxWanted = ''
 if ($env:ANDROID_SERIAL -like 'MU300LINUX*') { $LinuxWanted = $env:ANDROID_SERIAL; Remove-Item Env:ANDROID_SERIAL }
 $devs = @(Quiet { adb devices -l })
-$target = @(AndroidLines $devs | Where-Object { $_ -match 'model:F50|product:MU300|device:MU300|device:U30Air|device:MU3351' })
+$target = @(AndroidLines $devs | Where-Object { $_ -match 'model:F50|product:MU300|device:MU300|device:U30Air|device:MU3351|device:MU5352( |$)' })
 $linuxAdb = @(LinuxAdbSerials $devs)
 $linuxFirst = (-not $env:ANDROID_SERIAL) -and $target.Count -eq 0 -and ($linuxAdb.Count -gt 0 -or (LinuxRunning))
 if (-not $linuxFirst) { SelectDevice }
@@ -276,12 +284,23 @@ if ($linuxFirst -or (AdbState) -notmatch 'device') {
 if (("" + (Quiet { adb shell 'ls -d /opt/mu300/bin 2>/dev/null' })).Trim()) {
     Die 'The device is running MU300 Linux, not Android: boot Android yourself (in Linux: sudo mu300-next-boot android && sudo reboot)'
 }
-if ((SuDo 'id -u') -ne '0') { Die 'su does not work on the device' }
+FindSu
+# the same text as install.ps1's RequireRoot (English only here)
+Write-Host '  checking root (su): if Magisk asks for Superuser rights on the device screen, tap Grant'
+if ((SuDo 'id -u') -ne '0') {
+    Die ("no root access: su does not work over adb on this device`n" +
+        "  The uninstaller writes to partitions of the device, which only root can do. Fix this on the device, then run it again:`n" +
+        "  1. Not rooted yet: in the Magisk app choose Install > Select and Patch a File, patch the boot image of this device, flash the result and reboot (rooting itself is not part of this project)`n" +
+        "  2. Already rooted: open Magisk > Superuser and allow Shell, and in Settings set Superuser access to Apps and ADB`n" +
+        "  Keep the screen on and unlocked: tap Grant when Magisk asks for Superuser rights (a request nobody answers is refused after about 10 seconds)")
+}
 UsbAdbOnly          # adb alone on USB for this run, no MTP (tools\usb-adb.ps1); set back when it ends
 $model = "$(SuDo 'getprop ro.product.model') / $(SuDo 'getprop ro.product.device')"
 Write-Host "device: $model"
 # (the ZTE V50, experimental: FINDINGS 95, as install.ps1 takes it)
-if ($model -notmatch 'MU300|F50|mu300|U30Air|U30_Air' -and $model -cne 'V50 / MU3351') { Die 'this does not look like a ZTE F50/MU300, U30 Air or V50' }
+if ($model -ceq 'MU5352 / MU5352') {
+    if ((SuDo 'getprop ro.board.platform') -ne 'ums9620') { Die 'M3/MU5352 requires the ums9620 platform' }
+} elseif ($model -notmatch 'MU300|F50|mu300|U30Air|U30_Air' -and $model -cne 'V50 / MU3351') { Die 'this does not look like a ZTE F50/MU300, U30 Air or V50' }
 # Linux is on the slot Android is not on (install.ps1): b next to an Android on a, a next to an Android on b
 switch ((SuDo 'getprop ro.boot.slot_suffix').Trim()) {
     '_a' { $ANDROID_SLOT = 'a'; $LINUX_SLOT = 'b' }

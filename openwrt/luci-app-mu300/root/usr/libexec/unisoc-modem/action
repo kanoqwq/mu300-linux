@@ -4,6 +4,7 @@
 #   mu300-dash-act data up|down     netifd wan interface up/down (no AT in-band)
 #   mu300-dash-act roaming on|off   data roaming of the SIM in use (mobile-data roaming; no AT)
 #   mu300-dash-act wifi on|off      the hotspot's access point on or off, kept (/opt/mu300/lib/hotspot-ap.sh)
+#   mu300-dash-act wifi-country CC  the hotspot's regulatory country (two letters; mu300-wifi-country)
 #   mu300-dash-act modem-reset      the SFUN 5/3/2/4 sequence mobile-data uses for sim-reset
 # modem-reset: under mobile-data's radio lock, or "busy" (lib.sh radio_locked); radio: mu300-sim-radio, which takes
 # the lock itself (mobile-data rf-apply)
@@ -92,6 +93,15 @@ case "${1:-}:${2:-}" in
             ok "roaming $2"
         else
             fail "roaming $2" "The data roaming setting could not be saved" "$out"
+        fi
+        ;;
+    wifi-country:[A-Z][A-Z])
+        # the hotspot's regulatory country, and the band's channel, width and channel list for it (the same command
+        # as mu300-api wifi.set's country); a country without a 5 GHz channel outside DFS moves it to 2.4 GHz
+        if out=$(/opt/mu300/bin/mu300-wifi-country "$2" 2>&1); then
+            printf '{"ok":1,"op":"wifi-country %s","pending":1}\n' "$2"
+        else
+            fail "wifi-country $2" "The hotspot country could not be set" "$out"
         fi
         ;;
     wifi:on|wifi:off)

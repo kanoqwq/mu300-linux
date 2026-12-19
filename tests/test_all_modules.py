@@ -303,6 +303,12 @@ class DtModules(unittest.TestCase):
         for c in ('sprd,ums9620', 'zte-ldo-leds', 'arm,gic-v3', 'sprd,sc9860-spi'):
             self.assertIn(c, compat)
 
+    def test_the_v50s_own_compatibles_are_listed(self):
+        # the V50's tree (its global b03 vendor_boot, FINDINGS 245) has four the F50's and the U30 Air's lack
+        compat = (UP / 'dt-compatibles.txt').read_text().split()
+        for c in ('awinic,aw9523b', 'zte,sim_gpio_ctrl', 'sprd,iq-mem', 'sprd,ums9620-2h10_feimao'):
+            self.assertIn(c, compat)
+
 
 if __name__ == '__main__':
     unittest.main()

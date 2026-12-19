@@ -1355,6 +1355,19 @@ class Codec(ShellTest):
         # a sender with every character a key is made of
         self.assertEqual(self.group([('a:b@c#2', t + '1', 1, 2, 1, 'x')]), ['multi:a:b@c#2:1:2@' + t + '1'])
 
+    def test_characters_above_the_basic_plane(self):
+        """Issue #507: an emoji is a UTF-16 surrogate pair, read as one character and written as two units."""
+        r = self.awk('-v', 'mode=ussd', '-v', 'hex=00680069D83DDE00', '-v', 'dcs=72')
+        self.assertEqual(r.stdout, 'hi\U0001F600\n')
+        # a surrogate without its partner is U+FFFD, not a broken byte sequence
+        r = self.awk('-v', 'mode=ussd', '-v', 'hex=0061D83D0062', '-v', 'dcs=72')
+        self.assertEqual(r.stdout, 'a\ufffdb\n')
+        enc = subprocess.run(['awk', '-v', 'mode=encode', '-f', str(AWK)], capture_output=True, stdin=subprocess.DEVNULL,
+                             env=self.env(LC_ALL='C', MU300_PDU_NUMBER='+905551112233',
+                                          MU300_PDU_TEXT='hi \U0001F600')).stdout.decode().split()
+        self.assertTrue(enc[1].endswith('0008AA0A006800690020D83DDE00'), enc[1])   # UCS-2, 10 octets, the pair
+        self.assertEqual(int(enc[0]), len(enc[1]) // 2 - 1)
+
     def test_a_known_key_is_kept(self):
         t = '2026-10-13 09:00:0'
         rows = [('A', t + '5', 7, 2, 2, 'a2'), ('A', t + '1', 7, 2, 1, 'a1')]

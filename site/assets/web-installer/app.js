@@ -31,6 +31,7 @@ const DEMO = PARAMS.get("demo");
 const DEVMODE = PARAMS.has("dev");
 const PLATFORM = platformOf();
 const TELEGRAM = "https://t.me/mu300project";
+const TELEGRAM_GROUP = "https://t.me/mu300projectchat";
 const SITE = new URL("../../", import.meta.url);             // the site's root, from assets/web-installer/
 const LANG_PREFIX = LANG === "en" ? "" : LANG + "/";
 const page = (p) => new URL(LANG_PREFIX + p, SITE).href;
@@ -475,7 +476,8 @@ function helpPanel() {
     h("ul", {},
       h("li", {}, h("a", { href: page("install/") }, t("help.text-installer"))),
       h("li", {}, h("a", { href: "https://github.com/dikeckaan/mu300-linux/issues" }, t("help.issues"))),
-      h("li", {}, h("a", { href: TELEGRAM, rel: "noopener" }, t("help.telegram")))),
+      h("li", {}, h("a", { href: TELEGRAM, rel: "noopener" }, t("help.telegram"))),
+      h("li", {}, h("a", { href: TELEGRAM_GROUP, rel: "noopener" }, t("help.telegram-group")))),
     S.key ? h("details", { class: "wi-explain" }, h("summary", {}, t("key.title")), h("p", {}, t("key.what")), keyBox()) : null);
 }
 
@@ -1257,6 +1259,7 @@ function donePanel(j) {
     btn(t("done.reboot.button"), async () => { S.expectDisconnect = true; await S.dev.reboot(); }, "primary"),
     btn(t("button.done"), () => { S.view = "home"; S.job = null; render(); })));
   box.append(h("p", { class: "wi-follow" }, ...withLink(t("done.telegram"), TELEGRAM, { rel: "noopener" })));
+  box.append(h("p", { class: "wi-follow" }, ...withLink(t("done.telegram-group"), TELEGRAM_GROUP, { rel: "noopener" })));
   return box;
 }
 

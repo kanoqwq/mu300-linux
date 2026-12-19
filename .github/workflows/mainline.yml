@@ -59,7 +59,7 @@ jobs:
       matrix:
         kv: ${{ fromJSON(needs.versions.outputs.list) }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Build environment
         run: docker build -t mu300-mainline-build upstream/
       - name: Kernel ${{ matrix.kv }}
@@ -76,6 +76,15 @@ jobs:
           docker run --rm -e KV="$KV" -v mu300-mainline:/src -v "$PWD/upstream":/work \
             mu300-mainline-build bash /work/build-modules.sh > /dev/null
           ls upstream/out/modules/*.ko | wc -l
+      # the module build kit a release publishes for this kernel (upstream/make-kit.sh): it builds a test module against
+      # the kit and checks its vermagic, so a kernel whose kit could not build a module that loads is found here first
+      - name: Module build kit
+        env:
+          KV: ${{ matrix.kv }}
+        run: |
+          key=$(echo "$KV" | cut -d. -f1-2)
+          docker run --rm -e KV="$KV" -e KEY="$key" -v mu300-mainline:/src -v "$PWD/upstream":/work \
+            mu300-mainline-build bash /work/make-kit.sh
       # every module of the boards is built now (FINDINGS 163): the tree and its objects take ~7 GB per kernel; the
       # arm64 runner has had ~108 GB free on / (release run 37658534103), and this shows what is left
       - name: Disk

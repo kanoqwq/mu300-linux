@@ -5,6 +5,11 @@
 #                             in the charging boot it starts the device instead, as in the stock charger mode
 #   Wi-Fi key, short press    hotspot 2.4 <-> 5 GHz (U30 Air; the Wi-Fi LED: white 5, blue 2.4, FINDINGS 152)
 #   Wi-Fi key, held 3 s       hotspot off / on
+#   reset pin, held 10 s      the settings back to the release's, then a reboot (mu300-reset settings; the LEDs flash)
+#   reset pin, pressed 5 times  Android at the next boot, and a reboot (mu300-next-boot android); each press within
+#                             2 s of the one before. Both only while `mu300-reset pin` is on (the default). The pin is
+#                             KEY_VOLUMEUP: the V50's reset hole is wired to the volume-up line of the reference
+#                             board's gpio-keys (measured), and none of these devices has a volume key of its own
 # Every press lights the LEDs first (`mu300-led wake`: also in mu300-power's idle, and without any daemon), so a key
 # always shows life. Then it wakes mu300-power with the key's name (`mu300-power wake wifi|power`; other keys count as
 # power), in the background: the wake restores whatever is down by looking (hotspot, modem, LEDs, CPU), which can
@@ -21,6 +26,10 @@
 export PATH="$PATH:/opt/mu300/bin:/usr/sbin:/sbin"
 KEY_POWER=116
 KEY_WIFI=138   # "Wifi Switch Key" in the U30 Air's device tree (KEY_HELP's code, as its Android maps it)
+KEY_PIN=${MU300_RESET_KEY:-115}   # the reset hole (KEY_VOLUMEUP)
+PIN_HOLD_MS=${MU300_RESET_HOLD_MS:-10000}
+PIN_TIMES=5 PIN_GAP=200   # presses, and centiseconds between two of them
+pin_n=0 pin_last=0
 is_openwrt() { [ -e /etc/openwrt_release ]; }
 PST=${MU300_RUN:-/run}/mu300/power
 LEDIDLE=${MU300_SYSROOT:-}/run/mu300/led/.idle   # mu300-led idle on (mu300-led keeps its state there)
@@ -135,10 +144,36 @@ stop_children() {
     return 0
 }
 trap 'stop_children; exit 143' TERM INT HUP
-mu300-keys -l 3000 -t 5 | { while read -r code kind; do
+# pin_action reset|android: what the reset pin asks for, in its own session (a reboot stops this service first)
+pin_action() {
+    mu300-reset pin-on || { logger -t mu300-buttons "reset pin: off (mu300-reset pin on)" 2>/dev/null; return 0; }
+    if [ "$1" = reset ]; then
+        logger -t mu300-buttons "reset pin held: the settings go back to the release's" 2>/dev/null
+        mu300-led alarm on >/dev/null 2>&1
+        setsid sh -c 'mu300-reset settings --yes' </dev/null >/dev/null 2>&1 &
+    else
+        logger -t mu300-buttons "reset pin pressed $PIN_TIMES times: Android" 2>/dev/null
+        setsid sh -c 'mu300-next-boot android && { sync; if [ -e /etc/openwrt_release ]; then reboot; else systemctl reboot; fi; }' \
+            </dev/null >/dev/null 2>&1 &
+    fi
+}
+mu300-keys -l 3000 -x "$PIN_HOLD_MS" -t 5 | { while read -r code kind; do
     # the tick every 5 s is no press: it lets the LEDs time out, and the U30 Air's battery LED follow the charge
     # (plugged in, unplugged, the 60 % and 10 % marks) - when there is something to do (tick_due)
     if [ "$kind" = tick ]; then tick_due && { mu300-led tick; hint_load; }; continue; fi
+    # only the reset pin is held that long; its 3 s mark is nothing of its own
+    if [ "$code" = "$KEY_PIN" ]; then
+        case $kind in
+            xlong) pin_n=0; pin_action reset; continue ;;
+            short)
+                _up=0; { read -r _up _ < "${MU300_SYSROOT:-}/proc/uptime"; } 2>/dev/null
+                _cs=$(( ${_up%%.*} * 100 + $(echo "${_up#*.}0" | cut -c1-2 | sed 's/^0//') ))
+                [ $((_cs - pin_last)) -le "$PIN_GAP" ] || pin_n=0
+                pin_n=$((pin_n + 1)) pin_last=$_cs
+                if [ "$pin_n" -ge "$PIN_TIMES" ]; then pin_n=0; pin_action android; continue; fi ;;
+        esac
+    elif [ "$kind" = xlong ]; then continue
+    fi
     mu300-led wake   # first, whatever else this key does or whatever state anything is in
     was_idle=0; s=$(cat "$PST/state" 2>/dev/null); [ -z "$s" ] || [ "$s" = active ] || was_idle=1
     [ ! -e "$LEDIDLE" ] || was_idle=1   # dark on purpose (idle, or someone's mu300-led idle on): this press only wakes

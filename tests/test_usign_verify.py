@@ -161,7 +161,8 @@ class BuildRootfs(unittest.TestCase):
         shutil.copy(TOOL, os.path.join(top, 'tools'))
         for f in ('overlay/lib/netifd/proto/mu300cell.sh', 'patches/fw4-sipa-offload.patch',
                   'patches/fw4-old-kernel-flowtable.patch', 'patches/wifi-scripts-no-dfs.patch',
-                  'patches/wifi-scripts-wpa2-only.patch'):
+                  'patches/wifi-scripts-wpa2-only.patch', 'patches/sysntpd-ip-first.patch',
+                  'patches/luci-dispatcher-tap-login.patch'):
             with open(os.path.join(top, 'openwrt', f), 'w') as fh:
                 fh.write('x\n')
         self.tarball = b'not really a rootfs\n'

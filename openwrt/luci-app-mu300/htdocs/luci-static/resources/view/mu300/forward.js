@@ -15,7 +15,8 @@
  * service's answer must have): the device compares it, and the log gets its verdict, never the answer.
  * kanoqwq's extras: the Bark, PushPlus and ServerChan presets, the webhook secret ({secret} in the custom body, for
  * PushPlus's token: a secret like the address), the request timeout, {sim} and {kind}, and the battery notices (only
- * where the board has a battery). */
+ * where the board has a battery). shangjie1998's call notices (calls): mu300-call-watch sees the calls and the
+ * forwarder sends one notice per call event to the same targets. */
 
 var DEFAULT_TEMPLATE = '{text}\n-- {sender}, {time} ({device})';
 
@@ -155,7 +156,7 @@ return view.extend({
 			}
 			bodyPreset.value = '';
 		});
-		var also = _('Also {sim} (SIM 1 or SIM 2) and {kind} (sms, test or power).');
+		var also = _('Also {sim} (SIM 1 or SIM 2) and {kind} (sms, test, power or call).');
 
 		var general = E('section', { 'class': 'mud-card', 'id': 'mud-fwd-card-general' }, [
 			E('h3', {}, _('SMS forwarding')),
@@ -169,7 +170,9 @@ return view.extend({
 			this.field(_('Only messages containing one of these words'), this.area('keywords', st.keywords, 2),
 				_('One per line; empty: every message.')),
 			st.power_available ? this.field(_('Battery'), this.check('power', st.power, _('Battery and charger notices')),
-				_('A message to every target when the battery passes 5, 20, 40, 60, 80 or 100 % and when the charger is plugged in or out.')) : ''
+				_('A message to every target when the battery passes 5, 20, 40, 60, 80 or 100 % and when the charger is plugged in or out.')) : '',
+			this.field(_('Calls'), this.check('calls', st.calls, _('Call notices')),
+				_('A message to every target when a call comes in, when it is missed and when an answered call ends. {sender} is the caller\'s number; the sender filters apply to it. The device checks for calls every 3 seconds while this is on.'))
 		]);
 
 		var webhook = E('section', { 'class': 'mud-card', 'id': 'mud-fwd-card-webhook' }, [
@@ -249,7 +252,7 @@ return view.extend({
 			var d = new Date((e.time || 0) * 1000);
 			return E('tr', {}, [
 				E('td', {}, [ d.toLocaleString() ]),
-				E('td', {}, [ e.id === 'test' ? _('Test') : e.id === 'power' ? _('Battery') : '#' + e.id ]),
+				E('td', {}, [ e.id === 'test' ? _('Test') : e.id === 'power' ? _('Battery') : e.id === 'call' ? _('Call') : '#' + e.id ]),
 				E('td', {}, [ targets[e.target] || '-' ]),
 				E('td', {}, [ results[e.result] || e.result || '' ]),
 				E('td', { 'style': 'text-align:left;word-break:break-word' }, [ e.detail || '' ])
@@ -299,7 +302,7 @@ return view.extend({
 			this.val('email_tls'), this.val('email_user').trim(), this.val('email_password'), this.val('email_from').trim(),
 			this.val('email_to').trim(), this.on('sms'), this.val('sms_number').trim(), this.val('webhook_body'),
 			this.val('webhook_expect').trim(), this.val('webhook_secret').trim(), this.val('timeout').trim(),
-			power).then(function(r) {
+			power, this.on('calls')).then(function(r) {
 			M.busy(btn, false);
 			if (!r || r.ok !== 1) {
 				M.toast(_('Failed: %s').format(M.errText(r)), { type: 'error', timeout: 6000 });

@@ -35,8 +35,8 @@
 #   boot_get          the dual boot's state, read only (unisoc-modem/boot, mu300-next-boot status)
 #   led_get, led_set key value  the LED settings (unisoc-modem/led, mu300-led): the lamps' switches and brightness,
 #                     the timeout, the boot indicator, the heat alarm's light
-#   traffic_get, traffic_set op value  the mobile data count, its billing cycle and cap (unisoc-modem/traffic,
-#                     mu300-traffic)
+#   traffic_get, traffic_set op value  the mobile data count, its billing cycle, its cap and yearly plan
+#                     (unisoc-modem/traffic, mu300-traffic)
 #   forward_get, forward_set ..., forward_test, forward_log_clear  SMS forwarding (unisoc-modem/forward,
 #                     mu300-sms-forward); the settings go to the adapter on stdin, as sent: they hold secrets, never
 #                     an argument. forward_log_clear empties the delivery log and takes nothing.
@@ -46,8 +46,9 @@
 #   cpu_voltage_get, cpu_voltage_set op [offsets confirm | minutes]  the CPU voltage offset, EXPERIMENTAL (unisoc-modem/
 #                     cpu, mu300-cpu voltage); op set (offsets "A,B,C" in uV; confirm: the word, for anything but 0,0,0),
 #                     off, or stress (minutes 1-120: the CPU stress test, in the background)
+#   security_get, security_set key value, security_act op [code]  the Security page: login protection (mu300-tap-login)
 #   packages_get, packages_act op  the packages installed before an update, installed again (unisoc-modem/packages,
-#                     mu300-user-packages); op retry|repair_dns|dismiss
+#                     mu300-user-packages); op retry|repair_dns|dismiss|untrusted_on|untrusted_off
 #   backup_export, backup_import, backup_job  System > Backup of settings: mu300-api's backup.export, backup.import
 #                     and job.status (mu300-backup, FINDINGS 155); their replies are never kept in the call log
 #   update_get [sizes], update_job, update_act op ...  the System > Update page (unisoc-modem/update, mu300-update):
@@ -169,10 +170,15 @@ now() { date +%s; }
 # at_client_busy TEXT: a line of TEXT is the AT client's own "gave up on the lock" (mu300-at, or the plugin's at
 # adapter), not a modem reply that happens to say busy ("+CME ERROR: SIM busy")
 at_client_busy() { printf '%s\n' "$1" | grep -qxE '(mu300|unisoc)-at: busy'; }
+# A collect lock older than LOCK_STALE seconds is no running round even while its holder lives: a round has a 25 s
+# deadline, and a holder past it is stuck in the kernel (issue #500: a diag read in D state, deaf to SIGKILL), which
+# used to keep "refreshing" at 1 and the page at "Modem busy" until a reboot. cell takes such a lock over.
+LOCK_STALE=${MU300_DASH_LOCK_STALE:-90}
 collecting() {
     _p=$(cat "$COLLECT_LCK/pid" 2>/dev/null)
     [ -n "$_p" ] && [ -d "/proc/$_p" ] &&
-        { tr '\0' ' ' < "/proc/$_p/cmdline"; } 2>/dev/null | grep -q '/unisoc-modem/cell'
+        { tr '\0' ' ' < "/proc/$_p/cmdline"; } 2>/dev/null | grep -q '/unisoc-modem/cell' &&
+        [ $(( $(now) - $(date -r "$COLLECT_LCK" +%s 2>/dev/null || echo 0) )) -le "$LOCK_STALE" ]
 }
 fast_busy() {
     _p=$(cat "$FAST_LCK/pid" 2>/dev/null)
@@ -249,6 +255,7 @@ m_act() {
     # the ops and arguments mu300-dash-act (unisoc-modem/action) knows
     case $op in
         radio|wifi)         allowed "$arg" '(on|off)' ;;
+        wifi-country)       allowed "$arg" '[A-Z]{2}' ;;
         data)               allowed "$arg" '(up|down)' ;;
         roaming)            allowed "$arg" '(on|off)' ;;
         vpn)                allowed "$arg" '(start|stop)' ;;
@@ -272,7 +279,7 @@ m_act() {
             ;;
         # os runs inline: arming takes milliseconds and a failure (misc write
         # rejected, tool missing) must reach the page instead of a silent no-op
-        data|wifi|os|roaming)
+        data|wifi|wifi-country|os|roaming)
             out=$("$DASH/action" "$op" "$arg" 2>/dev/null)
             reply_obj "$out" 'The action gave no valid reply'
             ;;
@@ -913,6 +920,8 @@ m_led_set() {
 # --------------------------------------------------------------- data usage
 # The Data usage page: mu300-traffic through the adapter, which checks every value again. Sizes are whole bytes.
 TRAFA=${MU300_TRAFFIC_ADAPTER:-$DASH/traffic}
+# the day a billing year starts: MM-DD, a real day (02-29 is a leap day, and allowed)
+TRA_DATE='((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|02-(0[1-9]|1[0-9]|2[0-9]))'
 m_traffic_get() { reply_obj "$("$TRAFA" get 2>/dev/null)" 'The data usage adapter gave no valid reply'; }
 m_traffic_set() {
     local op value
@@ -920,10 +929,11 @@ m_traffic_set() {
     inp '@.value'; value=$V
     case $op in
         reset_day) allowed "$value" '([1-9]|[12][0-9]|3[01])' ;;
-        cap|used|daily) allowed "$value" '(0|[1-9][0-9]{0,15})' ;;
+        cap|used|daily|yearly|used_remaining|yearly_used|yearly_used_remaining) allowed "$value" '(0|[1-9][0-9]{0,15})' ;;
         warn)      allowed "$value" '([1-9]|[1-9][0-9]|100)' ;;
-        cut|daily_cut) allowed "$value" '(on|off)' ;;
+        cut|daily_cut|yearly_cut) allowed "$value" '(on|off)' ;;
         count)     allowed "$value" '(total|rx|tx)' ;;
+        yearly_start) allowed "$value" "$TRA_DATE" ;;
         # the plan's name: one line of text (UTF-8 allowed), no control character, at most 96 bytes; empty: none
         plan)      [ "$(printf '%s' "$value" | LC_ALL=C tr -d '\040-\176\200-\377'; echo x)" = x ] &&
                        [ "$(printf '%s' "$value" | wc -c)" -le 96 ] ;;
@@ -1010,8 +1020,81 @@ m_packages_get() { reply_obj "$("$PKGA" get 2>/dev/null)" 'The packages adapter 
 m_packages_act() {
     local op
     inp '@.op'; op=$V
-    allowed "$op" '(retry|repair_dns|dismiss)' || { refuse 'Invalid packages operation'; return; }
+    allowed "$op" '(retry|repair_dns|dismiss|untrusted_on|untrusted_off)' || { refuse 'Invalid packages operation'; return; }
     reply_obj "$("$PKGA" act "$op" 2>/dev/null)" 'The packages adapter gave no valid reply'
+}
+
+# The Security page: logins that need an NFC tap, an NFC code or an authenticator app's code after the password
+# (mu300-tap-login, docs/design/NFC-TAP-LOGIN.md). Every value is a fixed word or 6 digits; the tool checks them again.
+TAPL=${MU300_TAPL:-/opt/mu300/bin/mu300-tap-login}
+# and the reset pin (mu300-reset: held 10 s, the release's settings; pressed 5 times, Android), on or off
+RESETB=${MU300_RESETB:-/opt/mu300/bin/mu300-reset}
+m_security_get() {
+    local j pin=
+    [ -x "$TAPL" ] || { refuse 'Login protection is not available on this system'; return; }
+    j=$("$TAPL" status-json 2>/dev/null)
+    if [ -x "$RESETB" ]; then pin=$("$RESETB" pin 2>/dev/null); fi
+    case $pin in on|off) case $j in *'}') j="${j%\}},\"reset_pin\":\"$pin\"}" ;; esac ;; esac
+    reply_obj "$j" 'Login protection is not available on this system'
+}
+m_security_set() {
+    local key value out
+    inp '@.key'; key=$V
+    inp '@.value'; value=$V
+    allowed "$key" '(mode|window|code_site|reset_pin)' || { refuse 'Invalid request'; return; }
+    allowed "$value" '(tap|code|totp|external|local|on|off|[0-9]{2,3})' || { refuse 'Invalid request'; return; }
+    if [ "$key" = reset_pin ]; then
+        allowed "$value" '(on|off)' && [ -x "$RESETB" ] || { refuse 'Invalid request'; return; }
+        if out=$("$RESETB" pin "$value" 2>&1); then printf '{"ok":1}\n'; else refuse 'The setting could not be saved' "$out"; fi
+        return
+    fi
+    [ -x "$TAPL" ] || { refuse 'Login protection is not available on this system'; return; }
+    if out=$("$TAPL" set "$key" "$value" 2>&1); then printf '{"ok":1}\n'
+    else case $? in
+        3) refuse 'To change the method, turn the SSH and LuCI logins off first.' ;;
+        4) refuse 'This device has no NFC tag: only the authenticator app.' ;;
+        *) refuse 'The setting could not be saved' "$out" ;;
+    esac; fi
+}
+m_security_act() {
+    local op code out what
+    inp '@.op'; op=$V
+    inp '@.code'; code=$V
+    allowed "$op" '(enable_ssh|enable_web|disable_ssh|disable_web|totp_new|totp_renew|totp_show)' ||
+        { refuse 'Invalid request'; return; }
+    [ -z "$code" ] || allowed "$code" '[0-9]{6}' || { refuse 'Invalid request'; return; }
+    [ -x "$TAPL" ] || { refuse 'Login protection is not available on this system'; return; }
+    what=${op#*_}
+    case $op in
+        enable_*)
+            if [ "$("$TAPL" status-json 2>/dev/null | jsonfilter -e '@.mode')" = totp ]; then
+                # a current code of the app first: the app holds this device's secret
+                [ -n "$code" ] || { refuse 'Type a current code of your authenticator app first.'; return; }
+                if out=$(printf '%s\n' "$code" | "$TAPL" enable "$what" 2>&1); then printf '{"ok":1}\n'
+                else refuse 'Not enabled: not a current code of the app' "$out"; fi
+            else
+                # the test tap can take a minute: in the background, the page asks security_get for the outcome
+                if out=$("$TAPL" job enable "$what" 2>&1); then printf '{"ok":1,"started":1}\n'
+                else refuse 'The setting could not be saved' "$out"; fi
+            fi ;;
+        disable_*)
+            if out=$("$TAPL" disable "$what" 2>&1); then printf '{"ok":1}\n'
+            else refuse 'The setting could not be saved' "$out"; fi ;;
+        totp_new|totp_renew|totp_show)
+            case $op in
+                totp_new) out=$("$TAPL" totp-new 2>&1) ;;
+                totp_renew) out=$("$TAPL" totp-new --force 2>&1) ;;
+                *) out=$("$TAPL" totp-show 2>&1) ;;
+            esac
+            case $out in
+                otpauth://totp/*)
+                    # the link as a QR (qrencode reads it on stdin: the key is no argument), when qrencode is there
+                    svg=$(printf '%s' "$out" | qrencode -t SVG -m 2 -s 6 -o - 2>/dev/null | tr -d '\n')
+                    case $svg in *'<svg'*) ;; *) svg= ;; esac
+                    printf '{"ok":1,"uri":%s,"svg":%s}\n' "$(json_str "$out")" "$(json_str "$svg")" ;;
+                *) refuse 'The 2FA secret could not be made or read' "$out" ;;
+            esac ;;
+    esac
 }
 
 # The Update page: mu300-update through the adapter, which checks every value again and runs the command as a task
@@ -1101,7 +1184,8 @@ do_list() {
 		"telegram_chat": "String", "email": "String", "email_host": "String", "email_port": "String",
 		"email_tls": "String", "email_user": "String", "email_password": "String", "email_from": "String",
 		"email_to": "String", "sms": "String", "sms_number": "String", "webhook_body": "String",
-		"webhook_expect": "String", "webhook_secret": "String", "timeout": "String", "power": "String" },
+		"webhook_expect": "String", "webhook_secret": "String", "timeout": "String", "power": "String",
+		"calls": "String" },
 	"forward_test": { },
 	"forward_log_clear": { },
 	"cpu_get": { },
@@ -1111,6 +1195,9 @@ do_list() {
 	"cpu_voltage_set": { "op": "String", "offsets": "String", "confirm": "String", "minutes": "String" },
 	"packages_get": { },
 	"packages_act": { "op": "String" },
+	"security_get": { },
+	"security_set": { "key": "String", "value": "String" },
+	"security_act": { "op": "String", "code": "String" },
 	"update_get": { "sizes": "String" },
 	"update_job": { },
 	"backup_export": { "passphrase": "String", "with_password": "Boolean" },
@@ -1404,6 +1491,9 @@ call)
         cpu_voltage_set) run_m cpu_voltage_set m_cpu_voltage_set ;;
         packages_get) run_m packages_get m_packages_get ;;
         packages_act) run_m packages_act m_packages_act ;;
+        security_get) run_m security_get m_security_get ;;
+        security_set) run_m security_set m_security_set ;;
+        security_act) run_m security_act m_security_act ;;
         update_get)   run_m update_get   m_update_get ;;
         update_job)   run_m update_job   m_update_job ;;
         update_act)   run_m update_act   m_update_act ;;

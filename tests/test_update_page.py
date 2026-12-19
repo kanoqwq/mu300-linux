@@ -642,7 +642,8 @@ class Signature(UpdateBase):
         self.assertIn("RELEASE_PUB=${MU300_RELEASE_PUB:-/opt/mu300/lib/release.pub}", UPDATE.read_text())
         # the release names itself inside what is signed
         self.assertIn('echo "$TAG" > "$D/mu300-release"', rel)
-        self.assertIn('sha256sum *.tar.gz *.manifest.gz mu300-update mu300-release; } > SHA256SUMS', rel)      # (and the manifests)
+        # (and the manifests, and the kernels' module build kits)
+        self.assertIn('sha256sum *.tar.gz $xz *.manifest.gz mu300-update mu300-release; } > SHA256SUMS', rel)
         self.assertEqual(rel.count('"$D/mu300-release" "$D/SHA256SUMS" $SIG'), 2)
 
     @unittest.skipUnless(shutil.which('zip') and shutil.which('unzip'), 'zip and unzip are needed to build the Magisk zips')

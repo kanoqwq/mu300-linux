@@ -378,8 +378,13 @@ mu300-backup import settings.enc           # change it
 What it holds: the hotspot (name, password, band, channel, hidden, on/off), mobile data (APN, PDP type,
 authentication, user, password, data roaming), the SIM used at boot, the network locks (OpenWrt with the control
 panel), the VPN module's own profiles, subscriptions and settings and whether it is on, SMS forwarding (OpenWrt with
-the control panel), the LAN address, host name, time zone, SSH on/off, the login user's SSH keys, and with
+the control panel), the data usage count (its cap, quota and plan settings, the daily counts and a correction made
+with `used`), the LAN address, host name, time zone, SSH on/off, the login user's SSH keys, and with
 `--with-password` the hash of the login password.
+
+The data usage count is merged, not replaced: a day the device does not have is added, and a day both have keeps the
+larger count (restoring the same file twice counts nothing twice). The device's own reading and bytes not yet dated
+stay as they are.
 
 * **The file holds secrets.** It is written readable by root alone; with a passphrase (`--encrypt`,
   `--passphrase-file FILE`) it is encrypted with AES-256 (openssl, PBKDF2 with 600000 rounds), and a file changed

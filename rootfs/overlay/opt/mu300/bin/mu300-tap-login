@@ -1,0 +1,767 @@
+#!/bin/sh
+# NFC "tap to approve" logins (docs/design/NFC-TAP-LOGIN.md): after the password (or key), a login also needs a phone -
+# any NFC phone or card - held to the device. The tag's field-detect line tells that one is there (U30 Air, V50).
+#   mu300-tap-login status            the settings, and whether this device can do it
+#   mu300-tap-login wait [SECONDS] [WHY]  one approval: 0 on a tap within SECONDS (default the setting, 30), 1 when none
+#                                     came, 3 when another login is waiting already (refused at once), 4 when this device
+#                                     cannot tell a tap (no tag, no line). WHY goes to the log ("ssh 192.168.79.200").
+#   mu300-tap-login code [SECONDS] [WHY]  one approval by a code: a random 6-digit code goes onto the tag, inside a link
+#                                     to the project's site (https://kaandikec.com/mu300-linux/login/#CODE, a static page
+#                                     that shows the code in its address big; the part after # never reaches the server;
+#                                     CODE_URL in the settings names another base); the phone opens it, and the code typed
+#                                     on stdin approves (3 tries, until SECONDS); 0 approved, 1 not, 3, 4. The phone needs
+#                                     the internet, the device does not. (An iPhone showed this link from the tag; one to
+#                                     the device's own https, with its self-signed certificate, it did not.)
+#   mu300-tap-login enable ssh        SSH logins need a tap from now on (asks for a test tap first: a board whose field
+#                                     detect does not work cannot lock its owner out); root's login shell becomes
+#                                     mu300-tapshell, which asks for the tap and then starts the usual shell
+#   mu300-tap-login disable ssh       back to the password or key alone
+#   mu300-tap-login enable web        OpenWrt: a LuCI login with the right password waits for the tap before it becomes
+#                                     a session (a patch of LuCI's dispatcher asks "wait"); rpcd's session.login is no
+#                                     longer open to unauthenticated /ubus callers, which would skip LuCI's page
+#   mu300-tap-login disable web       LuCI and /ubus as before
+#   mu300-tap-login code-start ID [SECONDS] [WHY]  for LuCI's code mode (the dispatcher): a code onto the tag for the
+#                                     pending login ID (rpcd's session id, 32 hex digits); only its hash is kept. 0 when the
+#                                     code is on the tag, 3 while another login is pending or after one without approval, 4
+#   mu300-tap-login code-renew ID local|external  a new code for pending login ID, its link to the site named (the
+#                                     code page's choice: a phone without the internet opens the device's own page)
+#   mu300-tap-login code-check ID CODE  0: the code of login ID (it is done, the tag gets its record back); 1: not that
+#                                     code, tries left; 2: no such pending login (expired, 3 wrong codes, never started)
+#   mu300-tap-login totp-new [--force]  a 2FA secret for an authenticator app (MODE=totp: no NFC needed, any device):
+#                                     prints the otpauth:// link to add to the app (a QR of it on LuCI's Security page)
+#   mu300-tap-login totp-show         the otpauth:// link again (root only)
+#   mu300-tap-login totp-check CODE   0: a 6-digit code of the app, now (one step either side), not used before
+#   mu300-tap-login set KEY VALUE     a setting: mode tap|code|totp, window 10-300, code_site external|local
+#   mu300-tap-login status-json       the settings and the state as one JSON object (LuCI's Security page)
+#   mu300-tap-login job enable ssh|web  enable in the background (the test tap takes up to a minute, longer than a
+#                                     request), its outcome in status-json's "job"
+#   mu300-tap-login apply             at boot (/etc/init.d/mu300-tap-login): rpcd's ACL as the settings say (an update
+#                                     brings the image's file back)
+#   Settings (/etc/mu300/tap-login.conf): MODE=tap (default) or code (an interactive SSH login asks for the code; scp,
+#   sftp and commands, which cannot type it, take a tap); WINDOW=30 seconds; TAG=url (default) or keep;
+#   CODE_URL=https://... (the code is appended to it); CODE_SITE=external (default: the project's site) or local (the
+#   device's own /mu300-tap.html, OpenWrt; for a phone that cannot reach the internet - an iPhone may not open a link
+#   to the device's self-signed https from a tag).
+# Never gated: the serial console, adb, Android (su -c mu300-tap-login disable ssh through the Linux partition, or
+# delete /etc/mu300/tap-login.conf there). Boot, the hotspot, data and the VPN never depend on it.
+# The line is active at rest; a phone's field brings it low for a short pulse (about 50 ms on a V50, measured), so a
+# tap is the first falling edge after the wait began, and a phone left lying on the device approves nothing. The edge
+# comes from gpiomon (an interrupt, for the wait only); without gpiomon the line is polled every 20 ms instead. (A
+# 200 ms poll missed most taps.)
+# While a login waits the tag holds a link to the device (https://<LAN address>/) instead of its Wi-Fi record: iOS does
+# nothing with a Wi-Fi record, but reads a link in the background and shows it, so an iPhone and an Android phone both
+# show that the tap reached the device (TAG=keep in the settings: the tag is left as it is). Afterwards the tag gets
+# back what it held (Wi-Fi, a link, text or nothing); a tag holding anything else is never rewritten.
+# (MU300_SYSROOT, MU300_BIN, MU300_NFC, MU300_TAP_CHIP, MU300_TAP_LINE, MU300_TAP_POLL, MU300_TAP_RUN and
+# MU300_TAP_UPTIME are for tests/)
+export PATH="$PATH:/opt/mu300/bin:/opt/mu300/busybox-bin:/usr/sbin:/sbin"
+NL='
+'
+R=${MU300_SYSROOT:-}
+CONF=$R/etc/mu300/tap-login.conf
+RUN=${MU300_TAP_RUN:-/run/mu300}
+LOCK=$RUN/tap-login.lock
+POLL=${MU300_TAP_POLL:-0.02}
+TAPSHELL=/opt/mu300/bin/mu300-tapshell
+
+die() { echo "mu300-tap-login: $*" >&2; exit "${2:-1}"; }
+say() { logger -t mu300-tap-login "$*" 2>/dev/null; }
+# nap SECONDS: a fraction of a second (OpenWrt's /bin/sleep refuses "0.2"; the static busybox takes it, as mu300-nfc)
+nap() { "${MU300_BUSYBOX:-/opt/mu300/bin/busybox}" sleep "$1" 2>/dev/null || sleep "$1" 2>/dev/null || sleep 1; }
+now() { cut -d. -f1 "${MU300_TAP_UPTIME:-/proc/uptime}"; }
+conf() {  # conf KEY DEFAULT: one setting, never sourced
+    _v=$(sed -n "s/^$1=\([A-Za-z0-9]*\)\$/\1/p" "$CONF" 2>/dev/null | tail -n1)
+    echo "${_v:-$2}"
+}
+conf_put() {  # conf_put KEY VALUE: the file rewritten aside, then renamed (root's only)
+    mkdir -p "${CONF%/*}" || return 1
+    { grep -v "^$1=" "$CONF" 2>/dev/null; echo "$1=$2"; } > "$CONF.new" && chmod 600 "$CONF.new" && mv "$CONF.new" "$CONF"
+}
+
+# line: "CHIP LINE" of the tag's field detect, or nothing when this device has none
+line() {
+    if [ -n "${MU300_TAP_LINE:-}" ]; then echo "${MU300_TAP_CHIP:-gpiochip0} $MU300_TAP_LINE"; return; fi
+    case $("${MU300_BIN:-/opt/mu300/bin}/mu300-device" 2>/dev/null) in
+        u30air)
+            # the M3 shares the profile but has no tag
+            [ "$("${MU300_BIN:-/opt/mu300/bin}/mu300-device" --model 2>/dev/null)" != m3 ] || return 0
+            pin=127 ;;
+        v50)
+            # ZTE's node: phandle, pin, flags (big-endian); the V50 measured 127 (FINDINGS 33g for the U30 Air)
+            prop=$R/proc/device-tree/ntag_fm11_gpio/ntag-irq-gpio
+            [ -r "$prop" ] || return 0
+            pin=$(od -An -tx1 -j4 -N4 "$prop" 2>/dev/null | tr -d ' \n')
+            case $pin in ????????) pin=$((0x$pin)) ;; *) return 0 ;; esac ;;
+        *) return 0 ;;
+    esac
+    # the AP GPIO controller (64170000.gpio): its number differs with the EIC banks before it
+    chip=$(gpiodetect 2>/dev/null | sed -n 's/^\(gpiochip[0-9]*\) \[64170000\.gpio\].*/\1/p' | head -n1)
+    [ -n "$chip" ] && echo "$chip $pin"
+}
+level() {  # level CHIP LINE: active or inactive (libgpiod 2 and 1.x)
+    _o=$(gpioget -c "$1" "$2" 2>/dev/null || gpioget "$1" "$2" 2>/dev/null)
+    case $_o in *inactive*|0) echo inactive ;; *active*|1) echo active ;; *) echo unknown ;; esac
+}
+
+NFC=${MU300_NFC:-/opt/mu300/bin/mu300-nfc}
+RESTORE=
+# tag_prepare [LINK]: LINK (default: https://<LAN address>/) onto the tag for this wait, and how to put back what it
+# held (RESTORE). Returns 1 when no link went onto the tag.
+tag_prepare() {
+    [ "$(conf TAG url)" = url ] && "$NFC" supported 2>/dev/null || return 1
+    held=$("$NFC" 2>/dev/null | head -n1)
+    case $held in
+        wifi:*) RESTORE=wifi ;;
+        empty) RESTORE=clear ;;
+        url:\ *) RESTORE="url ${held#url: }" ;;
+        text:\ *) RESTORE="text ${held#text: }" ;;
+        *) return 1 ;;   # not a record this tool writes: left alone
+    esac
+    link=${1:-}
+    if [ -z "$link" ]; then
+        ip=$("${MU300_BIN:-/opt/mu300/bin}/mu300-lan-ip" 2>/dev/null)
+        case $ip in *[!0-9.]*|'') RESTORE=; return 1 ;; esac
+        # https: an iPhone's background reading ignores an http link (checked on a V50: http://192.168.79.1/ showed
+        # nothing, https://192.168.79.1/ a notification). OpenWrt serves LuCI on 443; Ubuntu's panel is Cockpit, on 9090.
+        if [ -e "$R/etc/openwrt_release" ]; then link=https://$ip/; else link=https://$ip:9090/; fi
+    fi
+    "$NFC" url "$link" >/dev/null 2>&1 || { RESTORE=; return 1; }
+}
+tag_restore() {
+    [ -n "$RESTORE" ] || return 0
+    # After a tap the phone is still reading the link: an I2C write now (the tag answers I2C or RF, not both) cut
+    # that read short, and an iPhone, slower to read in the background, showed nothing. So the old record goes back a
+    # few seconds later, in the background: the login does not wait for it.
+    # In a session of its own (setsid): the SSH session that waited ends right after the tap, and dropbear takes its
+    # whole process group with it - a plain background job died there and the link stayed on the tag (V50).
+    if [ -n "${APPROVED:-}" ] && [ "${MU300_TAP_RESTORE_DELAY:-5}" != 0 ]; then
+        _r=$RESTORE; RESTORE=
+        if command -v setsid >/dev/null 2>&1; then
+            setsid "$0" _restore "${MU300_TAP_RESTORE_DELAY:-5}" "$_r" </dev/null >/dev/null 2>&1 &
+        else
+            ( trap - EXIT; nap "${MU300_TAP_RESTORE_DELAY:-5}"; RESTORE=$_r; APPROVED=; tag_restore ) </dev/null >/dev/null 2>&1 &
+        fi
+        return 0
+    fi
+    case $RESTORE in
+        '') ;;
+        url\ *) "$NFC" url "${RESTORE#url }" >/dev/null 2>&1 ;;
+        text\ *) "$NFC" text "${RESTORE#text }" >/dev/null 2>&1 ;;
+        *) "$NFC" "$RESTORE" >/dev/null 2>&1 ;;
+    esac
+    RESTORE=
+}
+
+# edge CHIP LINE SECONDS: 0 on a falling edge within SECONDS (gpiomon, libgpiod 2 or 1.x), 1 when none came; EDGE=none
+# when gpiomon cannot be used here (then the caller polls)
+EDGE=
+edge() {
+    EDGE=none
+    command -v gpiomon >/dev/null 2>&1 && command -v timeout >/dev/null 2>&1 || return 1
+    _h=$(gpiomon --help 2>&1)
+    case $_h in *--num-events*) ;; *) return 1 ;; esac
+    EDGE=gpiomon
+    case $_h in
+        *--edges*) timeout "$3" gpiomon -c "$1" -e falling -n 1 "$2" </dev/null >/dev/null 2>&1 ;;   # libgpiod 2
+        *) timeout "$3" gpiomon --falling-edge --num-events=1 "$1" "$2" </dev/null >/dev/null 2>&1 ;;  # 1.x
+    esac
+    case $? in
+        0) return 0 ;;
+        124|143) return 1 ;;          # the window passed
+        *) EDGE=none; return 1 ;;     # gpiomon could not watch the line (busy, refused): the caller polls
+    esac
+}
+
+# After a wait that ended without approval (no tap, a wrong code) the next ones from the same address are refused for a
+# while, longer each time (60 s, 120 s, ... 1 h) until one is approved: a tap approves whichever login is waiting, so
+# someone with the password must not be able to keep one waiting, round the clock, for the owner's next tap for the
+# Wi-Fi. Kept per address (the last word of WHY: "ssh 192.168.79.200", "luci /admin from 192.168.79.200"; anything
+# else is "local"): before, one address's refused logins (a script with the key, trying again and again) held every
+# other one off too, the owner's own among them (V50, 2026-12-08). Someone who changes address to get round it meets
+# the whole device's cooldown ("all"): an unapproved login while COOL_MANY addresses (3) are held off arms it, and from
+# then on every unapproved login, from any address, makes it longer as an address's own (60 s ... 1 h); it holds every
+# login off, and an approval clears it.
+COOL=$RUN/tap-login.cooldown
+COOL_MANY=3
+cool_key() {  # cool_key WHY: the address a login comes from, as a file name
+    _a=${1##* }
+    case $_a in ''|*[!0-9A-Fa-f.:]*) _a=local ;; esac
+    printf '%s\n' "$_a" | tr : _
+}
+cool_dir() {  # the cooldowns' directory (a file of the single cooldown of before is dropped: /var/run starts empty)
+    [ -f "$COOL" ] && rm -f "$COOL"
+    mkdir -p "$COOL" 2>/dev/null
+}
+cool_held() {  # cool_held FILE: true while the cooldown in FILE runs
+    set -- $(cat "$1" 2>/dev/null)
+    [ -n "${1:-}" ] && [ "$(now)" -lt "$1" ]
+}
+cooling() {  # cooling WHY: true while logins from WHY's address are refused
+    cool_dir
+    cool_held "$COOL/$(cool_key "${1:-}")" || cool_held "$COOL/all"
+}
+cool_many() {  # true while COOL_MANY addresses are held off
+    _many=0
+    for _f in "$COOL"/*; do
+        [ "${_f##*/}" != all ] && [ -f "$_f" ] && cool_held "$_f" && _many=$((_many + 1))
+    done
+    [ "$_many" -ge "$COOL_MANY" ]
+}
+cool_bump() {  # cool_bump FILE WINDOW: the cooldown in FILE one step longer (60 s, doubling, 1 h at most)
+    set -- "$1" "$2" $(cat "$1" 2>/dev/null)
+    _n=$(( ${4:-0} + 1 )); _d=60; _i=1
+    while [ "$_i" -lt "$_n" ] && [ "$_d" -lt 3600 ]; do _d=$((_d * 2)); _i=$((_i + 1)); done
+    [ "$_d" -le 3600 ] || _d=3600
+    echo "$(( $(now) + $2 + _d )) $_n" > "$1"
+}
+cool_more() {  # cool_more WINDOW WHY: armed before a wait of WINDOW seconds, counted from its end
+    _w=${1:-0}
+    cool_dir
+    cool_bump "$COOL/$(cool_key "${2:-}")" "$_w"
+    # once armed it stays armed until an approval: waiting for the addresses to run out does not start it over
+    if [ -f "$COOL/all" ] || cool_many; then cool_bump "$COOL/all" "$_w"; fi
+}
+cool_reset() { rm -f "$COOL/$(cool_key "${1:-}")" "$COOL/all"; }   # cool_reset WHY: an approval from that address
+
+# newcode: 6 random digits. Digits of the kernel's random bytes, read from the file itself (od under LuCI's dispatcher,
+# whose standard input is closed, failed with "Bad file descriptor").
+newcode() {
+    _c=$(LC_ALL=C tr -dc 0-9 < /dev/urandom 2>/dev/null | head -c 6)
+    [ ${#_c} = 6 ] && echo "$_c"
+}
+
+take_lock() {
+    mkdir -p "$RUN" 2>/dev/null
+    if ! mkdir "$LOCK" 2>/dev/null; then
+        holder=$(cat "$LOCK/pid" 2>/dev/null)
+        [ -n "$holder" ] && kill -0 "$holder" 2>/dev/null && return 1
+        rm -rf "$LOCK"; mkdir "$LOCK" 2>/dev/null || return 1
+    fi
+    echo $$ > "$LOCK/pid"
+    trap 'tag_restore; rm -rf "$LOCK"' EXIT
+    trap 'exit 1' INT TERM HUP
+}
+
+cmd_wait() {
+    secs=${1:-$(conf WINDOW 30)}; why=${2:-}
+    case $secs in ''|*[!0-9]*) die "usage: mu300-tap-login wait [SECONDS] [WHY]" 2 ;; esac
+    set -- $(line)
+    [ $# = 2 ] || die "this device has no NFC field detect" 4
+    chip=$1 pin=$2
+    take_lock || { say "refused (another login is waiting): $why"; die "another login is waiting for its tap" 3; }
+    # The cooldown is for logins: someone with the password keeping one waiting for the owner's tap. The test tap of
+    # an enable (ENABLE_TEST) comes from someone logged in already and approves no login, so it neither waits for the
+    # cooldown nor adds to it (before, an enable from LuCI after a refused login failed as "no tap was seen").
+    if [ "${ENABLE_TEST:-0}" != 1 ]; then
+        if cooling "$why"; then say "refused (too soon after a login without a tap): $why"; die "too soon after a login that was not approved; try again later" 3; fi
+        cool_more "$secs" "$why"   # counted as not approved from the start, whatever ends it (a dropped session, a signal); a tap clears it
+    fi
+    tag_prepare
+    say "waiting ${secs}s for a tap: $why"
+    EDGE=none
+    if [ "${MU300_TAP_GPIOMON:-1}" = 1 ] && edge "$chip" "$pin" "$secs"; then
+        say "approved by a tap: $why"; APPROVED=1; [ "${ENABLE_TEST:-0}" = 1 ] || cool_reset "$why"; return 0
+    elif [ "$EDGE" = none ]; then
+        end=$(( $(now) + secs )); prev=$(level "$chip" "$pin")
+        while [ "$(now)" -lt "$end" ]; do
+            nap "$POLL"
+            cur=$(level "$chip" "$pin")
+            if [ "$prev" = active ] && [ "$cur" = inactive ]; then
+                say "approved by a tap: $why"; APPROVED=1; [ "${ENABLE_TEST:-0}" = 1 ] || cool_reset "$why"; return 0; fi
+            [ "$cur" = unknown ] || prev=$cur
+        done
+    fi
+    say "no tap within ${secs}s: $why"
+    return 1
+}
+
+passwd_shell() {  # passwd_shell SHELL: root's login shell in /etc/passwd, the file rewritten in place (mode kept)
+    _p=$R/etc/passwd
+    awk -F: -v OFS=: -v sh="$1" '$1 == "root" { $7 = sh } { print }' "$_p" > "$_p.mu300" && cat "$_p.mu300" > "$_p" &&
+        rm -f "$_p.mu300"
+}
+root_shell() { awk -F: '$1 == "root" { print $7 }' "$R/etc/passwd"; }
+
+cmd_code() {
+    secs=${1:-$(conf WINDOW 30)}; why=${2:-}
+    case $secs in ''|*[!0-9]*) die "usage: mu300-tap-login code [SECONDS] [WHY]" 2 ;; esac
+    [ "$(conf MODE tap)" = totp ] && { cmd_code_totp "$secs" "$why"; return; }
+    "$NFC" supported 2>/dev/null || die "this device has no NFC tag" 4
+    take_lock || { say "refused (another login is waiting): $why"; die "another login is waiting for its tap" 3; }
+    if cooling "$why"; then say "refused (too soon after a login without a tap): $why"; die "too soon after a login that was not approved; try again later" 3; fi
+    cool_more "$secs" "$why"   # as in wait: only the right code clears it
+    # 6 digits from the kernel's random source, never on a command line or in the log
+    code=$(newcode) || die "no random source" 1
+    tag_prepare "$(code_link "$code")" || die "the tag cannot take the code now (TAG=keep, or it holds a record of its own)" 4
+    say "code on the tag for ${secs}s: $why"
+    # the window ends the wait whatever the reading does: the read below has no timeout of its own in every shell
+    # (only while this run still holds the lock: a pid of a run that has ended may belong to another process by then)
+    ( nap "$secs"; [ "$(cat "$LOCK/pid" 2>/dev/null)" = "$$" ] && kill -TERM $$ 2>/dev/null ) </dev/null >/dev/null 2>&1 &
+    timer=$!
+    trap 'say "no code within ${secs}s: $why"; exit 1' TERM
+    n=0
+    while [ "$n" -lt 3 ]; do
+        n=$((n + 1))
+        printf 'Code from the NFC tag (hold a phone to the device): ' >&2
+        IFS= read -r got || break
+        got=$(printf '%s' "$got" | tr -cd 0-9)
+        if [ "$got" = "$code" ]; then
+            kill "$timer" 2>/dev/null; trap - TERM
+            say "approved by the code: $why"; APPROVED=1; cool_reset "$why"; return 0
+        fi
+        echo "Wrong code." >&2
+    done
+    kill "$timer" 2>/dev/null; trap - TERM
+    say "refused (wrong code or none): $why"
+    return 1
+}
+
+# LuCI's code mode keeps no process waiting: the pending login is a file, $WEBDIR/ID: "deadline sha256-of-code tries"
+# and the record to put back on the tag. A pending login that is not finished in time is gone at its deadline (a process
+# started with setsid removes it and puts the tag back).
+WEBDIR=$RUN/tap-web
+web_id_ok() { case ${1:-} in *[!0-9a-f]*|'') return 1 ;; esac; [ ${#1} = 32 ]; }
+web_pending() {  # web_pending ID FROM: true when a login other than ID is pending, not past its deadline, from another
+    # address than FROM; a pending login of the same address is dropped (a reload, a second try: its code is dead)
+    _me=$1 _from=$2
+    for _f in "$WEBDIR"/*; do
+        [ -f "$_f" ] || continue
+        case ${_f##*/} in *.*) continue ;; esac
+        [ "${_f##*/}" != "$_me" ] || continue
+        set -- $(head -n1 "$_f")
+        [ -n "${1:-}" ] && [ "$(now)" -lt "$1" ] || continue
+        if [ -n "$_from" ] && [ "$(sed -n 3p "$_f")" = "$_from" ]; then
+            say "dropped the pending login of the same address: $_from"
+            RESTORE=$(sed -n 2p "$_f"); rm -f "$_f" "$_f.acl"; tag_restore
+            continue
+        fi
+        return 0
+    done
+    return 1
+}
+sha() { printf '%s' "$1" | sha256sum | cut -d' ' -f1; }
+# web_lock ID / web_unlock ID: code-check and code-renew of one pending login one at a time (each reads the file, then
+# writes the tries left: two at once would let a try be lost). A lock left by a run that is gone is taken after 10 s.
+web_lock() {
+    _i=0
+    while ! mkdir "$WEBDIR/$1.lock" 2>/dev/null; do
+        _i=$((_i + 1))
+        [ "$_i" -lt 50 ] || { rm -rf "$WEBDIR/$1.lock"; mkdir "$WEBDIR/$1.lock" 2>/dev/null && break; return 1; }
+        nap 0.2
+    done
+    trap 'rm -rf "$WEBDIR/'"$1"'.lock"; tag_restore' EXIT   # its own lock only: $LOCK may be another run's
+}
+web_finish() {  # web_finish ID [approved]: the pending login gone, the tag's record back (later after an approval)
+    _f=$WEBDIR/$1
+    RESTORE=$(sed -n 2p "$_f" 2>/dev/null)
+    rm -f "$_f"
+    [ "${2:-}" = approved ] && APPROVED=1
+    tag_restore
+}
+# code_link CODE [local|external]: the link that shows CODE
+code_link() {
+    _site=${2:-$(conf CODE_SITE external)}
+    if [ "$_site" = local ]; then
+        _ip=$("${MU300_BIN:-/opt/mu300/bin}/mu300-lan-ip" 2>/dev/null)
+        case $_ip in *[!0-9.]*|'') ;; *) echo "https://$_ip/mu300-tap.html#$1"; return ;; esac
+    fi
+    _b=$(sed -n 's/^CODE_URL=\(https:\/\/[A-Za-z0-9.:\/_?=&%#-]*\)$/\1/p' "$CONF" 2>/dev/null | tail -n1)
+    echo "${_b:-https://kaandikec.com/mu300-linux/login/#}$1"
+}
+cmd_code_renew() {
+    id=${1:-}; site=${2:-}
+    web_id_ok "$id" || die "usage: mu300-tap-login code-renew ID local|external" 2
+    case $site in local|external) ;; *) die "usage: mu300-tap-login code-renew ID local|external" 2 ;; esac
+    f=$WEBDIR/$id
+    [ -f "$f" ] || return 2
+    web_lock "$id" || return 1
+    set -- $(head -n1 "$f")
+    [ -n "${1:-}" ] && [ "$(now)" -lt "$1" ] || { web_finish "$id"; return 2; }
+    [ "${2:-}" != totp ] || return 1                  # the app makes the code: nothing to renew
+    # a new code costs a try: renewing cannot be a way round the three tries
+    left=$(( ${3:-1} - 1 ))
+    [ "$left" -gt 0 ] || { say "refused (no tries left for a new code): LuCI"; web_finish "$id"; return 2; }
+    code=$(newcode) || die "no random source" 1
+    "$NFC" url "$(code_link "$code" "$site")" >/dev/null 2>&1 || return 1
+    { echo "$1 $(sha "$code") $left"; sed -n '2,3p' "$f"; } > "$f.new" && mv "$f.new" "$f"
+    say "new code on the tag ($site): LuCI"
+    return 0
+}
+cmd_code_start() {
+    id=${1:-}; secs=${2:-$(conf WINDOW 30)}; why=${3:-}
+    web_id_ok "$id" || die "usage: mu300-tap-login code-start ID [SECONDS] [WHY]" 2
+    case $secs in ''|*[!0-9]*) secs=$(conf WINDOW 30) ;; esac
+    # the code is typed into a page: more time than a tap
+    [ "$secs" -ge 60 ] || secs=60
+    totp=; [ "$(conf MODE tap)" = totp ] && totp=1
+    if [ -n "$totp" ]; then
+        [ -n "$(totp_key)" ] || die "no 2FA secret on this device" 4
+    else
+        "$NFC" supported 2>/dev/null || die "this device has no NFC tag" 4
+    fi
+    mkdir -p "$WEBDIR" 2>/dev/null; chmod 700 "$WEBDIR" 2>/dev/null
+    take_lock || die "another login is waiting for its tap" 3
+    from=${why##* from }; [ "$from" != "$why" ] || from=
+    web_pending "$id" "$from" && { say "refused (another login is pending): $why"; die "another login is waiting for its code" 3; }
+    # In code mode a tap approves nothing: the code has to be typed into this login. The cooldown guards against guessing
+    # it: every wrong code holds new logins off (60 s, doubling to an hour); a reload or a second try that only replaces
+    # the pending login of the same address costs nothing.
+    if cooling "$why"; then say "refused (too soon after a wrong code): $why"; die "too soon after a wrong code; try again later" 3; fi
+    if [ -n "$totp" ]; then
+        # the app makes the code: nothing goes onto the tag, the pending login only waits for it
+        umask 077
+        printf '%s totp 3\n\n%s\n' "$(( $(now) + secs ))" "$from" > "$WEBDIR/$id"
+        say "waiting for the 2FA code for ${secs}s: $why"
+        # gone at the deadline, in a session of its own (LuCI's CGI that started it ends at once)
+        if command -v setsid >/dev/null 2>&1; then
+            setsid "$0" _web_expire "$id" "$secs" </dev/null >/dev/null 2>&1 &
+        else
+            ( trap - EXIT; nap "$secs"; [ -f "$WEBDIR/$id" ] && web_finish "$id" ) </dev/null >/dev/null 2>&1 &
+        fi
+        return 0
+    fi
+    code=$(newcode) || die "no random source" 1
+    tag_prepare "$(code_link "$code")" ||
+        die "the tag cannot take the code now (TAG=keep, or it holds a record of its own)" 4
+    umask 077
+    printf '%s %s 3\n%s\n%s\n' "$(( $(now) + secs ))" "$(sha "$code")" "$RESTORE" "$from" > "$WEBDIR/$id"
+    RESTORE=   # kept in the file: the tag stays as it is when this process ends
+    say "code on the tag for ${secs}s: $why"
+    # gone at the deadline, whatever the browser does
+    if command -v setsid >/dev/null 2>&1; then
+        setsid "$0" _web_expire "$id" "$secs" </dev/null >/dev/null 2>&1 &
+    else
+        ( trap - EXIT; nap "$secs"; [ -f "$WEBDIR/$id" ] && web_finish "$id" ) </dev/null >/dev/null 2>&1 &
+    fi
+    return 0
+}
+cmd_code_check() {
+    id=${1:-}; got=$(printf '%s' "${2:-}" | tr -cd 0-9)
+    web_id_ok "$id" || die "usage: mu300-tap-login code-check ID CODE" 2
+    f=$WEBDIR/$id
+    [ -f "$f" ] || return 2
+    web_lock "$id" || return 1
+    [ -f "$f" ] || return 2                           # finished by the run that held the lock
+    from=$(sed -n 3p "$f")                            # the address the login came from: its cooldown
+    set -- $(head -n1 "$f")
+    if [ -z "${1:-}" ] || [ "$(now)" -ge "$1" ]; then web_finish "$id"; return 2; fi
+    if { [ "${2:-}" = totp ] && cmd_totp_check "$got"; } || { [ "${#got}" = 6 ] && [ "$(sha "$got")" = "${2:-}" ]; }; then
+        say "approved by the code: LuCI"
+        cool_reset "$from"; web_finish "$id" approved
+        return 0
+    fi
+    left=$(( ${3:-1} - 1 ))
+    cool_more 0 "$from"
+    if [ "$left" -le 0 ]; then say "refused (wrong code, 3 times): LuCI"; web_finish "$id"; return 2; fi
+    { echo "$1 $2 $left"; sed -n '2,3p' "$f"; } > "$f.new" && mv "$f.new" "$f"
+    return 1
+}
+
+# --- 2FA with an authenticator app (RFC 6238: HMAC-SHA1, 30 s steps, 6 digits) -------------------------------------
+TOTP=$R/etc/mu300/totp
+totp_key() { sed -n 's/^SECRET=\([0-9a-f]\{40\}\)$/\1/p' "$TOTP" 2>/dev/null | tail -n1; }
+# b32 HEX: the base32 of HEX (what the apps take)
+b32() {
+    printf '%s' "$1" | awk '{
+        a = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"; h = "0123456789abcdef"; bits = ""
+        for (i = 1; i <= length($0); i++) { n = index(h, substr($0, i, 1)) - 1
+            bits = bits (int(n / 8) % 2) (int(n / 4) % 2) (int(n / 2) % 2) (n % 2) }
+        while (length(bits) % 5) bits = bits "0"
+        out = ""; for (i = 1; i <= length(bits); i += 5) { v = 0
+            for (j = 0; j < 5; j++) v = v * 2 + substr(bits, i + j, 1); out = out substr(a, v + 1, 1) }
+        print out }'
+}
+# HMAC-SHA1 by hand (RFC 2104) with sha1sum and the shell's own printf: the key never is an argument of a program
+# (openssl's -macopt hexkey: would show it in ps to every user of the system). Bytes travel as octal escapes.
+# pads HEXKEY: two lines, the key XOR 0x36 and XOR 0x5c (64 bytes each), as octal escapes; the key comes on stdin
+pads() {
+    awk 'function x(a, b,   r, k) { r = 0; for (k = 1; k < 256; k *= 2) { if ((int(a / k) % 2) != (int(b / k) % 2)) r += k }; return r }
+         { h = "0123456789abcdef"; ip = ""; op = ""
+           for (i = 0; i < 64; i++) {
+               b = (2 * i < length($0)) ? (index(h, substr($0, 2 * i + 1, 1)) - 1) * 16 + index(h, substr($0, 2 * i + 2, 1)) - 1 : 0
+               ip = ip sprintf("\\%03o", x(b, 54)); op = op sprintf("\\%03o", x(b, 92)) }
+           print ip; print op }'
+}
+# sha1: the SHA-1 of stdin as 40 hex digits (sha1sum; OpenWrt's busybox has none, the static one next to us has;
+# openssl dgst reads the data, never a key, from stdin)
+sha1() {
+    if command -v sha1sum >/dev/null 2>&1; then sha1sum
+    elif "${MU300_BUSYBOX:-/opt/mu300/bin/busybox}" sha1sum </dev/null >/dev/null 2>&1; then "${MU300_BUSYBOX:-/opt/mu300/bin/busybox}" sha1sum
+    else openssl dgst -sha1 -r; fi | cut -c1-40
+}
+hex2esc() { awk '{ h = "0123456789abcdef"; for (i = 1; i < length($0); i += 2)
+    printf "\\%03o", (index(h, substr($0, i, 1)) - 1) * 16 + index(h, substr($0, i + 1, 1)) - 1 }'; }
+# totp_at STEP: the code of time step STEP
+totp_at() {
+    _k=$(totp_key); [ -n "$_k" ] || return 1
+    # the step as 8 big-endian bytes, written out as octal escapes for printf
+    _msg=$(awk -v s="$1" 'BEGIN { for (i = 7; i >= 0; i--) { b = int(s / (2 ^ (8 * i))) % 256; printf "\\%03o", b } }')
+    _p=$(printf '%s\n' "$_k" | pads); _ip=${_p%%"$NL"*}; _op=${_p#*"$NL"}
+    _in=$( { printf "$_ip"; printf "$_msg"; } | sha1)
+    _h=$( { printf "$_op"; printf "$(printf '%s\n' "$_in" | hex2esc)"; } | sha1)
+    [ ${#_h} = 40 ] || return 1
+    printf '%s' "$_h" | awk '{
+        h = "0123456789abcdef"
+        o = index(h, substr($0, 40, 1)) - 1
+        v = 0; for (i = 0; i < 8; i++) v = v * 16 + index(h, substr($0, o * 2 + 1 + i, 1)) - 1
+        v = v % 2147483648; printf "%06d\n", v % 1000000 }'
+}
+totp_now() { echo $(( ${MU300_TAP_TIME:-$(date +%s)} / 30 )); }
+cmd_totp_new() {
+    [ -n "$R" ] || [ "$(id -u)" = 0 ] || die "run as root"
+    if [ -n "$(totp_key)" ] && [ "${1:-}" != --force ]; then die "a 2FA secret exists already (totp-new --force makes a new one; the app then needs it again)"; fi
+    _k=$(hexdump -v -n 20 -e '1/1 "%02x"' /dev/urandom 2>/dev/null)
+    [ ${#_k} = 40 ] || die "no random source"
+    mkdir -p "${TOTP%/*}"; umask 077
+    printf 'SECRET=%s\n' "$_k" > "$TOTP.new" && chmod 600 "$TOTP.new" && mv "$TOTP.new" "$TOTP" || die "cannot write $TOTP"
+    rm -f "$TOTP.last"
+    cmd_totp_show
+}
+cmd_totp_show() {
+    _k=$(totp_key); [ -n "$_k" ] || die "no 2FA secret yet (mu300-tap-login totp-new)" 4
+    _h=$(cat "$R/proc/sys/kernel/hostname" 2>/dev/null || echo mu300)
+    echo "otpauth://totp/MU300:root@$_h?secret=$(b32 "$_k")&issuer=MU300&algorithm=SHA1&digits=6&period=30"
+}
+cmd_totp_check() {
+    got=$(printf '%s' "${1:-}" | tr -cd 0-9)
+    [ ${#got} = 6 ] && [ -n "$(totp_key)" ] || return 1
+    t=$(totp_now); last=$(cat "$TOTP.last" 2>/dev/null); last=${last:-0}
+    for st in $((t - 1)) $t $((t + 1)); do
+        [ "$st" -gt "$last" ] || continue                      # a code is good once
+        if [ "$(totp_at "$st")" = "$got" ]; then
+            umask 077; echo "$st" > "$TOTP.last"; return 0
+        fi
+    done
+    return 1
+}
+
+# cmd_code_totp SECONDS WHY: the SSH prompt of MODE=totp, a code of the authenticator app (3 tries, within SECONDS)
+cmd_code_totp() {
+    secs=$1; [ "$secs" -ge 60 ] || secs=60; why=$2
+    [ -n "$(totp_key)" ] || die "no 2FA secret on this device (mu300-tap-login totp-new)" 4
+    take_lock || { say "refused (another login is waiting): $why"; die "another login is waiting" 3; }
+    # one place to guess at a time: not while LuCI has a login waiting for its code (that one has its own tries)
+    web_pending "" "" && { say "refused (a LuCI login is pending): $why"; die "another login is waiting for its code" 3; }
+    if cooling "$why"; then say "refused (too soon after a wrong code): $why"; die "too soon after a wrong code; try again later" 3; fi
+    ( nap "$secs"; [ "$(cat "$LOCK/pid" 2>/dev/null)" = "$$" ] && kill -TERM $$ 2>/dev/null ) </dev/null >/dev/null 2>&1 &
+    timer=$!
+    trap 'say "no 2FA code within ${secs}s: $why"; exit 1' TERM
+    n=0
+    while [ "$n" -lt 3 ]; do
+        n=$((n + 1))
+        printf '2FA code from your authenticator app: ' >&2
+        IFS= read -r got || break
+        if cmd_totp_check "$got"; then
+            kill "$timer" 2>/dev/null; trap - TERM
+            say "approved by the 2FA code: $why"; cool_reset "$why"; return 0
+        fi
+        cool_more 0 "$why"
+        echo "Wrong code." >&2
+    done
+    kill "$timer" 2>/dev/null; trap - TERM
+    say "refused (wrong 2FA code or none): $why"
+    return 1
+}
+
+cmd_enable() {
+    case ${1:-} in ssh|web) ;; *) die "usage: mu300-tap-login enable ssh|web" 2 ;; esac
+    [ -n "$R" ] || [ "$(id -u)" = 0 ] || die "run as root"
+    if [ "$(conf MODE tap)" = totp ]; then
+        [ -n "$(totp_key)" ] || die "no 2FA secret yet: mu300-tap-login totp-new, add it to the app, then enable" 4
+    else
+        [ -n "$(line)" ] || die "this device has no NFC field detect (MODE=totp works without NFC)" 4
+    fi
+    if [ "$1" = web ]; then
+        [ -e "$R/etc/openwrt_release" ] && [ -f "$R/usr/share/ucode/luci/dispatcher.uc" ] || die "no LuCI on this system"
+        grep -q mu300_tap "$R/usr/share/ucode/luci/dispatcher.uc" || die "this LuCI has no tap gate (an older image?)"
+    else
+        [ -x "$R$TAPSHELL" ] || die "$TAPSHELL is missing"
+    fi
+    if [ "${2:-}" != --no-test ]; then
+        if [ "$(conf MODE tap)" = totp ]; then
+            # a code of the app proves it holds this secret: a wrong setup cannot lock its owner out
+            printf 'A code from your authenticator app (it confirms the app holds this device'"'"'s secret): ' >&2
+            IFS= read -r got || got=
+            cmd_totp_check "$got" || die "not a current code: $1 logins are not gated"
+        else
+            echo "Hold a phone to the device now (60 s): a tap that is not seen leaves the logins as they are." >&2
+            ENABLE_TEST=1 cmd_wait 60 "enable $1" || die "no tap seen: $1 logins are not gated"
+        fi
+    fi
+    if [ "$1" = web ]; then
+        conf_put WEB 1 || die "cannot write $CONF"
+        cmd_apply
+        echo "LuCI logins need a tap from now on (SSH, the serial console and adb do not, unless enable ssh)."
+        return 0
+    fi
+    cur=$(root_shell)
+    [ "$cur" = "$TAPSHELL" ] || conf_put SHELL "${cur:-/bin/ash}" || die "cannot write $CONF"
+    conf_put SSH 1 || die "cannot write $CONF"
+    # dropbear (and OpenSSH) refuse a login shell that /etc/shells does not list, where that file exists
+    if [ -f "$R/etc/shells" ] && ! grep -qx "$TAPSHELL" "$R/etc/shells"; then
+        echo "$TAPSHELL" >> "$R/etc/shells" || die "cannot list $TAPSHELL in /etc/shells"
+    fi
+    passwd_shell "$TAPSHELL" || die "cannot change root's login shell"
+    echo "SSH logins need a tap from now on (the serial console and adb do not)."
+}
+cmd_disable() {
+    case ${1:-} in ssh|web) ;; *) die "usage: mu300-tap-login disable ssh|web" 2 ;; esac
+    [ -n "$R" ] || [ "$(id -u)" = 0 ] || die "run as root"
+    if [ "$1" = web ]; then
+        conf_put WEB 0 || die "cannot write $CONF"
+        cmd_apply
+        echo "LuCI logins need no tap."
+        return 0
+    fi
+    sh=$(conf SHELL /bin/ash)
+    case $sh in /*) ;; *) sh=/bin/ash ;; esac
+    [ "$(root_shell)" != "$TAPSHELL" ] || passwd_shell "$sh" || die "cannot change root's login shell"
+    conf_put SSH 0 || die "cannot write $CONF"
+    echo "SSH logins need no tap."
+}
+# rpcd's ACL for unauthenticated /ubus callers: session.login there would make a session without LuCI's page (and so
+# without the tap); with the web gate on only "access" stays
+ACL=$R/usr/share/rpcd/acl.d/unauthenticated.json
+acl_write() {  # acl_write login|nologin
+    _m='"access", "login"'; [ "$1" = nologin ] && _m='"access"'
+    [ -f "$ACL" ] || return 0
+    printf '{\n\t"unauthenticated": {\n\t\t"description": "Access controls for unauthenticated requests",\n\t\t"read": {\n\t\t\t"ubus": {\n\t\t\t\t"session": [ %s ]\n\t\t\t}\n\t\t}\n\t}\n}\n' "$_m" > "$ACL.new" &&
+        mv "$ACL.new" "$ACL"
+}
+rpcd_reload() { [ -n "$R" ] || /etc/init.d/rpcd reload >/dev/null 2>&1 || :; }
+# rpcd_reload_later: the same a second later, in a session of its own. Turning the gate off from LuCI runs here under
+# rpcd (mu300dash): a reload now restarts the rpcd that waits for this answer, the answer never came, and the page's
+# button turned for ever. Opening session.login again a second late lets nobody in who could not log in before.
+rpcd_reload_later() {
+    [ -z "$R" ] || return 0
+    if command -v setsid >/dev/null 2>&1; then
+        setsid sh -c 'sleep 1; /etc/init.d/rpcd reload' </dev/null >/dev/null 2>&1 &
+    else
+        ( sleep 1; /etc/init.d/rpcd reload ) </dev/null >/dev/null 2>&1 &
+    fi
+}
+cmd_apply() {
+    if [ "$(conf WEB 0)" = 1 ] && [ -f "$R/usr/share/ucode/luci/dispatcher.uc" ] &&
+       ! grep -q mu300_tap_on "$R/usr/share/ucode/luci/dispatcher.uc"; then
+        # a LuCI package replaced the dispatcher: logins in LuCI need no tap now, whatever the setting says
+        say "WARNING: LuCI's dispatcher has no tap gate (a package upgrade?): LuCI logins are NOT gated"
+        echo "mu300-tap-login: WARNING: LuCI's dispatcher has no tap gate: LuCI logins are not gated" >&2
+    fi
+    # SSH as the settings say (an installer writes SSH=1 into the image; the shell is put in place here at boot)
+    if [ "$(conf SSH 0)" = 1 ] && [ "$(root_shell)" != "$TAPSHELL" ] && [ -x "$R$TAPSHELL" ]; then
+        cur=$(root_shell); [ -n "$(conf SHELL '')" ] || conf_put SHELL "${cur:-/bin/ash}"
+        if [ -f "$R/etc/shells" ] && ! grep -qx "$TAPSHELL" "$R/etc/shells"; then echo "$TAPSHELL" >> "$R/etc/shells"; fi
+        passwd_shell "$TAPSHELL" && say "SSH logins need the second factor (from the settings)"
+    elif [ "$(conf SSH 0)" != 1 ] && [ "$(root_shell)" = "$TAPSHELL" ]; then
+        sh=$(conf SHELL /bin/ash); case $sh in /*) ;; *) sh=/bin/ash ;; esac
+        passwd_shell "$sh"
+    fi
+    if [ "$(conf WEB 0)" = 1 ]; then
+        grep -q '"login"' "$ACL" 2>/dev/null || return 0
+        acl_write nologin && rpcd_reload
+    else
+        [ -f "$ACL" ] && ! grep -q '"login"' "$ACL" || return 0
+        acl_write login && rpcd_reload_later
+    fi
+}
+
+cmd_set() {
+    case ${1:-}:${2:-} in
+        mode:tap|mode:code|mode:totp)
+            # never under a gate that is on: the next login would ask for what may not be set up yet (no 2FA key in the
+            # app, no NFC), and with both on the owner is locked out but for the serial console
+            if [ "$(conf MODE tap)" != "$2" ] && { [ "$(conf SSH 0)" = 1 ] || [ "$(conf WEB 0)" = 1 ]; }; then
+                die "turn the SSH and LuCI logins off first, then change the method" 3
+            fi
+            [ "$2" = totp ] || [ -n "$(line)" ] || die "this device has no NFC field detect: only the authenticator app" 4
+            conf_put MODE "$2" ;;
+        code_site:external|code_site:local) conf_put CODE_SITE "$2" ;;
+        window:*)
+            case $2 in ''|*[!0-9]*) die "window: 10 to 300 seconds" 2 ;; esac
+            [ "$2" -ge 10 ] && [ "$2" -le 300 ] || die "window: 10 to 300 seconds" 2
+            conf_put WINDOW "$2" ;;
+        *) die "usage: mu300-tap-login set mode tap|code|totp | window SECONDS | code_site external|local" 2 ;;
+    esac || die "cannot write $CONF"
+}
+JOB=$RUN/tap-login.job
+# job_alive: an enable job runs (its pid, the second line, is alive). One that died without its outcome (killed, a
+# lost process) is no reason to refuse every later enable as "running already"
+job_alive() {
+    [ "$(sed -n 1p "$JOB" 2>/dev/null)" = running ] || return 1
+    _jp=$(sed -n 2p "$JOB" 2>/dev/null)
+    [ -n "$_jp" ] || return 0   # just started: its shell has not written its pid yet
+    kill -0 "$_jp" 2>/dev/null
+}
+cmd_job() {
+    [ "${1:-}" = enable ] || die "usage: mu300-tap-login job enable ssh|web" 2
+    case ${2:-} in ssh|web) ;; *) die "usage: mu300-tap-login job enable ssh|web" 2 ;; esac
+    mkdir -p "$RUN" 2>/dev/null
+    job_alive && die "an enable is running already" 3
+    echo running > "$JOB"
+    setsid sh -c 'echo $$ >> "$2"; "$0" enable "$1" </dev/null > "$2.out" 2>&1; if [ $? = 0 ]; then echo ok; else echo failed; fi > "$2.st"; cat "$2.st" "$2.out" > "$2"; rm -f "$2.st" "$2.out"' \
+        "$0" "$2" "$JOB" </dev/null >/dev/null 2>&1 &
+}
+jstr() { printf '"%s"' "$(printf '%s' "$1" | tr -d '\000-\037' | sed 's/\\/\\\\/g; s/"/\\"/g')"; }
+jb() { if [ "$1" = 1 ]; then echo true; else echo false; fi; }
+cmd_status_json() {
+    set -- $(line); nfc=0; [ $# = 2 ] && nfc=1
+    sshon=0; [ "$(conf SSH 0)" = 1 ] && [ "$(root_shell)" = "$TAPSHELL" ] && sshon=1
+    web=off
+    if [ "$(conf WEB 0)" = 1 ]; then
+        web=on
+        [ -f "$R/usr/share/ucode/luci/dispatcher.uc" ] && ! grep -q mu300_tap_on "$R/usr/share/ucode/luci/dispatcher.uc" && web=not-in-force
+        [ "$web" = on ] && grep -q '"login"' "$ACL" 2>/dev/null && web=ubus-open
+    fi
+    job=$(sed -n 1p "$JOB" 2>/dev/null); jobmsg=$(sed -n '2,$p' "$JOB" 2>/dev/null | grep -v '^[0-9]*$' | tail -n1)
+    if [ "$job" = running ] && ! job_alive; then job=failed jobmsg="the enable stopped before it ended"; fi
+    printf '{"ok":1,"nfc":%s,"ssh":%s,"web":%s,"mode":%s,"window":%s,"code_site":%s,"totp":%s,"luci":%s,"job":%s,"job_message":%s}\n' \
+        "$(jb $nfc)" "$(jb $sshon)" "$(jstr "$web")" "$(jstr "$(conf MODE tap)")" "$(conf WINDOW 30)" \
+        "$(jstr "$(conf CODE_SITE external)")" "$(jb "$([ -n "$(totp_key)" ] && echo 1)")" \
+        "$(jb "$([ -f "$R/usr/share/ucode/luci/dispatcher.uc" ] && grep -q mu300_tap_on "$R/usr/share/ucode/luci/dispatcher.uc" && echo 1)")" \
+        "$(jstr "${job:-}")" "$(jstr "${jobmsg:-}")"
+}
+
+cmd_status() {
+    set -- $(line)
+    if [ $# = 2 ]; then echo "field detect: $1 line $2 ($(level "$1" "$2"))"; else echo "field detect: none on this device"; fi
+    echo "ssh: $([ "$(conf SSH 0)" = 1 ] && [ "$(root_shell)" = "$TAPSHELL" ] && echo on || echo off)"
+    if [ "$(conf WEB 0)" = 1 ]; then
+        if [ -f "$R/usr/share/ucode/luci/dispatcher.uc" ] && ! grep -q mu300_tap_on "$R/usr/share/ucode/luci/dispatcher.uc"; then
+            echo "web: on, but NOT IN FORCE: LuCI's dispatcher has no tap gate (a package upgrade replaced it)"
+        elif grep -q '"login"' "$ACL" 2>/dev/null; then
+            echo "web: on, but /ubus session.login is open (run: mu300-tap-login apply)"
+        else
+            echo "web: on"
+        fi
+    else
+        echo "web: off"
+    fi
+    for _f in "$COOL"/*; do
+        [ -f "$_f" ] && cool_held "$_f" &&
+            echo "cooldown: logins from $(echo "${_f##*/}" | tr _ : | sed 's/^all$/everywhere/') refused until uptime $(cut -d' ' -f1 "$_f")"
+    done
+    echo "mode: $(conf MODE tap)"
+    echo "2fa secret: $([ -n "$(totp_key)" ] && echo set || echo none)"
+    echo "window: $(conf WINDOW 30) s"
+}
+
+case ${1:-status} in
+    status) cmd_status ;;
+    wait) shift; cmd_wait "$@" ;;
+    code) shift; cmd_code "$@" ;;
+    _restore) nap "$2"; RESTORE=$3; tag_restore ;;
+    _web_expire) web_id_ok "${2:-}" && { nap "$3"; [ -f "$WEBDIR/$2" ] && { say "no code within ${3}s: LuCI"; web_finish "$2"; }; } ;;
+    code-start) shift; cmd_code_start "$@" ;;
+    code-check) shift; cmd_code_check "$@" ;;
+    code-renew) shift; cmd_code_renew "$@" ;;
+    totp-new) shift; cmd_totp_new "$@" ;;
+    totp-show) cmd_totp_show ;;
+    totp-check) shift; cmd_totp_check "$@" ;;
+    apply) cmd_apply ;;
+    set) shift; cmd_set "$@" ;;
+    status-json) cmd_status_json ;;
+    job) shift; cmd_job "$@" ;;   # internal: the record back, a few seconds after a tap
+    enable) shift; cmd_enable "$@" ;;
+    disable) shift; cmd_disable "$@" ;;
+    *) sed -n '2,20s/^# \{0,1\}//p' "$0" >&2; exit 2 ;;
+esac

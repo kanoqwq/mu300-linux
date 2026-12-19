@@ -97,7 +97,7 @@ static netdev_tx_t sipa_eth_start_xmit(struct sk_buff *skb,
 	struct ipv6hdr *ipv6h;
 	unsigned long flags;
 	__sum16 *csum = NULL, csum_seed = 0;
-	bool pushed = false;
+	bool pushed = false, need_push = false;
 
 	if (sipa_eth->state != DEV_ON) {
 		pr_err("called when %s is down\n", dev->name);
@@ -111,6 +111,13 @@ static netdev_tx_t sipa_eth_start_xmit(struct sk_buff *skb,
 		stats->tx_dropped++;
 		dev_kfree_skb_any(skb);
 		/* MU300: the skb is gone; anything but NETDEV_TX_OK would have the stack use it again */
+		return NETDEV_TX_OK;
+	}
+
+	need_push = (skb->mac_header == skb->network_header);
+	if (unlikely(skb_cow_head(skb, need_push ? ETH_HLEN : 0))) {
+		stats->tx_dropped++;
+		dev_kfree_skb_any(skb);
 		return NETDEV_TX_OK;
 	}
 
@@ -141,15 +148,27 @@ static netdev_tx_t sipa_eth_start_xmit(struct sk_buff *skb,
 	/* because the BPF program and dev->type is rawip,
 	 * the IPv6 forwarding packet is without ethernet header
 	 */
-	if (likely(skb_headroom(skb) >= ETH_HLEN)) {
-		if (skb->mac_header == skb->network_header) {
-			skb_push(skb, ETH_HLEN);
-			pushed = true;
-		}
+	if (need_push && likely(skb_headroom(skb) >= ETH_HLEN)) {
+		skb_push(skb, ETH_HLEN);
+		pushed = true;
 	}
 
 	ret = sipa_nic_tx(sipa_eth->nic_id, pdata->src_id, netid, skb);
 	if (unlikely(ret != 0)) {
+		bool retryable = (ret == -EAGAIN || ret == -EINPROGRESS);
+
+		/* -EINPROGRESS: the IPA is resuming and SIPA_LEAVE_FLOWCTRL wakes the queue (MU300: not an error, and
+		 * it came several times a minute, every time the idle IPA was woken by a packet) */
+		if (ret == -EINPROGRESS)
+			pr_debug("fail to send, ret %d\n", ret);
+		else
+			pr_err_ratelimited("fail to send, ret %d\n", ret);
+		stats->tx_errors++;
+		if (!retryable) {
+			stats->tx_dropped++;
+			dev_kfree_skb_any(skb);
+			return NETDEV_TX_OK;
+		}
 		/*
 		 * MU300 (kanoqwq's clean-tf-7.2 149c9d2a): sipa_nic_tx() keeps nothing when it fails (a full IPA FIFO is
 		 * -EAGAIN), and NETDEV_TX_BUSY hands this same skb back to the qdisc to be sent again. Give it back as it
@@ -160,13 +179,6 @@ static netdev_tx_t sipa_eth_start_xmit(struct sk_buff *skb,
 			__skb_pull(skb, ETH_HLEN);
 		if (csum)
 			*csum = csum_seed;
-		/* -EINPROGRESS: the IPA is resuming and SIPA_LEAVE_FLOWCTRL wakes the queue (MU300: not an error, and
-		 * it came several times a minute, every time the idle IPA was woken by a packet) */
-		if (ret == -EINPROGRESS)
-			pr_debug("fail to send, ret %d\n", ret);
-		else
-			pr_err_ratelimited("fail to send, ret %d\n", ret);
-		stats->tx_errors++;
 		spin_lock_irqsave(&queue_lock, flags);
 		if (sipa_nic_check_flow_ctrl(sipa_eth->nic_id)) {
 			netif_stop_queue(dev);

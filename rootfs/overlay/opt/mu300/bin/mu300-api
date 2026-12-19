@@ -486,7 +486,8 @@ ssid_ok() { text_ok "$1" 32 && [ -n "$1" ] && case $1 in ' '*|*' ') false ;; *) 
 psk_ok() { is_ascii_line "$1" && [ "${#1}" -ge 8 ] && [ "$(bytes "$1")" -le 63 ]; }
 # hotspot_check: SSID PSK BAND CHAN HIDDEN from the request, checked (empty: unchanged)
 hotspot_check() {
-    SSID= PSK= BAND= CHAN= HIDDEN=
+    SSID= PSK= BAND= CHAN= HIDDEN= COUNTRY=
+    word country '[A-Za-z]{2}' && COUNTRY=$(printf '%s' "$V" | tr a-z A-Z)
     fget ssid && { [ "$FT" = s ] && ssid_ok "$FV" || refuse bad-value ssid; SSID=$FV; }
     fget password && { [ "$FT" = s ] && psk_ok "$FV" || refuse bad-value password; PSK=$FV; }
     word band '2\.4|5' && BAND=$V
@@ -497,10 +498,10 @@ hotspot_check() {
     if [ -n "$CHAN" ] && [ "$CHAN" != auto ]; then
         case $_b in
             2.4) [ "$CHAN" -ge 1 ] && [ "$CHAN" -le 13 ] || refuse bad-value channel ;;
-            *) wifi_ap5_allowed "$(wifi_country)" "$CHAN" || refuse bad-value channel ;;
+            *) wifi_ap5_allowed "${COUNTRY:-$(wifi_country)}" "$CHAN" || refuse bad-value channel ;;
         esac
     fi
-    [ -n "$SSID$PSK$BAND$CHAN$HIDDEN" ] || refuse missing ssid
+    [ -n "$SSID$PSK$BAND$CHAN$HIDDEN$COUNTRY" ] || refuse missing ssid
 }
 m_band_now() {
     if is_openwrt; then case $(uci_q get "$(wifi_radio).band") in 2g) echo 2.4 ;; *) echo 5 ;; esac
@@ -516,10 +517,16 @@ uci_channel() {
     fi
 }
 m_wifi_set() {
-    only ssid password band channel hidden
+    only ssid password band channel hidden country
     hotspot_check
     is_openwrt || [ -f "$HOTSPOT" ] || refuse unsupported "hotspot.conf (the hotspot has not run yet)"
     checked
+    # the country first: the band's channel, width and channel list follow it (mu300-wifi-country, mu300-wifi-band);
+    # a channel asked for with it is applied after, against the new country's channels (hotspot_check)
+    if [ -n "$COUNTRY" ] && [ "$COUNTRY" != "$(wifi_country)" ]; then
+        tool 30 "$BIN/mu300-wifi-country" "$COUNTRY" </dev/null || refuse failed "$ERR"
+        [ -n "$SSID$PSK$BAND$CHAN$HIDDEN" ] || ok '"restart":true'
+    fi
     if is_openwrt; then
         _rd=$(wifi_radio); _if=$(wifi_iface)
         _enc=$(uci_q get "$_if.encryption")
@@ -1487,18 +1494,24 @@ m_traffic_get() {
     _j=$(jcheck "$OUT") || refuse failed "mu300-traffic gave no JSON"
     ok "\"traffic\":$_j"
 }
+TRA_KEY='reset_day|cap|warn|cut|used|clear|daily|daily_cut|count|plan|yearly|yearly_start|yearly_cut|used_remaining|yearly_used|yearly_used_remaining'
+# the day a billing year starts: MM-DD, a real day (02-29 is a leap day, and allowed)
+TRA_DATE='((0[13578]|1[02])-(0[1-9]|[12][0-9]|3[01])|(0[469]|11)-(0[1-9]|[12][0-9]|30)|02-(0[1-9]|1[0-9]|2[0-9]))'
 # traffic.set {key, value}: reset_day 1-31, cap bytes (0: none; the byte counts a number or a string of digits), warn 1-100, cut on|off, used bytes, clear "yes",
-# daily bytes (0: none), daily_cut on|off, count total|rx|tx, plan text (at most 96 bytes; "" for none)
+# daily bytes (0: none), daily_cut on|off, count total|rx|tx, plan text (at most 96 bytes; "" for none), yearly bytes
+# (0: none), yearly_start MM-DD (a real day; 02-29 allowed), yearly_cut on|off, and the corrections used_remaining,
+# yearly_used and yearly_used_remaining (bytes; 0 is a value, not "none"), each checked here again
 m_traffic_set() {
     only key value
-    word key 'reset_day|cap|warn|cut|used|clear|daily|daily_cut|count|plan'; need key; _k=$V
+    word key "$TRA_KEY"; need key; _k=$V
     case $_k in
         reset_day) int value 1 31 ;;
         warn) int value 1 100 ;;
-        cut|daily_cut) word value 'on|off' ;;
+        cut|daily_cut|yearly_cut) word value 'on|off' ;;
         clear) word value 'yes' ;;
         count) word value 'total|rx|tx' ;;
-        cap|used|daily) wnum value '0|[1-9][0-9]{0,15}' ;;
+        cap|used|daily|yearly|used_remaining|yearly_used|yearly_used_remaining) wnum value '0|[1-9][0-9]{0,15}' ;;
+        yearly_start) word value "$TRA_DATE" ;;
         plan) fget value || refuse missing value; text value 96 ;;
     esac
     [ "$_k" = plan ] || need value
@@ -1506,11 +1519,16 @@ m_traffic_set() {
     checked
     case $_k in
         reset_day) set -- set reset-day "$V" ;;
-        cap|daily) if [ "$V" = 0 ]; then set -- set "$_k" off; else set -- set "$_k" "$V"; fi ;;
+        cap|daily|yearly) if [ "$V" = 0 ]; then set -- set "$_k" off; else set -- set "$_k" "$V"; fi ;;
         warn|cut|count|plan) set -- set "$_k" "$V" ;;
         daily_cut) set -- set daily-cut "$V" ;;
+        yearly_start) set -- set yearly-start "$V" ;;
+        yearly_cut) set -- set yearly-cut "$V" ;;
         used) set -- used "$V" ;;
         clear) set -- clear --yes ;;
+        used_remaining) set -- set used-remaining "$V" ;;
+        yearly_used) set -- yearly-used "$V" ;;
+        yearly_used_remaining) set -- set yearly-used-remaining "$V" ;;
     esac
     tool 30 "$BIN/mu300-traffic" "$@" </dev/null || refuse failed "$ERR"
     ok
@@ -1843,7 +1861,7 @@ m_job_clear() {
 
 # ------------------------------------------------------------------ the settings as one file (mu300-backup, FINDINGS 155)
 BACKUP=${MU300_BACKUP:-${SELF%/*}/mu300-backup}
-SECTION_LIST='(wifi|data|sim|locks|vpn|sms_forward|lan|system|ssh_keys|password)(,(wifi|data|sim|locks|vpn|sms_forward|lan|system|ssh_keys|password)){0,9}'
+SECTION_LIST='(wifi|data|sim|locks|vpn|sms_forward|traffic|lan|system|ssh_keys|password)(,(wifi|data|sim|locks|vpn|sms_forward|traffic|lan|system|ssh_keys|password)){0,10}'
 # pass_field: PASS the passphrase of the request (8-256 characters on one line), or empty
 pass_field() {
     PASS=

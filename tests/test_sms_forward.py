@@ -92,12 +92,12 @@ class Forwarder(ShellTest):
         self.conf.write_text('\n'.join(lines) + '\n', encoding='utf-8')
         os.chmod(self.conf, 0o600)
 
-    def fwd(self, shell, *args, **env):
+    def fwd(self, shell, *args, stdin=None, **env):
         e = dict(MU300_FWD_CONF=self.conf, MU300_FWD_STATE=self.state, MU300_FWD_RUN=self.run_dir,
                  MU300_SMS_POOL=self.pool, MU300_SMS_BIN=self.stubs / 'mu300-sms', MU300_FWD_HTTP=HTTP_UC,
                  MU300_FWD_NO_WORKER=1, MU300_FWD_BACKOFF=1)
         e.update(env)
-        return self.script(shell, FWD, *args, **e)
+        return self.script(shell, FWD, *args, stdin=stdin, **e)
 
     def queue(self):
         q = self.state / 'queue'
@@ -660,10 +660,13 @@ class Forwarder(ShellTest):
             for _ in range(3):
                 r = self.fwd(shell, 'test-gate')
                 self.assertEqual((r.returncode, r.stdout + r.stderr), (1, ''))
-            # open again once the gap is over; a note that is no time, or one from the future, does not keep it shut
-            time.sleep(1.2)
-            self.assertEqual(self.fwd(shell, 'test-gate', MU300_FWD_TEST_GAP=1).returncode, 0)
-            self.assertEqual(self.fwd(shell, 'test-gate', MU300_FWD_TEST_GAP=1).returncode, 1)
+            # open again once the gap is over; a note that is no time, or one from the future, does not keep it shut.
+            # The gate counts whole seconds: with a gap of 1, two calls a few milliseconds apart that straddle a second
+            # boundary are 1 s apart to it and the second one opened again (a flaky CI run); a gap of 2 cannot be
+            # reached by two calls under a second apart.
+            time.sleep(2.2)
+            self.assertEqual(self.fwd(shell, 'test-gate', MU300_FWD_TEST_GAP=2).returncode, 0)
+            self.assertEqual(self.fwd(shell, 'test-gate', MU300_FWD_TEST_GAP=2).returncode, 1)
             for note in ('x;id\n', '', str(int(time.time()) + 86400) + '\n'):
                 (self.run_dir / 'test.at').write_text(note)
                 self.assertEqual(self.fwd(shell, 'test-gate').returncode, 0, note)
@@ -1075,6 +1078,51 @@ class Forwarder(ShellTest):
             for bad in (('101', '0'), ('5', '2'), ('x', '0'), ('5', '')):
                 self.assertEqual(self.fwd(shell, 'power', *bad).returncode, 2, bad)
 
+    def call(self, shell, event, number, **env):
+        r = self.fwd(shell, 'call', event, stdin=number + '\n', **env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        return r
+
+    def test_call_notices(self):
+        """shangjie1998's call notices: one message per call event to every target that is on, through the template,
+        with the caller's number as {sender}; the number never in an argument or the log."""
+        for shell in self.each_shell():
+            self.fresh()
+            self.write_conf(enabled=1, calls=1, webhook=1, webhook_url=HOOK_URL, webhook_format='text',
+                            template='{kind}: {text} from {sender}', sms=1, sms_number='+905551112233')
+            self.call(shell, 'ring', '+905301234567')
+            self.call(shell, 'missed', '+905301234567')
+            self.call(shell, 'ended', '')                       # no number: unknown
+            self.call(shell, 'ring', '+90530;reboot')           # not a number: unknown, never passed on as it is
+            self.assertEqual([b for _, _, b in self.requests()], [
+                'call: Incoming call from +905301234567', 'call: Missed call from +905301234567',
+                'call: Call ended from unknown', 'call: Incoming call from unknown'])
+            self.assertEqual({tuple(l[1:4]) for l in self.log()}, {('call', 'webhook', 'sent'), ('call', 'sms', 'sent')})
+            self.assertNotIn('905301234567', (self.run_dir / 'log').read_text())
+            argv = self.tmp / 'argv.log'
+            self.assertNotIn('905301234567', argv.read_text() if argv.exists() else '')
+            self.assertNotIn('905301234567', (self.tmp / 'sms-argv.log').read_text())
+            # a call from the forwarding number is not sent back to it by SMS
+            self.fresh()
+            self.write_conf(enabled=1, calls=1, sms=1, sms_number='+905551112233', template='{text}')
+            self.call(shell, 'ring', '905551112233')
+            self.assertEqual([tuple(l[1:4]) for l in self.log()], [('call', 'sms', 'failed')])
+            # the sender filters apply to the number
+            self.fresh()
+            self.write_conf(enabled=1, calls=1, webhook=1, webhook_url=HOOK_URL, webhook_format='text',
+                            deny='+90530*')
+            self.call(shell, 'ring', '+905301234567')
+            self.assertEqual(self.requests(), [])
+            self.assertEqual([tuple(l[1:4]) for l in self.log()], [('call', '-', 'skipped')])
+            # off by default, and off with forwarding off
+            for conf in (dict(enabled=1, webhook=1, webhook_url=HOOK_URL), dict(enabled=0, calls=1, webhook=1, webhook_url=HOOK_URL)):
+                self.fresh()
+                self.write_conf(**conf)
+                self.call(shell, 'ring', '+905301234567')
+                self.assertEqual(self.requests(), [])
+            for bad in ('', 'answer', 'ring;x'):
+                self.assertEqual(self.fwd(shell, 'call', bad, stdin='1\n').returncode, 2, bad)
+
     def test_status_says_whether_there_is_a_battery(self):
         psy = self.tmp / 'psy'
         (psy / 'bat').mkdir(parents=True)
@@ -1287,23 +1335,26 @@ class Adapter(ShellTest):
             # the defaults: no secret, 15 s, no notices
             self.assertEqual(self.set(shell, **self.FULL), {'ok': 1})
             raw, st = self.get(shell)
-            self.assertEqual((st['webhook_secret_set'], st['timeout'], st['power'], st['power_available']), (0, 15, 0, 0))
+            self.assertEqual((st['webhook_secret_set'], st['timeout'], st['power'], st['power_available'], st['calls']),
+                             (0, 15, 0, 0, 0))
             self.assertIn('timeout=15', self.conf.read_text().splitlines())
-            self.assertEqual(self.set(shell, **dict(self.FULL, webhook_secret=sec, timeout='60', power='1')), {'ok': 1})
+            self.assertEqual(self.set(shell, **dict(self.FULL, webhook_secret=sec, timeout='60', power='1', calls='1')),
+                             {'ok': 1})
             lines = self.conf.read_text().splitlines()
-            for want in (f'webhook_secret={sec}', 'timeout=60', 'power=1'):
+            for want in (f'webhook_secret={sec}', 'timeout=60', 'power=1', 'calls=1'):
                 self.assertIn(want, lines)
             raw, st = self.get(shell, FWD_BATTERY='1')
             self.assertNotIn(sec, raw)
-            self.assertEqual((st['webhook_secret_set'], st['timeout'], st['power']), (1, 60, 1))
+            self.assertEqual((st['webhook_secret_set'], st['timeout'], st['power'], st['calls']), (1, 60, 1, 1))
             # empty (or a page that does not send them): kept
             kept = dict(self.FULL, webhook_url='', webhook_headers='', telegram_token='', email_password='')
             self.assertEqual(self.set(shell, **kept), {'ok': 1})
             lines = self.conf.read_text().splitlines()
-            for want in (f'webhook_secret={sec}', 'timeout=60', 'power=1'):
+            for want in (f'webhook_secret={sec}', 'timeout=60', 'power=1', 'calls=1'):
                 self.assertIn(want, lines)
-            self.set(shell, **dict(kept, power='0'))
+            self.set(shell, **dict(kept, power='0', calls='0'))
             self.assertIn('power=0', self.conf.read_text().splitlines())
+            self.assertIn('calls=0', self.conf.read_text().splitlines())
             # a new address without a new secret: the secret goes; clear removes it too
             self.set(shell, **dict(kept, webhook_secret=sec))
             self.assertEqual(self.set(shell, **dict(kept, webhook_url='https://www.pushplus.plus/send')), {'ok': 1})
@@ -1313,7 +1364,8 @@ class Adapter(ShellTest):
             self.assertNotIn(sec, self.conf.read_text())
             # refused
             for bad in (dict(timeout='0'), dict(timeout='121'), dict(timeout='1.5'), dict(webhook_secret='a b'),
-                        dict(webhook_secret='x' * 257), dict(webhook_secret='tok\n'), dict(power='2')):
+                        dict(webhook_secret='x' * 257), dict(webhook_secret='tok\n'), dict(power='2'),
+                        dict(calls='yes')):
                 r = self.set(shell, **dict(self.FULL, **bad))
                 self.assertEqual(r['ok'], 0, bad)
 
@@ -1422,15 +1474,15 @@ class Wiring(unittest.TestCase):
         # the custom body, then the answer check (issue #171), then the webhook secret, the timeout and the battery
         # notices: declared to rpcd, sent by the page as the last parameters in that order (an older cached page
         # still lines up, and what it does not send is kept)
-        self.assertIn("'sms_number', 'webhook_body', 'webhook_expect', 'webhook_secret', 'timeout',\n\t'power' ]", common)
-        for k in ('webhook_body', 'webhook_expect', 'webhook_secret', 'timeout', 'power'):
+        self.assertIn("'sms_number', 'webhook_body', 'webhook_expect', 'webhook_secret', 'timeout',\n\t'power', 'calls' ]", common)
+        for k in ('webhook_body', 'webhook_expect', 'webhook_secret', 'timeout', 'power', 'calls'):
             self.assertIn(f'"{k}": "String"', DASH.read_text())
         self.assertIn('"forward_log_clear": { }', DASH.read_text())
         view = (app / 'htdocs/luci-static/resources/view/mu300/forward.js').read_text()
         self.assertIn("this.area('webhook_body', st.webhook_body,", view)
         self.assertIn("this.val('sms_number').trim(), this.val('webhook_body'),\n"
                       "\t\t\tthis.val('webhook_expect').trim(), this.val('webhook_secret').trim(), this.val('timeout').trim(),\n"
-                      "\t\t\tpower)", view)
+                      "\t\t\tpower, this.on('calls'))", view)
         self.assertIn("this.text('webhook_expect', st.webhook_expect,", view)
         # a preset fills the field in and is nothing else: every one is a rule the adapter takes
         import re

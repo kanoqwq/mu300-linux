@@ -976,8 +976,10 @@ class Rules(unittest.TestCase):
         # system (outside the panel block), so a changed fw4 fails the build instead of shipping without it.
         patch = (TOP / 'openwrt' / 'patches' / 'fw4-sipa-offload.patch').read_text()
         self.assertIn('+++ b/usr/share/ucode/fw4.uc', patch)
-        self.assertIn("+\t\t\tif (fs.access('/sys/class/net/sipa_eth0'))", patch)
-        self.assertIn("+\t\t\t\tpush(devices, 'sipa_eth0');", patch)
+        # the real ports under the bridge and each zone's L3 device that is up, from netifd (kanoqwq's 1ba12fd4)
+        self.assertIn('+\t\t// unisoc-flowtable-ports-v1', patch)
+        self.assertIn('+\t\t\t\tpush(devices, ...resolve_lower_devices(devstatus, device));', patch)
+        self.assertIn('+\t\t\t\t\tif (!e.invert && net?.up && net.device)', patch)
         text = (TOP / 'openwrt' / 'build-rootfs.sh').read_text()
         self.assertIn('-v "$FW4PATCH":/in/fw4-sipa-offload.patch:ro', text)
         apply = 'patch --batch --fuzz=0 -d $R -p1 -i /in/fw4-sipa-offload.patch'
@@ -1051,8 +1053,18 @@ class Rules(unittest.TestCase):
         patch = {'openwrt/patches/fw4-sipa-offload.patch': 'x\n',
                  'openwrt/patches/fw4-old-kernel-flowtable.patch': 'x\n',
                  'openwrt/patches/wifi-scripts-no-dfs.patch': 'x\n',
-                 'openwrt/patches/wifi-scripts-wpa2-only.patch': 'x\n'}
+                 'openwrt/patches/wifi-scripts-wpa2-only.patch': 'x\n',
+                 'openwrt/patches/sysntpd-ip-first.patch': 'x\n',
+                 'openwrt/patches/luci-dispatcher-tap-login.patch': 'x\n'}
         for system in ('openwrt', 'openwrt-luci'):
+            with self.subTest(system=system, missing='the sysntpd patch'):
+                r = run({cell: 'x\n', v6: 'x\n', **{k: v for k, v in patch.items() if 'sysntpd' not in k}}, system)
+                self.assertEqual(r.returncode, 1, r.stderr)
+                self.assertIn('sysntpd-ip-first.patch', r.stderr)
+            with self.subTest(system=system, missing='the LuCI tap-login patch'):
+                r = run({cell: 'x\n', v6: 'x\n', **{k: v for k, v in patch.items() if 'tap-login' not in k}}, system)
+                self.assertEqual(r.returncode, 1, r.stderr)
+                self.assertIn('luci-dispatcher-tap-login.patch', r.stderr)
             with self.subTest(system=system, missing='the WPA2-only patch'):
                 r = run({cell: 'x\n', v6: 'x\n', **{k: v for k, v in patch.items() if 'wpa2' not in k}}, system)
                 self.assertEqual(r.returncode, 1, r.stderr)

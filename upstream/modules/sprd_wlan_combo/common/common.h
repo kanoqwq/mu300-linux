@@ -184,6 +184,12 @@ struct sprd_priv {
 	struct sprd_hif hif;
 	struct sprd_chip chip;
 
+	/* MU300: the regulatory domain last built for the firmware, sent again
+	 * after a PCIe power-on (see sc2355_reg_notify and sc2355_open_fw).
+	 */
+	u8 *last_regdom;
+	u32 last_regdom_len;
+
 	/* virtual interface list */
 	spinlock_t list_lock;
 	struct list_head vif_list;

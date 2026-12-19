@@ -10,6 +10,7 @@
 #   tools/carry/mu300-carry (static: an update carries everything of the user's over with it)
 #   upstream/out/modules/*.ko (optional: out-of-tree WCN modules for the mainline 6.18 kernel)
 # openwrt-luci only: MU300_LUCI_THEME_APK, a local copy of the pinned Aurora .apk (offline builds; else downloaded)
+# MU300_APK_MKPKG: optional host apk-tools with mkpkg (default: Alpine 3.23 Docker image).
 # (MU300_SAE_APK_DIR, a hand-built hostapd for the U30 Air's firmware SAE offload, is gone: the offload is
 # disabled, docs/U30AIR-SAE.md, FINDINGS 80. The build refuses it rather than ignore it.)
 [ -z "${MU300_SAE_APK_DIR:-}" ] || {
@@ -67,6 +68,8 @@ FW4FTPATCH=$TOP/openwrt/patches/fw4-old-kernel-flowtable.patch
 # never an access point on a DFS channel: the SC2355 driver has no radar detection (FINDINGS 42)
 NODFSPATCH=$TOP/openwrt/patches/wifi-scripts-no-dfs.patch
 [ -s "$NODFSPATCH" ] || { echo "missing $NODFSPATCH" >&2; exit 1; }
+TAPPATCH=$TOP/openwrt/patches/luci-dispatcher-tap-login.patch
+[ -s "$TAPPATCH" ] || { echo "missing $TAPPATCH" >&2; exit 1; }
 # Docker (FINDINGS 130): in the image (MU300_DOCKER=1) or ready to install with apk (0, the default: the image carries
 # its settings and firewall zone only). In the image, its 190 MB are there twice while an update unpacks the new system
 # beside the old one, and an update by zip or installer no longer fits the smallest region OpenWrt is installed in
@@ -79,6 +82,10 @@ esac
 # (the U30 Air's firmware SAE offload is disabled, FINDINGS 80)
 WPA2PATCH=$TOP/openwrt/patches/wifi-scripts-wpa2-only.patch
 [ -s "$WPA2PATCH" ] || { echo "missing $WPA2PATCH" >&2; exit 1; }
+# the clock after a power cycle (#501): while the stock pool is set, sysntpd starts opt/mu300/bin/mu300-ntpd, which
+# tries NTP by IP first and falls back to the pool names (kanoqwq a9f0f951; applied below, with the static busybox)
+NTPPATCH=$TOP/openwrt/patches/sysntpd-ip-first.patch
+[ -s "$NTPPATCH" ] || { echo "missing $NTPPATCH" >&2; exit 1; }
 # the docker mounts of the panel system, as the positional parameters (OUT is read above): each path stays one
 # argument, spaces and all
 set --
@@ -155,13 +162,22 @@ ls "$IN/out/modules"/*.ko >/dev/null 2>&1 || {
 for o in firmware android-subset android-gpu-subset tools/logdw/logdw tools/bt-init/mu300-bt-init tools/keys/mu300-keys tools/adbd/adbd tools/carry/mu300-carry tools/gpu/cltest busybox upstream/out/modules; do
     [ -e "$IN/$o" ] && echo "  + $o" || echo "  - $o   (missing: the image is built without it)"
 done
+# These expressions are built into both supported kernel configs, so there are no feed kmods to install (#470).
+# Real APKs own the capability markers and OpenWrt file lists; no fabricated installed-package database entries.
+NFTAPKS=$(mktemp -d)
+trap 'rm -rf "$NFTAPKS"' EXIT
+python3 "$TOP/openwrt/nft-builtins/build.py" --apk "${MU300_APK_MKPKG:-}" \
+    --config "$TOP/kernel/linux.config" --config "$TOP/upstream/mu300-mainline.config" --output "$NFTAPKS"
 # shellcheck disable=SC2046
 docker run --rm --platform linux/arm64 \
   -v "$TOP/rootfs/overlay/opt/mu300":/in/opt-mu300:ro -v "$TOP/openwrt/overlay":/in/overlay:ro \
+  -v "$NFTAPKS:/in/nft-builtins:ro" \
   -v "$FW4PATCH":/in/fw4-sipa-offload.patch:ro \
   -v "$FW4FTPATCH":/in/fw4-old-kernel-flowtable.patch:ro \
   -v "$NODFSPATCH":/in/wifi-scripts-no-dfs.patch:ro \
+  -v "$TAPPATCH":/in/luci-dispatcher-tap-login.patch:ro \
   -v "$WPA2PATCH":/in/wifi-scripts-wpa2-only.patch:ro \
+  -v "$NTPPATCH":/in/sysntpd-ip-first.patch:ro \
   -v "$TOP/boot/module-order.txt":/in/module-order.txt:ro -v "$IN/out/modules":/in/modules:ro \
   $(opt out/modules.builtin modules.builtin) $(opt out/modules.builtin.modinfo modules.builtin.modinfo) \
   $(opt firmware firmware) $(opt android-subset android-subset) $(opt android-gpu-subset android-gpu-subset) \
@@ -196,12 +212,16 @@ apk upgrade >/dev/null
 # openssl-util: the VPN module (mu300-vpn, github.com/dikeckaan/mu300-linux-vpn) fetches the VPN server certificate
 # with it to pin, for links that ask for allowInsecure;
 # i2c-tools, gpiod-tools: mu300-usb (the charger of the U30 Air) and mu300-nfc (its NFC tag);
+# qrencode: the QR of the 2FA key on Security > Login protection (mu300-tap-login, the key read on stdin);
 # jq: the VPN module reads vmess links and raw Xray/sing-box configs with it, and rewrites those configs at every start
 # curl: mu300-update fetches with it where it is (and tells "the mirror cannot be reached" from "the source
 # answered" by its exit codes, which the wget family does not distinguish); the Ubuntu image has it too, so both
 # systems behave the same
-apk add wpad-basic-mbedtls wifi-scripts iwinfo wireless-regdb iw bash flock ip-full coreutils-stty openssl-util \
+apk add wpad-basic-mbedtls wifi-scripts iwinfo wireless-regdb iw bash flock ip-full coreutils-stty openssl-util qrencode \
     i2c-tools gpiod-tools jq curl >/dev/null
+# The host checked both target kernel configs. This container runs the host kernel, so the live pre-install
+# checks do not apply here. The packages have no other scripts, no modules and no firewall settings.
+apk add --no-network --no-scripts --allow-untrusted /in/nft-builtins/*.apk >/dev/null
 # the router protocols LuCI offers, with their tools: WireGuard, PPTP/L2TP (PPPoE is in the base), 6in4/6rd/DS-Lite,
 # GRE and VXLAN, ipset, and SQM (cake). Their kmod-* dependencies install the 6.12 modules of the feed, removed below like
 # every other kmod: the mainline kernels have them built in or as modules of their own (mu300-mainline.config), 5.4
@@ -274,12 +294,14 @@ printf "127.0.0.1\tlocalhost\n\n::1\tlocalhost ip6-localhost ip6-loopback\nff02:
 printf "mu300\n" > $R/etc/hostname   # the real one comes from uci (etc/uci-defaults/90-mu300)
 cp -a /in/opt-mu300 $R/opt/mu300
 cp -a /in/overlay/. $R/
-# mu300cell reports sipa_eth0 as l3_device only, so fw4 leaves it out of its software flowtable and the cellular
-# downlink takes the slow forwarding path. --fuzz=0: a changed fw4 that no longer matches fails the build.
+# The software flowtable of fw4 on the devices the traffic really crosses (kanoqwq 1ba12fd4): the bridge ports under br-lan
+# (usb0, wlan0) and the L3 device of each zone network that is up (mu300cell reports sipa_eth0 as l3_device only),
+# read from netifd - stock fw4 took br-lan itself, so every LAN flow failed to offload (ENOENT). --fuzz=0: a changed
+# fw4 that no longer matches fails the build.
 # (patch goes into the build container only: the image was copied above)
 apk add patch >/dev/null
 patch --batch --fuzz=0 -d $R -p1 -i /in/fw4-sipa-offload.patch
-grep -q sipa_eth0 $R/usr/share/ucode/fw4.uc || { echo "fw4 patch not applied" >&2; exit 1; }
+grep -q unisoc-flowtable-ports-v1 $R/usr/share/ucode/fw4.uc || { echo "fw4 patch not applied" >&2; exit 1; }
 patch --batch --fuzz=0 -d $R -p1 -i /in/fw4-old-kernel-flowtable.patch
 grep -q drop_old_flowtable $R/sbin/fw4 || { echo "fw4 flowtable patch not applied" >&2; exit 1; }
 # wifi-scripts: a driver without radar detection (no radar_detect_widths, the SC2355) never gets an access point on a
@@ -296,7 +318,35 @@ grep -q "^.option alt_config_file ./etc/docker/daemon.json.$" $R/etc/config/dock
 # says WPA2-PSK only - the U30 Air firmware SAE offload is disabled (FINDINGS 80), and plain SAE never worked here
 patch --batch --fuzz=0 -d $R -p1 -i /in/wifi-scripts-wpa2-only.patch
 grep -q "mu300_sae_refused(k, interface.config)" $R/usr/share/ucode/wifi/hostapd.uc || { echo "wifi-scripts WPA2-only patch not applied" >&2; exit 1; }
+# NTP by IP first while the stock pool is set (#501): a clock left hours behind by a power cycle breaks the TLS of a
+# DNS proxy, and then the pool names never resolve. opt/mu300/bin/mu300-ntpd (overlay) needs the static busybox
+# (timeout, copied below); without it the stock sysntpd stays. The service keeps its own options, DHCP servers and
+# jail; a server list of the user is left as it is. It exempts nothing from the firewall or the VPN: the probe goes
+# the way all of the router traffic goes. --fuzz=0: a changed sysntpd fails the build
+if [ -e /in/busybox ]; then
+    patch --batch --fuzz=0 -d $R -p1 -i /in/sysntpd-ip-first.patch
+    grep -q "^PROG=/opt/mu300/bin/mu300-ntpd" $R/etc/init.d/sysntpd || { echo "sysntpd NTP patch not applied" >&2; exit 1; }
+    chmod 755 $R/opt/mu300/bin/mu300-ntpd
+else
+    rm -f $R/opt/mu300/bin/mu300-ntpd
+fi
+# LuCI logins with the NFC tap (mu300-tap-login enable web, off by default): the dispatcher asks for the tap before a
+# login with the right password becomes a session, and its login page says so. Every system that has LuCI.
+if [ -f $R/usr/share/ucode/luci/dispatcher.uc ]; then
+    patch --batch --fuzz=0 -d $R -p1 -i /in/luci-dispatcher-tap-login.patch
+    grep -q mu300_tap_on $R/usr/share/ucode/luci/dispatcher.uc || { echo "LuCI tap-login patch not applied" >&2; exit 1; }
+fi
 apk del patch >/dev/null   # out of packages.txt below, which lists what the image has
+# The package manager of LuCI (System > Software): an uploaded or repository package is installed with
+# --allow-untrusted only when the owner allowed unsigned packages on System > Packages (unisoc_modem.main.
+# apk_allow_untrusted, off by default; unisoc-modem/packages). Otherwise apk refuses an unsigned package, as before.
+PMC=$R/usr/libexec/package-manager-call
+if [ -f $PMC ]; then
+    [ "$(grep -c "^[[:space:]]*action=\"add\"\$" $PMC)" = 1 ] || { echo "package-manager-call: no single apk install branch" >&2; exit 1; }
+    sed -i "s/^\([[:space:]]*\)action=\"add\"\$/&\n\1# MU300: unsigned packages only when System > Packages allows them\n\1[ \"\$(uci -q get unisoc_modem.main.apk_allow_untrusted)\" = 1 ] \&\& action=\"add --allow-untrusted\"/" $PMC
+    grep -qF "unisoc_modem.main.apk_allow_untrusted)\" = 1 ] && action=\"add --allow-untrusted\"" $PMC ||
+        { echo "package-manager-call: the unsigned-package option was not added" >&2; exit 1; }
+fi
 if [ -d /in/luci-plugin ]; then
     [ -d /in/luci-overlay ] && cp -a /in/luci-overlay/. $R/
     cp -a /in/luci-plugin/root/. $R/
@@ -381,7 +431,7 @@ printf "%s\n" "${MU300_VERSION:-dev}" > $R/etc/mu300/image-version
 # enable the services (rc.common "enable" needs ubus, which is not running in the build container)
 # accounts still those of the image until an installer or mu300-update puts the device ones in place
 : > $R/etc/.mu300-accounts-from-image
-for s in mu300-accounts mu300-vendor mu300-hw mu300-post mu300-toolkit mu300-cpu mu300-cpu-voltage mu300-atd mu300-modem-log mu300-wifi-client mu300-buttons mu300-power mu300-traffic mu300-user-packages mu300-adbd; do
+for s in mu300-accounts mu300-vendor mu300-hw mu300-post mu300-toolkit mu300-cpu mu300-cpu-voltage mu300-atd mu300-modem-log mu300-wifi-client mu300-buttons mu300-power mu300-traffic mu300-user-packages mu300-tap-login mu300-adbd; do
     n=$(sed -n "s/^START=//p" $R/etc/init.d/$s)
     ln -sf ../init.d/$s $R/etc/rc.d/S$n$s
 done
@@ -398,6 +448,10 @@ if [ -d /in/luci-plugin ]; then
     chmod 0755 $R/opt/mu300/bin/mu300-sms $R/opt/mu300/bin/mu300-smsd $R/opt/mu300/bin/mu300-sms-forward $R/etc/init.d/mu300-smsd
     n=$(sed -n "s/^START=//p" $R/etc/init.d/mu300-smsd)
     ln -sf ../init.d/mu300-smsd $R/etc/rc.d/S${n}mu300-smsd
+    # the call notices of the SMS forwarding (mu300-call-watch): idle until the panel turns them on
+    chmod 0755 $R/opt/mu300/bin/mu300-call-watch $R/etc/init.d/mu300-call-watch
+    n=$(sed -n "s/^START=//p" $R/etc/init.d/mu300-call-watch)
+    ln -sf ../init.d/mu300-call-watch $R/etc/rc.d/S${n}mu300-call-watch
     # the dashboard AT channels, nr6 and nr7 (K19): the collector of the panel prefers them over nr1
     chmod 0755 $R/etc/init.d/mu300-atd-dash
     n=$(sed -n "s/^START=//p" $R/etc/init.d/mu300-atd-dash)
@@ -445,12 +499,26 @@ if ls /in/mainline-modules/*.ko >/dev/null 2>&1; then
     krel=$(for f in /in/mainline-modules/*.ko; do tr "\0" "\n" < $f | sed -n "s/^vermagic=\([^ ]*\) .*/\1/p"; break; done)
     [ -n "$krel" ] && mkdir -p $R/lib/modules/$krel && cp /in/mainline-modules/*.ko $R/lib/modules/$krel/
 fi
+# The settings as the release brings them, for mu300-reset (the reset pin held 10 s): before the manifest, which lists them
+sh $R/opt/mu300/bin/mu300-reset pack $R openwrt || exit 1
+# Everything this build takes from the host is root in the image: the checkout of a GitHub runner belongs to the
+# runner uid (1001), and Docker Desktop on a Mac shows its bind mounts as root, which is why this went unseen until
+# the releases were built by the workflow. The base image files are root already. mu300-update trusts the release key
+# only as a file owned by root (key_state) and links a file of the installed system only when the image has it with
+# the same owner (delta_plan): v2026.12.07.1 and v2026.12.08.x shipped /opt/mu300/lib/release.pub as 1001:1001, and
+# every update on a device that installed one refused every download after it. -h: the links to paths this container
+# does not have (usr/bin/mu300-update -> /opt/mu300/bin/mu300-update) are not followed.
+chown -R -h 0:0 $R
 # The manifest of the image: every file it holds, with type, mode, owner, size and sha256 (tools/image-manifest.py has
 # the format and makes the same lines from the tarball; make-release.sh holds the two against each other). The next
 # update reads it to tell the files of the image from those of the user. Last, when nothing in $R changes any more.
 if [ -x $R/opt/mu300/bin/mu300-carry ]; then
     $R/opt/mu300/bin/mu300-carry manifest $R "$MU300_SYSTEM" "${MU300_VERSION:-dev}" | gzip -9n > /tmp/image-manifest.gz
     [ "$(gzip -dc /tmp/image-manifest.gz | wc -l)" -gt 1000 ] || { echo "the image manifest is not right" >&2; exit 1; }
+    # (a file the build took from the host keeps the builder uid without the chown above: fail here, not on every
+    # device that installs the image)
+    bad=$(gzip -dc /tmp/image-manifest.gz | sed 1d | cut -d" " -f3,4,7 | grep -v "^0 0 " | head -3 | cut -d" " -f3)
+    [ -z "$bad" ] || { echo "the image has files that are not root: $bad" >&2; exit 1; }
     cp /tmp/image-manifest.gz $R/etc/mu300/image-manifest.gz; chmod 644 $R/etc/mu300/image-manifest.gz
 fi
 cd $R && tar -czf /out/$OUT .

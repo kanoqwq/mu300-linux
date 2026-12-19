@@ -106,7 +106,8 @@ function septet_esc(sept, langx) {
 function utf8(c) {
     if (c < 128) return sprintf("%c", c)
     if (c < 2048) return sprintf("%c%c", 192 + int(c / 64), 128 + (c % 64))
-    return sprintf("%c%c%c", 224 + int(c / 4096), 128 + int(c / 64) % 64, 128 + (c % 64))
+    if (c < 65536) return sprintf("%c%c%c", 224 + int(c / 4096), 128 + int(c / 64) % 64, 128 + (c % 64))
+    return sprintf("%c%c%c%c", 240 + int(c / 262144), 128 + int(c / 4096) % 64, 128 + int(c / 64) % 64, 128 + (c % 64))
 }
 
 # ---- decoding --------------------------------------------------------------
@@ -126,9 +127,19 @@ function gsm7_decode(h, off, n, skip, lang, langx,    i, bit, byte, sept, out, e
     }
     return out
 }
-function ucs2_decode(h, off, n,    i, c, out) {
+# UCS-2, read as UTF-16 (issue #507): a high surrogate and the low one after it are one character above U+FFFF, an
+# emoji. A surrogate without its partner (a part boundary cut it, or a broken sender) becomes U+FFFD.
+function ucs2_decode(h, off, n,    i, c, lo, out) {
     out = ""
-    for (i = 0; i < n; i += 2) out = out utf8(byteat(h, off + i) * 256 + byteat(h, off + i + 1))
+    for (i = 0; i + 1 < n; i += 2) {
+        c = byteat(h, off + i) * 256 + byteat(h, off + i + 1)
+        if (c >= 55296 && c < 56320 && i + 3 < n) {
+            lo = byteat(h, off + i + 2) * 256 + byteat(h, off + i + 3)
+            if (lo >= 56320 && lo < 57344) { out = out utf8(65536 + (c - 55296) * 1024 + (lo - 56320)); i += 2; continue }
+        }
+        if (c >= 55296 && c < 57344) c = 65533
+        out = out utf8(c)
+    }
     return out
 }
 # semi-octet (BCD) telephone number, `digits` digits starting at byte `off`
@@ -284,10 +295,18 @@ function gsm7_pack(cp, n,    i, sept, k, bit, byte, bits, out, val, hi) {
     if (bits > 0) out = out sprintf("%02X", b_and(val, 255))
     return out
 }
-function ucs2_pack(cp, n,    i, out, v) {
-    out = ""
-    for (i = 1; i <= n; i++) { v = cp[i] + 0; out = out sprintf("%02X%02X", int(v / 256), v % 256) }
-    UNITS = n * 2
+# UTF-16 big-endian: a character above U+FFFF (an emoji, issue #507) is a surrogate pair, two units. UNITS is the
+# user data length in octets.
+function ucs2_pack(cp, n,    i, out, v, hi, lo, u) {
+    out = ""; u = 0
+    for (i = 1; i <= n; i++) {
+        v = cp[i] + 0
+        if (v > 65535) {
+            v -= 65536; hi = 55296 + int(v / 1024); lo = 56320 + v % 1024
+            out = out sprintf("%02X%02X%02X%02X", int(hi / 256), hi % 256, int(lo / 256), lo % 256); u += 2
+        } else { out = out sprintf("%02X%02X", int(v / 256), v % 256); u++ }
+    }
+    UNITS = u * 2
     return out
 }
 

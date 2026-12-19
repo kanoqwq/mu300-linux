@@ -98,7 +98,7 @@ what replaced it. The table below gives each section's state.
 | 33k | Vendor driver fixes from the U30 Air test, measured | current |
 | 34 | LEDs, and the defects from a second board's test | current |
 | 35 | kanoqwq's fixes, measured | current (panel languages: PR #48) |
-| 36 | Power profiles: idle radios, the charging boot, the charge guard | current; power table and device questions open (PR #62) |
+| 36 | Power profiles: idle radios, the charging boot, the charge guard | current; device questions open (PR #62); the U30 Air's power numbers are in 247 |
 | 37 | System suspend | current (fixes on branch `suspend-drivers`); power not measured |
 | 39 | The SMS pool: durable before the SIM lets go, long messages that never complete, forwarding | current |
 | 40 | The boot chain of the Linux slot: what is loaded per slot, and what the installers copy | current; not yet run on a device whose slots differ |
@@ -195,6 +195,11 @@ what replaced it. The table below gives each section's state.
 | 213 | A kernel oops on a restart of mu300-adbd: f_ncm and f_rndis free `os_desc_table` at unbind and keep the pointer, and a bind without MS OS descriptors (adbd's `without_adb` wrote `os_desc/use` 0) leaves it for the next unbind to free again - a kmalloc-16 double free that came back as `kstrdup()` oopsing in the UDC store; patch 0027 clears the pointer (6.18.57, 7.2.11 and 7.3 all have the bug), mu300-adbd keeps the descriptors on for every kernel | current (F50 Ubuntu, 2026-10-24: unpatched 7.3 with the release's mu300-adbd went down within 11 restarts of it once, and oopsed at restart 118 a second time - "Unable to handle kernel paging request" at an address made of string bytes; 6.18.58 with 0027 and the same mu300-adbd 200 restarts clean; unpatched 7.3 with the new mu300-adbd 150 restarts clean. A U30 Air on OpenWrt 6.18.58 dropped off the air during the same loop) |
 | 218 | CPU0's cluster power-down: USB, IPA and the Wi-Fi's PCIe were not wake sources of LP_AP_INTC (TF-A's IRQ_EN table); `ums9620_lpintc` adds every SPI the kernel enabled | current (U30 Air OpenWrt 6.18.57: USB pings 9.5 ms avg / 42 ms max instead of 15.7 / 69; F50 Ubuntu 6.18.58: 1.2 / 1.5 ms instead of 30.6 / 150; builds for 7.2.12; suspend path not run) |
 | 242 | USB network "multi": RNDIS and NCM in one configuration (bcdDevice 0x0305, 0x0306 with adb), both netdevs in br-lan; and "net-name eth", a computer's side MAC in the Wi-Fi address' vendor block, which Linux names eth0 as with Android | current (F50-B Ubuntu, 7.3 and 5.4, macOS host; no Windows or Linux host) |
+| 245 | The global ZTE V50 (`MU3351_GEN_HKV1.0.0B03`, from a firmware dump): the same identity, device tree, LEDs, NFC, SIM switch and boot chain as the Chinese one, so it installs alike; board_id 0 with ZTE's three-card logic off, a locked bootloader, an SML known only by its payload; the V50's compatibles join the build's device-tree check | offline (dump read 2026-12-08; no global V50 here) |
+| 246 | The unused camera (MM) and DPU/VSP power domains switched off by a built-in driver, their clock controllers no longer registered (liuwang97, #454) | ported; run by the author and by Snrat on a U30 Air (7.3.x), not yet from this tree; power not measured |
+| 247 | The U30 Air on battery with the cable in (charger HIZ), no client: 5 GHz hotspot 145-155 mA (~0.65 W), hotspot down 45-57 mA; the idle hotspot 90-100 mA; for small traffic NR SA connected about 380 mA against LTE 240; EasyTier +220-230 mA (the bearer never idles); NTP after boot ~50 mA; DDR DFS, cpu0 cluster-pd, cpu4-7 off 4-9 mA each | measured by liuwang97 (fork build v2026.10.29.50, 7.3.0, 2026-10-29); nothing changed yet; phone, NSA, heavy hour not measured |
+| 248 | A USB Wi-Fi adapter (MT7921AU, `0e8d:7961`) through a USB-C PD hub: `mt7921u` and a scan on both bands; the images carry no MT7961 firmware; the hub's charging port on a computer offers 5 V 100 mA only | run by liuwang97 on kano's 7.2.8 (2026-11-30); no traffic, AP/client mode or reboot tried |
+| 249 | Wi-Fi Direct (P2P GO) on the SC2355: a phone joins once hostap stops registering for Authentication frames on the GO, a second wpa_supplicant on the hotspot clears its group key (beacons lose RSN), and the firmware beacons one AP at a time | reported by phobbi on a U30 Air (v2026.11.02.1, 7.3.1), issue #505; not reproduced here |
 
 ## Hardware and firmware facts
 
@@ -1710,6 +1715,8 @@ Three separate traps, and the first one hid the other two for an evening. `mu300
 * Android keeps the real BT address in `/data/vendor/bluetooth/btmac.txt` on encrypted `/data`; Linux uses
   `BDADDR=` from `/etc/mu300/bluetooth.conf` or a stable locally administered address derived from `machine-id`.
 * Verified: `bluetoothd` powers the adapter and LE/BR-EDR scanning lists nearby devices.
+* Mainline: with the controller's address resolution on, an LE connection to a peer that advertises with a private
+  address can never start; `upstream/patches/0036` leaves address resolution to the host (243).
 * Rebuilding with a modified tree appends `-dirty` to the kernel release and breaks module loading; `.scmversion` with
   `-gb50db5b6224c` in the source tree keeps the release string stable.
 
@@ -3113,6 +3120,9 @@ discharging; the draw is the mean of the run's mA (and W) after the first 30 s. 
 | all off | idle: hotspot, modem and LEDs off, the floor | pending | pending |
 | eco | `CPU=eco` on the baseline | pending | pending |
 | Android idle | the stock firmware at rest (the target) | pending | pending |
+
+**Update 2026-12-08:** liuwang97's measurements on a U30 Air, on battery with the cable in, are in 247 (charger HIZ,
+`tools/power/`).
 
 What the defaults rest on: not on these numbers (there are none yet) but on the design. Radios are what drains a
 hotspot with nobody connected, so `battery` and `saver` switch them off after a few minutes; `plugged` keeps
@@ -11170,6 +11180,18 @@ with the Mac's USB port attached, so LK starts it again for the charger, `/run/m
 * a normal reboot with it on: no `mu300-modem-coldboot` line, no copy, the stock loader.
 So it is on by default since; `/etc/mu300/no-modem-coldboot` turns it off.
 
+**The key when this boot cannot have a modem** (issue #565, U30 Air, OpenWrt, v2026.12.08.3, 7.3.8, data on SIM2):
+the held power key ended the charging boot, and the four SIM2 owners then timed out 240 s later (`/dev/stty_nr1,2,4,5
+never became ready`), the CP never up. A wake in place has no modem whenever the copy was not made: another
+modem_control than the one checked (#494's unit: `not the modem_control this was checked against (975cf88c...)`), or
+the copy turned off. And the dual-SIM path never starts its card in a charger boot at all (#491: boot-mode stays
+`charger`). Now `leave_charging_boot` looks first: in a charger boot without the copy (`/run/mu300/coldboot/
+modem_control`) or on the dual-SIM path (`/run/mu300-radio-freeze`) the Wi-Fi key or the held power key restarts the
+device (`reboot`; Ubuntu `systemctl reboot`), which comes back as a normal boot, as the stock charger mode's power
+key does; otherwise it wakes in place as before. Unit tests only; the U30 Air run is still owed. Whether #565's unit
+had the copy is not in its log: `logread | grep -e mu300-modem-coldboot -e android-vendor-start` and
+`ls /run/mu300/coldboot` in a charging boot say.
+
 ### 197. The U30 Air's battery while awake: the fuel gauge's interrupts, and a low-battery poweroff in every state
 
 kanoqwq's `99e1316a` (his `docs/LOW-BATTERY-STOCK-20261018.zh-CN.md`, from ZTE's `sprd-charger-manager.ko` and
@@ -11608,6 +11630,11 @@ disable end it. Off by default because kanoqwq tested it on a C fixture built fr
 **Device check before merge (any board, USB tethered):** with the parameter on, a long USB ping and an iperf3 run both
 ways at once for an hour; no stall, and latency and throughput as with it off (patch 0008's header has reference
 numbers).
+
+**2026-12-07: upstream took it.** Cosmin Tanislav's patch is in the stable kernels 6.18.67 and 7.3.8, unconditionally
+(`ncm_tx_timeout()` keeps the return of `ndo_start_xmit(NULL, ..)` and on `NETDEV_TX_BUSY` moves the timer
+`TX_TIMEOUT_NSECS` on and returns `HRTIMER_RESTART`), so 0026 no longer applied and is gone: from those kernels on the
+retry is always on and `usb_f_ncm.tx_busy_retry` does not exist.
 
 ### 209. kanoqwq's shared installation fixes (b8d4f222): backup restore, the boot-control pair, cpio parents
 
@@ -12776,3 +12803,397 @@ SSH, adb, 50 MB over SSH in 1.5 s; four reboots. 5.4.254: the same, three reboot
 alone (once) and NCM afterwards as before. **Not checked:** Windows (none here: RNDIS on old Windows, both adapters on
 new Windows), a Linux computer (two adapters; eth0 as the name), OpenWrt, a computer taking its first lease from the
 early bridge (the Mac kept its lease), a kernel without f_rndis.
+
+### 243. Bluetooth LE on Marlin3: a peer with a private address never connects while the controller resolves addresses
+
+**Seen.** F50, OpenWrt, 6.18.60, the F50 as LE central: an L2CAP LE connect to an Android head unit (a Carlink app,
+advertising with a resolvable private address, RPA) timed out after about 40 s every time, as `ECONNREFUSED`. An
+active scan found the head unit at once, and the head unit's own log showed no incoming connection.
+
+**Where it stops.** The F50 does not advertise, so `l2cap_chan_connect()` takes `hci_connect_le_scan()`: the peer's
+address goes into the accept list and the kernel connects when it sees the peer advertise in a passive scan.
+`hci_update_accept_list_sync()` turns the controller's address resolution on (`LE Set Address Resolution Enable` 1)
+each time it programs the accept list, whenever the controller reports LL Privacy (`ll_privacy_capable()`), and the
+passive scan uses the accept list (filter policy 1). The HCI trace of a failed connect: no advertising report at all
+for 42 s, and no `LE Create Connection` ever sent. Discovery is not hit because it turns address resolution off before
+its active scan.
+
+**What the controller does.** 5 s passive scans with raw HCI commands (the connecting daemon stopped), the same peer;
+the connects had failed before any raw HCI command was sent, these scans came after:
+
+| address resolution | filter | the peer's reports |
+|---|---|---|
+| on | accept list with its RPA | none (no report from anything) |
+| off | accept list with its RPA | 42 |
+| on | none | 43, all as address type 2 (public identity, resolved) with address 00:00:00:00:00:00 and the peer's own advertising data; 116 reports of 11 other devices with private addresses, connectable ones among them, as type 1 with their addresses |
+
+The host gave the controller no IRK: debugfs `identity_resolving_keys` and `resolv_list` empty, the local IRK zero,
+bluetoothd keeps no LE keys, and the kernel sends `LE Clear Resolving List` at power-on and adds nothing after it.
+The peer's RPAs are not made from an all-zero IRK (`ah()` checked against them). The same after bluetoothd's power off
+and on (`HCI_Reset`, then `LE Clear Resolving List`) and after `LE Clear Resolving List` sent by hand. After a reboot of
+the F50 the peer was reported as type 1 with its RPA, and minutes later, after connections to that peer (no SMP
+pairing in the peer's log), as 00:00:00:00:00:00 again. How the firmware comes to match that peer is not known.
+
+**Fix.** `upstream/patches/0036` clears `HCI_LE_LL_PRIVACY` from the LE features of Spreadtrum controllers
+(manufacturer 0x01ec; the boards here have Marlin3 only), so the kernel never turns their address resolution on and
+resolves private addresses itself (`hci_find_irk_by_rpa()` on each report). Without LL Privacy the accept list cannot match a
+bonded peer that advertises with an RPA: mainline handles that since 397464709a20 ("scan unfiltered for host-resolved
+RPAs", the passive scan goes unfiltered while such a peer is pending), which neither 6.18 nor 7.3 has, so
+`upstream/patches/0035` backports it first. Mainline 5.4 never turns the controller's address resolution on, so 5.4
+should not be affected (the vendor 5.4 tree was not checked).
+
+**Checked here** (F50, OpenWrt, 6.18.60 built by `build.sh` in an Ubuntu 26.04 container with its aarch64 gcc 15.2
+(`.config` the release's but for `CC_VERSION_TEXT` and `CC_CAN_LINK`), with the release's modules): with 0036 alone
+(an earlier wording of the same code), the same head unit connected within a second after boot, cast for 9 minutes,
+and connected again later; first pairings worked; BR/EDR to an iPhone worked as before. With 0035 and 0036, the head
+unit's LE link and its GATT exchange again within a second after boot, and BR/EDR to the iPhone.
+**Not checked:** 7.3 (both patches apply to 7.3.1; not built for it here), a bonded LE peer with an IRK
+(0035's path), Ubuntu, the U30 Air and the V50.
+
+### 244. The reset pin: a key Linux sees, and what a settings reset has to take away (V50, 2026-12-08)
+**The pin.** The reset hole of the V50 is not wired to the PMIC's hardware reset: a short press with a pin rebooted
+nothing, and `/proc/interrupts` counted it on `sprd-pmic-eic 1 Edge Volume Up Key` (gpio-keys; the device tree's
+`linux,code` is 0x73, KEY_VOLUMEUP). The V50 has no volume keys of its own; the F50's gpio-keys has the same line
+(§20). `mu300-buttons` takes 115 as the pin: held 10 s (`mu300-keys -x 10000`, which prints `115 xlong` once),
+`mu300-reset settings`; pressed 5 times, each within 2 s of the one before, `mu300-next-boot android` and a reboot.
+Both run in their own session (`setsid`): the reboot stops the buttons service first. Measured on the V50 with the
+actions replaced by loggers: the fifth press and the tenth second each gave their action once, 19 s apart.
+**What a reset has to take away.** The first real reset left a device with no LAN, no hotspot and no logd: OpenWrt's
+`/etc/config/network` and `system` are not in the image; `lib/preinit/82_config_generate` writes them, but only when
+`/etc/board.json` is missing, and the reset had left that file. Without them the next boot had nothing on br-lan
+(the USB host got no DHCP lease, 169.254 only; the device answered on IPv6 link-local, where the empty root password
+let us in). `etc/board.json` is now one of the reset's paths, and `network`, `system` and `wireless` are always taken
+away even though no file of the image's has their name (the rule that keeps a package's own `/etc/config` file would
+have kept them). Second reset: network, system and wireless made again within the first boot, br-lan at
+192.168.79.1, the hotspot up with the label's name and password, root with no password, `/bin/ash`, LuCI's login
+page, the VPN settings and dropbear's host keys kept; `mu300-reset undo` brought every file back (and the device's
+own IPv6 prefix) after one more boot.
+**The SIM and the V50's card.** The third reset (with wan carried over by a first-boot script) still came up on card
+0: `mu300-sim v50-boot` sets the card's switch before the modem starts, long before `/etc/uci-defaults` run, so wan had
+no `v50_card` yet. The reset now also writes `/etc/mu300/sim-reset` (`slot=`, `card=`), which `lib/sim-config.sh`
+reads only while wan has no value, and the wan script removes it. Fourth reset: card 3 at the first boot, mobile data
+29 s after the start, the VPN's tunnel up with its exit address and a page fetched through it by the device; undo and
+one more boot brought the user's settings back with card 3 and data.
+**The label's Wi-Fi.** No readable partition holds it (§18; searched again on the V50: miscdata, prodnv, ztecfg,
+ztepersist, persist, calinv, isedata). The installer has it from Android (`WifiConfigStoreSoftAp.xml`, the label's
+values unless changed there) and now keeps it in `/etc/mu300/hotspot.factory`, which the reset never changes; a
+device with no password there gets `1234567890`, as a stock device does.
+
+### 245. The global ZTE V50 (`MU3351_GEN_HKV1.0.0B03`): it installs as the Chinese one does
+
+**Status: offline only.** This entry comes from a firmware dump of a global V50 (`v50_b03.7z`, the owner's,
+2026-12-08). Nobody here has a global V50, and nothing below has run on one. The dump was only read as data: image
+headers, `dtc`, `fsck.erofs --extract`, `jadx` and `llvm-objdump`. Nothing from it was executed.
+
+**What the dump holds.** Both slots of every image, plus the shared partitions. It has no `userdata` and no
+partition table. The names are the F50 family's: `boot`, `vendor_boot`, `dtbo`, `dtb`, `init_boot`, `vbmeta*`,
+`uboot`, `sml`, `teecfg`, `trustos`, `nr_*`, `ch_sys`, `pm_sys`, `hypervsior`, `ise`, `avbmeta_rs`, `common_rs1/2`,
+`logo`, `misc`, `metadata`, `super`, `prodnv`, `persist`, `ztecfg` and `ztepersist`. The sizes:
+
+* `boot`: 64 MiB, header v4. The stock kernel is 5.4.254-android12-9, built 2026-07-14.
+* `vendor_boot`: 100 MiB, header v4, one DTB.
+* `dtbo`: 8 MiB, one overlay, `sprd,board_id` 0x1600.
+* `init_boot` and `dtb`: empty.
+* `super`: 2 GiB, holding slot a's `system`, `system_ext`, `vendor`, `product`, `odm` and `vendor_dlkm`, all EROFS.
+
+Slots a and b are byte for byte the same. The dump cut `uboot`, `sml`, `teecfg`, `trustos` and `splloader` down to
+their content, so those file sizes are not partition sizes.
+
+**The same as the Chinese V50, in everything the project relies on** (compared with FINDINGS 95, 204 and 229):
+
+| | global b03 |
+|---|---|
+| identity | `ro.product.model` V50, `ro.product.device` MU3351, `ro.board.platform` ums9620; board `ums9620_2h10_feimao` (`androidboot.hardware`; DT model "Spreadtrum UMS9620 2H10_FEIMAO Board"). The installers' check (`V50 / MU3351` on ums9620) accepts it; `ro.build.display.id` is only shown |
+| build | Android 13, security patch 2026-04-05, `ro.product.locale` en-US, `ro.boot.wificountrycode` HK |
+| LEDs | the AW9523B at `/soc/ap-ahb/i2c@2270000/aw9523b_led@5b` (so `mu300-device` and `boot/init` say `v50`); `led_enable` 1, `gpio_enable` 0, `default_imax` 0x11, the four groups on exactly the pins `leds-aw9523b` checks (all 16; 8 11 14 1 4 5; 9 12 15 2 6; 10 13 0 3 7), so the `v50:*` lamps are registered. ZTE names the white group "green"; the driver does not read the names |
+| no charger | no `/charger_policy_service` (so the board is not taken for a U30 Air, and nothing binds at 0x1a) |
+| SIM switch | `zte,sim_gpio_ctrl`: `esim1-psim-switch` GPIO 105, `esim2-esim3-switch` 106, `soft-psim-switch` 108 |
+| NFC | `/ntag_fm11_gpio`: `ntag-irq-gpio` 127 (the field-detect line), `ntag-reset-gpio` 189 |
+| keys | the dtbo's `gpio-keys`: volume up on PMIC EIC 1 (the reset hole), power on EIC 4, volume down on AP GPIO 7, a function key (KEY_FN, 464) on AP GPIO 9 |
+| what Linux borrows from Android | `/odm/firmware/wcnmodem.bin`, `wifi_board_config*.ini`; `/vendor/bin/modem_control`, `refnotify`, `cp_diskserver`; `/vendor/etc/modem_cp_info.xml`. `userdata` is F2FS with file-based and metadata encryption |
+| boot chain | `uboot`, `sml`, `teecfg`, `trustos` and `vbmeta` on both slots, the same on each; `misc` holds the AOSP `bootloader_control` ("BCAB") at 0x800, as `android-bootchain.sh` expects |
+| RAM | `androidboot.ddrsize=2048M`, like the F50 |
+
+**What differs, and what it means here.**
+
+1. **`androidboot.zte_boardid=0`** (every boot in `uboot_log`), which in ZTE's table means three built-in cards
+   and no tray. The table itself is unchanged: `ElfDeviceManager` of `ZteWebServerPlus` still has 0 three chip
+   cards, 1 three plus a physical card, 2 two plus a physical card, 3 two. On the global build, however, ZTE's
+   three-card logic is switched off:
+   * `ro.vendor.feature.zte_feature_sprd_mbb_threecard_router=false`;
+   * `zte_feature_mbb_abroad=true`;
+   * `zte_product_double_esim_mbb=false`.
+
+   `UniSubscriptionInfoUpdater` (`uni-telephony-common.jar`) only writes the switches
+   (`/sys/module/sim_gpio_ctl/parameters/*`) through that logic. LK passes neither `androidboot.simswitch` nor
+   `androidboot.psimswitch`. Without them, `sim_gpio_ctl.ko`'s probe (disassembled) requests `soft-psim-switch` as
+   `GPIOD_OUT_LOW` ("switch to esim1") and `esim2-esim3-switch` as `GPIOD_OUT_HIGH` ("switch to esim3"). Nothing
+   changes either level after that. So the global Android reaches SIM1 with the psim switch low and SIM2 with the
+   esim2/3 switch high.
+
+   Here, Linux drives neither switch until the owner chooses a card (FINDINGS 204). SIM1 keeps the level LK leaves,
+   and on a Chinese V50 that level reaches the card the psim-low position holds (#332: "only the first built-in card
+   worked"). That is the global Android's own level, so the default install should reach the same SIM1 card Android
+   uses.
+
+   **Not changed:** the card list. `mu300-sim card`, LuCI and Cockpit take board 0 at its word and offer "built-in
+   SIM 1, 2, 3" with no external card. Those names probably do not fit a global unit's hardware, and choosing card
+   3 is refused there. The firmware does not say which switch positions a global unit wires to its tray, and a
+   wrong guess would switch an empty position in.
+
+   What needs a test on a device: which physical slot the default reaches, and whether a second card reaches SIM2
+   under Linux. Android drives esim2/3 high; Linux leaves it at LK's level.
+2. **Locked bootloader.** The dumped unit's LK log has `androidboot.flash.locked=1`,
+   `androidboot.vbmeta.device_state=locked`, `verifiedbootstate=green` and `allow_verification_error is 0`. This is
+   no new case: the README's prerequisite (unlocked, or locked with a patched TrustOS) and the installers' warning
+   apply as they do for any board. Whether a patched TrustOS exists for this build is outside the project.
+3. **SML.** Its payload `[0x200, 0x23150)` is the F50's byte for byte. Only 509 bytes in the authentication trailer
+   (0x233e8 to 0x235e7) differ, the pattern FINDINGS 201 found on the U30 Air and kano's V50. The whole partition's
+   SHA-256 cannot be taken from a cut dump, so it is not added to `CPUV_SML_KNOWN`. On a global V50 the opt-in CPU
+   voltage offset stays unavailable until a device's `sha256sum /dev/block/by-name/sml_a` (and `sml_b`) is read. The
+   default offset of 0 does not depend on it.
+4. **Device-tree compatibles.** Four of the tree's compatibles were missing from `upstream/dt-compatibles.txt`,
+   which until now listed only the F50's and the U30 Air's: `awinic,aw9523b`, `zte,sim_gpio_ctrl`, `sprd,iq-mem`
+   and `sprd,ums9620-2h10_feimao`. **Changed:** the four are added, so `check-dt-modules.py` also guards the V50's
+   tree. Against the 7.3 and 7.2.11 `modules.alias` sets it still passes, so no module binds to them by itself. The
+   two SAR sensors on I2C2 (`awinic,aw9610x_sar` at 0x13, `stk,stk501xx` at 0x28) were already in the list from
+   the F50.
+5. **Wi-Fi country.** Android's is HK. Linux uses its own setting (TR unless the user changes it) on every board, so
+   nothing here is regional.
+
+Not looked at further: `zte_feature_disable_sa_sim=true`, a ZTE Android setting that Linux does not read; the modem
+images (Linux runs the device's own, through Android's slot, so a global unit gets its own bands).
+
+**Checklist for a global V50 owner** (the FINDINGS 95 list, and):
+1. `getprop ro.build.display.id` says `MU3351_GEN_...`; the installer accepts the board as a V50.
+2. In Linux: `mu300-device` says `v50`; `ls /sys/class/leds` lists `v50:*`; `mu300-nfc supported` exits 0.
+3. With nothing chosen, `mu300-sim status --json`: the `v50` member's board (0 expected) and levels. Then say
+   which physical SIM got service.
+4. `sha256sum /dev/block/by-name/sml_a /dev/block/by-name/sml_b` from Android, for the CPU voltage list.
+
+### 246. The unused camera (MM) and DPU/VSP power domains off (liuwang97, from closed PR #454)
+
+**Status: ported unchanged from liuwang97's f10c629c (written in liuwang97/mu300-wrt, d520f386). The author ran it
+on a U30 Air (OpenWrt 25.12.6, 7.3.0, a fork build, 2026-10-29): both domains off, Wi-Fi AP, mobile data and USB
+working. In #454 Snrat booted the same change on a U30 Air with 7.3.1 (OpenWrt up, SIM2 ready). Not yet run from
+this tree on an F50, a U30 Air or a V50; the power saving is not measured. #454's DDR part is not taken: main's
+`sprd_dvfs` (877eaf9c, §234) already binds `sprd,ddr-dvfs`.**
+
+LK leaves the camera (MM, PMU APB `0x508[28:24]`) and the DPU/VSP (`0x510[28:24]`) top domains on, with their bus
+enables and the pixel PLL running. The F50, the U30 Air and the V50 have no display, camera or codec, no driver on
+mainline uses those blocks, and the forced `pd_ignore_unused clk_ignore_unused` kept them on.
+`upstream/port/drivers/pmdomain/sprd/ums9620-unused-pd.c` (built in, `CONFIG_SPRD_UMS9620_UNUSED_PD`) runs the
+Unisoc 5.4 sequence: bus enable off, auto shutdown off, force shutdown on, state 7 within 15 ms, then the pixel PLL
+off. It does that only on a domain that is on with every sub-domain off, and it switches a domain that does not reach
+7 back on. It takes regmaps of the PMU and AON APB only and registers no genpd provider, so no driver of a device in
+those domains can probe. A read of a block without power hangs the bus, so `ums9620-clk` no longer registers the MM
+(`0x30000000`, `0x30010000`) and DPU/VSP (`0x30100000`, `0x30110000`) clock controllers (debugfs `clk_summary` read
+their gates). The IPA side's `ipadispc-gate` (`0x31800000`) stays.
+
+* On the author's U30 Air, 7.3.0: `soc:mm:mm_domain: powered off`, `soc:mm:power-domain@0: powered off` at 0.14 s.
+  The three VPU sub-domain nodes (`power-domain@1-3`, `sprd,vpu-pd` with `power-domains` to `@0`) each log
+  `deferred probe timeout, ignoring dependency` and `probe ... failed with error -110`: the platform bus attaches
+  their power domain before the probe, and `@0` has no provider. The driver would leave them alone anyway; only the
+  log lines are new.
+* The V50's device tree adds four compatibles to the F50's and U30 Air's (§245), none in these domains.
+
+Tests: `tests/test_unused_pd.py` (no clock controller of the two domains, the vendor's order, regmaps of the PMU and
+AON APB only, no genpd provider, built in).
+
+To check on a board: `dmesg | grep -i 'powered off\|stays on\|neither off'`, `cat /sys/kernel/debug/clk/clk_summary`
+completes, and the battery current at idle against the release before.
+### 247. The U30 Air's power on battery with the cable in: the hotspot, the 5G bearer's RRC tail and EasyTier (liuwang97)
+
+**Status: measured by liuwang97 on one U30 Air (OpenWrt; v2026.10.19.3 with 7.2.11, then v2026.10.29.50, a build
+of his fork, with 7.3.0 and his DDR DFS driver `sprd_ddr_dfs` from the closed #454; main does DDR DFS with
+`sprd_dvfs` instead, §234), 2026-10-29, 26 runs of 120-300 s at 4.14-4.19 V, with the scripts in `tools/power/`. Nothing in the
+system is changed by this section: the numbers are the ones §36's table waited for, and the end of the section is
+the plan. Not measured: a phone on the hotspot, the throughput hour, the LEDs, stock Android, NSA (below).**
+
+The target behind it: 20 hours on the U30 Air's cell (4050 mAh in the device tree, 4500 mAh on the label) with one
+phone on the hotspot - about 9 hours idle with the phone's screen off, 10 hours of small traffic and 1 hour of heavy
+traffic. With 95 % of the cell usable and 3 Wh for the heavy hour, the other 19 hours may draw 0.60 W (4050 mAh) to
+0.68 W (4500 mAh) on average, about 145-165 mA at the cell.
+
+**Method.** The charger is the SGM41513 at I2C 6-0x1a (§33, #102). `REG00` bit 7 (EN_HIZ) opens its input while
+VBUS stays, so the cell carries the whole system and the fuel gauge's `current_now` is the system's draw; the
+charger's watchdog is off on this board (`REG05` 0x87), so the bit stays until cleared. Limiting the charge or input
+current instead (100 mA) leaves VBUS feeding an unknown share. The USB gadget is soft-disconnected for each run
+(`/sys/class/udc/*/soft_connect`; it came back `configured` after 0-2 s every time): a computer on the gadget was
+using the device as its uplink, and the first try with it connected read 481 mA (2.0 W), most of it the computer's
+traffic over 5G. `pm-run.sh` samples `current_now`/`voltage_now` every 2 s and reads the PMIC's coulomb counter
+(0x868/0x86c through `/sys/kernel/debug/regmap/spi4.0/registers`, a seek to the two lines; a whole dump costs 2 s of
+system time) at both ends; the two agree within 15 mA (0.742 mA per count/s). Two traps on the way: a failsafe that
+clears HIZ after the run, left running, cleared it in the middle of the next run (the first batch's runs 2-4 and 8
+are discarded); and once in 26 runs something else cleared HIZ after 86 s (`kc_sa` is cut there). `pm-run.sh` now
+kills its failsafe and sets the bit again at every sample. mu300-power is stopped during a batch, or its self-check
+undoes the scenarios.
+
+**Read percentiles, not means.** With no traffic at all the 5G modem still goes RRC-connected for 10-30 s at a time
+(+150-250 mA), at random within a 2-minute run: two identical runs (`base`, `base2`, 7.3) read 1212 and 930 mW. The
+current's p10 is the floor with the modem idle.
+
+| run (v2026.10.29.50 / 7.3.0, no client, EasyTier off unless named) | mean mA | mW | p10/p50/p90 mA |
+|---|---|---|---|
+| hotspot 5 GHz VHT80, NR SA idle, sysntpd stopped (`base`, `base2` of the 4th batch) | 159 / 152 | 666 / 636 | 144/156/178, 141/145/166 |
+| the same on 2.4 GHz HT20 ch 6 (`g24`) | 145 | 607 | 126/147/163 |
+| hotspot down (`woff`) / with DDR pinned at 1866 MHz (`woffperf`) | 57 / 56 | 237 / 234 | 45/54/66, 42/55/69 |
+| modem RF off (`AT+CFUN=4`), hotspot up (`radiooff`) | 150 | 625 | 136/142/160 |
+| LTE only, idle (`idle_lte`) | 140 | 586 | 135/138/148 |
+| a ping every 30 s: NR SA (`ka_sa`, `ka_sa2`) / LTE (`ka_lte`) | 234 / 237 / 226 | 974 / 986 / 941 | 145/177/383, 144/166/379, 142/237/317 |
+| a ping every 5 s (connected all the time): **NR SA** (`kc_sa`) / **LTE** (`kc_lte`) | **380** / **239** | 1572 / 992 | 364/382/391, 183/225/325 |
+| EasyTier as configured (`etrun`) / with `lazy_p2p` (`etlazy`) | 385 / 379 | 1594 / 1571 | 367/379/416, 365/371/392 |
+| sysntpd running, 40 min after boot (`diag`, 240 s) | 192 | 801 | 142/151/365 |
+| DDR auto / performance / powersave, hotspot up (`base2`, `ddrperf`, `ddrsave` of the 3rd batch) | 224 / 253 / 229 | 931 / 1052 / 952 | 145/171/385, 153/178/394, 148/199/361 |
+| cpu0's cluster-pd allowed (`cpd`) / cpu4-7 offline (`bigoff`) / RT uclamp default 0 (`cpurt`) | 205 / 205 / 259 | 851 / 853 / 1077 | 141/154/370, 139/147/364, 144/253/368 |
+| before: v2026.10.19.3 / 7.2.11, mu300-power running, EasyTier up, a phone associated and idle (`b0`, 300 s) | 321 | 1338 | 260/326/379 |
+
+Where the current goes, on 7.3 with no client:
+
+* **The AP side is small now.** The floor with the hotspot down is 45-48 mA (about 200 mW): CPUs, DDR (auto idles
+  at 533 MHz), PMIC, the idle modem. DDR DFS saves 8-9 mA at the floor with the hotspot up and nothing measurable
+  with it down; cpu0's cluster-pd 4 mA (the device-local `/etc/rc.local` from 2026-10-23 still disables it; §218's
+  module makes that workaround unnecessary); cpu4-7 offline 6 mA. `sched_util_clamp_min_rt_default` (1024)
+  lets every SCHED_FIFO wakeup - the sbuf/sblock/sipa threads, the threaded IRQs of the PMIC, I2C, dwc3 and mmc - ask
+  for the top frequency (policy4 sat at 2.3 GHz when idle; 1.16-1.54 GHz with 0), but at idle the draw did not
+  change; with traffic it was not measured.
+* **The hotspot costs 90-100 mA (about 400 mW) with nobody on it** (`radiooff` p10 136 against the floor; `base`
+  against `woff`). 2.4 GHz HT20 is 10-14 mA less; VHT20 was no better than VHT80. The link is already in L1: the
+  Marlin3 offers L1.1/L1.2 (its L1SS capability 0x0028371f), but the root port's L1SS capability (at 0x160, register
+  0x164) reads 0, so the kernel enables `L0s L1` only; neither our device tree nor the stock one (vendor_boot) has
+  `sprd,pcie-aspml1p2-syscons`, and wcn_bsp's `sprd_pcie_set_aspm_policy()` is compiled out. `sprd_pcie_fix_header()`
+  writes T_POWER_ON at DBI 0x154, which on this root port is the Secondary PCIe capability's lane equalization
+  control, not L1SS. The driver has no `set_tx_power`, and Kbuild's `-DCONFIG_SPRD_WLAN_DEBUG` makes it tell the
+  firmware the host is userdebug (`NOTIFY_AP_VERSION_USER_DEBUG`); what the firmware does with that is not known.
+* **An NR SA bearer that is connected costs about 235 mA whatever it carries.** 84-byte pings every 5 s kept it at
+  380 mA flat (floor 145); LTE under the same pings read 183-325 mA, settling near 195: about 140 mA (580 mW) less.
+  For sparse traffic the two are alike: a ping every 30 s cost about 0.7 mAh per burst on both, on SA as 10-12 s near
+  380 mA, on LTE as about 20 s near 240-320 mA. LTE idle is 12-19 mA under NR SA idle. A switch took 4-8 s to
+  register and about a minute until the bearer passed traffic again (SIM2, `tolte`/`tosa`, four times).
+* **A small packet is a 10-12 s burst on NR SA.** With nothing else on the bearer, `pm-rrc-diag.sh` put every burst
+  right after one of the device's own packets, and in 240 s those were only NTP: busybox ntpd polls the four pool
+  servers about every 35 s in the first hour after boot, about 50 mA (200 mW) on average. An hour after boot, 30
+  minutes held one NTP packet.
+* **EasyTier keeps the bearer connected all the time: +220-230 mA (about 0.9 W).** As configured (two peers over
+  TCP and UDP, p2p on) it sent 1 MB in 2 minutes, most of it symmetric-NAT hole punching - 52-byte UDP packets to a
+  dozen random ports of one peer, 15-20 a second (4.9 MB in 30 minutes on 7.2). `lazy_p2p` cut that to 45 KB but not
+  the draw: its keepalives come faster than the network's inactivity timer, and that is all it takes.
+* The 7.2 baseline with all of that (EasyTier, NTP, mu300-power, a phone associated and idle) was 321 mA.
+
+What this means for 20 hours, from the measured parts: the hotspot floor alone is 145-155 mA, so the idle hours are
+within reach only with almost no bearer bursts, and the small-traffic hours, with the bearer connected most of the
+time, cost about 380 mA on NR SA against about 240 mA on LTE: 10 such hours are about 1.4 Ah apart. The plan, the
+largest first:
+
+1. **Nothing always-on over the bearer.** EasyTier (not part of this tree; its package also failed to reinstall on
+   v2026.10.29.50, so it does not start at the moment) or any VPN or keepalive faster than about 10 s costs 0.9 W
+   flat; on battery it should be off or started on demand.
+2. **On battery, LTE (or NSA) instead of NR SA.** mu300-power's `RADIO_IDLE=lte` writes `AT+SPENDC=2`, which does
+   nothing on an SA registration (this one: CMCC, NR SA, AcT 11), and it applies only when nobody is on the hotspot.
+   Needed: a work-mode switch per profile (SIM1 and SIM2, the user's lock kept), with the stack restart above. NSA
+   (131 with `AT+SP5GRAN=0`) should give LTE's small-traffic draw and still add NR for the heavy hour; a batch for it
+   ran (`tonsa`, `kc_nsa`, `idle_nsa`, `ka_nsa`, `tosa`) but the device was unplugged before its data were read. That
+   batch ends by writing back `134,134` and `SP5GRAN` 1; `AT+SPTESTMODE?` should read `134,134,...` again.
+3. **The hotspot:** a firmware run without the userdebug notice (Kbuild); 2.4 GHz for the light hours (10-14 mA;
+   it caps the heavy hour's throughput); the hotspot off soon after the last client leaves (it is two thirds of the
+   idle draw).
+4. **Small items:** one or two NTP servers instead of four, or the modem's network time (`AT+CCLK`, which matched the
+   system clock); the cpu0 workaround out of `/etc/rc.local`; cpu4-7 offline in eco; DDR DFS (main: `sprd_dvfs`, §234).
+
+Next measurements: a phone on the hotspot (screen off, then light use), the NSA batch again, the heavy hour, and the
+LEDs.
+
+### 248. A USB Wi-Fi adapter (MT7921AU) through a USB-C PD hub, and that hub's charging port on a computer (liuwang97)
+
+**Status: run by liuwang97 on a U30 Air with kanoqwq's `minikano-openwrt-feats` as the fork builds it (branch `kano-tip-build`,
+7.2.8, OpenWrt 25.12.5), 2026-11-30. The driver loads into the running kernel without a new boot image, the
+firmware starts and a scan sees both bands. Not tried yet: traffic through it, AP or client mode, a reboot with it,
+throughput, its power.**
+
+**The adapter.** An AX1800 adapter, `0e8d:7961` ("Wireless_Device", MediaTek MT7921AU), on a VIA USB-C PD hub next
+to the hub's RTL8153 Ethernet (the author's notes on that hub with a charger are not in this tree). It came up on the hub's USB 2 half only (`1-1.3`, 480 Mb/s, bcdUSB 2.10) while the RTL8153 on the
+same hub sat at 5 Gb/s (`2-1.4`), and loading the driver did not change that. Whether the adapter, its connector or
+that port is the reason is not known. The chip is USB 3, but at 480 Mb/s its 5 GHz rate is capped by the bus.
+
+**What the image lacked.**
+* kano's 7.2 configuration has `CFG80211=y` but no `MAC80211`, so no driver bound. Main's
+  `upstream/mu300-mainline.config` has `MAC80211=m` and `MT7921U=m`, and `mt7921u` is one of the modules §163 loaded
+  by name. The author's `kano-tip-build` branch now has both.
+* Neither image has the firmware (`mediatek/WIFI_MT7961_patch_mcu_1_2_hdr.bin`, `WIFI_RAM_CODE_MT7961_1.bin`).
+  `build-rootfs.sh` copies only the inputs' `firmware/` and the regdb.
+* OpenWrt's `kmod-mt7921-firmware` holds those two files, but it depends on `kernel=6.12.94…` and `kmod-mac80211`.
+  `apk fetch kmod-mt7921-firmware`, then `apk extract`, takes the two files without installing the package. They now
+  sit in `/lib/firmware/mediatek/` on that unit, by hand: a new root filesystem drops them.
+
+**Modules for the kernel that runs.** `MT7921_COMMON` selects `WANT_DEV_COREDUMP`. Then `DEV_COREDUMP` (a bool,
+`default y if WANT_DEV_COREDUMP`) is built in: `ALLOW_DEV_COREDUMP` has a prompt only with `EXPERT`, which is off. So
+vmlinux changes, and the mt7921 modules call `dev_coredumpv`, which the running kernel does not have. A modules-only
+build, `kano-tip-build`'s `.github/workflows/kano-wifi-modules.yml`:
+* drops that select from the mt7921 Kconfig;
+* builds with the running kernel's `KBUILD_BUILD_HOST`/`USER`/`TIMESTAMP` (`/proc/version`).
+
+Compared with the kernel artifact the running kernel came from (the same `.config` as `/proc/config.gz`):
+* **`.config`**: differs in the wireless block only (`MAC80211*`, `MT76*`/`MT79*`, `RTL_CARDS=m`, and "is not set"
+  lines).
+* **Image**: the same size (31987720 bytes), but 65089 bytes differ, in 130 clusters. The ones looked at are
+  immediates of adrp/add pairs: data addresses moved and the code did not. Which section grew is not established.
+  The modules' BTF base matched: all eight registered under `/sys/kernel/btf` (`DEBUG_INFO_BTF_MODULES=y`, no
+  `MODULE_ALLOW_BTF_MISMATCH`).
+* **Load**: `MODVERSIONS` is off. `libarc4`, `ccm` and `gcm` came from the image, then `mac80211`, `mt76`, `mt76-usb`,
+  `mt76-connac-lib`, `mt792x-lib`, `mt792x-usb`, `mt7921-common` and `mt7921u`, with insmod. After an rmmod of all
+  eight, `modprobe mt7921u` loaded them again from `/lib/modules/7.2.8`. `/etc/modules.d/60-mt7921u` loads them at
+  boot, which no boot has tried yet.
+
+dmesg: `HW/SW Version: 0x8a108a10`, `WM Firmware Version: ____010000, Build Time: 20231109190959`. `wlan1` (phy1):
+* modes managed, AP, AP/VLAN, monitor; HE (Wi-Fi 6) on 2.4 and 5 GHz in managed and AP;
+* regulatory domain CN;
+* a scan saw both bands, the U30 Air's own AP on channel 36 among them.
+
+The device build of the same commit (`kano-device-build.yml`) keeps `DEV_COREDUMP`: its modules go with its own
+kernel, not this one.
+
+**The hub's charging port on a computer.** Here the hub's PD input was on a computer's USB port, not on a charger.
+* **The contract**: the hub's Source_Capabilities had one PDO, 5 V at 100 mA (unconstrained power set). TCPM took a
+  contract at 100 mA, and `sc27xx_set_current_limit` set the SGM41513's input to that (`input_current_limit`
+  100000).
+* **The battery**: drained at 326 mA, 383 mA once the adapter was up, while both power supplies said `Charging`.
+* **The Rp**: at the attach the hub's Rp was 3 A (`0x60a2`), and 1.5 A (`0x6062`) once its own devices had
+  enumerated. `TYPEC_STATUS` (PMIC 0x39c) read `0x6062` six times over 2 s, minutes later. So on this hub
+  `TYPEC_STATUS[7:6]` did not move while attached. Whether the field would follow the Rp if it changed is
+  still open.
+* **Reading**: the hub hands on what is left of a computer port's 0.5–0.9 A after its own ports. With a charger
+  on the hub's input the author had 2 A. The 100 mA is the hub's offer, not a fault on this side; drawing more than the contract allows would
+  risk the hub's power.
+* **The retries**: `AMS DISCOVER_IDENTITY start` / `Sink TX No Go` every 100 ms, seen with this hub before, is on 7.2.8 too, about
+  50 pairs in 5 s, ten minutes after the attach.
+
+### 249. Wi-Fi Direct (P2P GO) on the SC2355: a phone joins with two hostap changes; the firmware beacons one AP at a time (phobbi, #505)
+
+Reported by phobbi on a U30 Air (v2026.11.02.1, OpenWrt 25.12.6, kernel 7.3.1, WCN firmware `MARLIN3_20A_RLS2_W25.15.2`,
+`fw_ver:64038`) with a Galaxy S24 Ultra as the client. Not reproduced here; nothing in the images uses P2P. The full logs
+and both hostap patches are in issue #505.
+
+* **The driver advertises P2P** (`P2P-GO`, `P2P-device`, `#{ AP } + #{ P2P-GO } + #{ P2P-device }, #channels <= 2`).
+  `wpa-supplicant-p2p` brings a group up, and discovery, provision discovery and GO negotiation all work.
+* **A client authenticates, and its Association Request never arrives.** On a `device_ap_sme` driver, hostap's
+  `nl80211_mgmt_subscribe_ap_dev_sme()` registers for every Authentication frame (for SAE offload). The driver hands
+  that registration to the firmware (`sprd_cfg80211_mgmt_frame_register` -> `sprd_register_frame`). From then on the
+  host answers the Authentication (it is ACKed), but the firmware never learns that the station is authenticated.
+  It reports no Association Request and no `NEW_STATION`, so the phone starts over until `P2P-GROUP-FORMATION-FAILURE`.
+  Not registering for Authentication frames on a P2P GO (the issue's patch 990) lets the firmware do authentication
+  and association itself, as it does for the hotspot. The phone then joins (`AP-STA-CONNECTED`, 4-way handshake done),
+  gets a DHCP lease and comes back to the persistent group without pairing again. Whether the hotspot's own hostapd
+  takes the same path was not checked. The cleaner fix is probably in the driver: don't pass an Authentication
+  registration on to a firmware that does its own SME.
+* **A second `wpa_supplicant` on the hotspot's interface deletes the hotspot's group key.** `driver_nl80211` treats the
+  interface as `static_ap` and at init clears the keys, flushes PMKIDs and sets the operstate to DORMANT. Right after
+  that, the hotspot's beacons lose the RSN element (IE 48) and it advertises itself as an open network. Whether a client
+  could join unencrypted was not tried. The issue's patch 991 leaves a "foreign" static AP (`static_ap && !beacon_set`)
+  alone: no key, PMKSA, deauthentication or operstate changes. With it, RSN stays.
+* **The firmware beacons one AP at a time.** As soon as a P2P group starts, the hotspot stops beaconing, whatever the
+  channel (GO on 5180 or 2437 MHz, hotspot on 36). hostapd still says `ENABLED` and `iw dev` lists both, and the host
+  sends no command to `wlan0`. So it is either the group or the hotspot; the reporter ran the group instead of the
+  hotspot (a GO also takes plain WPA2 clients), bridged into `br-lan`.
+
+Not taken into the images: P2P is not offered, and the AP-or-group limit is in the firmware. Someone who wants Wi-Fi
+Direct can build hostap with the two patches from #505.

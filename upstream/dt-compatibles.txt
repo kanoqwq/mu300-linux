@@ -1,4 +1,5 @@
-# every compatible string of the vendor device tree as Linux sees it (/proc/device-tree), F50 and U30 Air, 2026-10-16:
+# every compatible string of the vendor device tree as Linux sees it (/proc/device-tree), F50 and U30 Air, 2026-10-16;
+# the ZTE V50's own four from its vendor_boot (global b03 firmware, 2026-12-08; FINDINGS 245):
 # check-dt-modules.py fails the build when a module would bind to one of them by itself
 android,firmware
 android,vbmeta
@@ -17,6 +18,7 @@ arm,primecell
 arm,psci-0.2
 arm,tmc_group
 awinic,aw883xx_smartpa
+awinic,aw9523b
 awinic,aw9610x_sar
 charger-manager
 fixed-clock
@@ -82,6 +84,7 @@ sprd,iommuvau-epp-n6pro
 sprd,iommuvau-idma-n6pro
 sprd,iommuvau-vdma-n6pro
 sprd,ion
+sprd,iq-mem
 sprd,isp
 sprd,mali-natt
 sprd,mali-power-model
@@ -214,6 +217,7 @@ sprd,ump96xx-rtc
 sprd,ump96xx-typec
 sprd,ums9520-glbregs
 sprd,ums9620
+sprd,ums9620-2h10_feimao
 sprd,ums9620-ai-clk
 sprd,ums9620-ai-dvfs-clk
 sprd,ums9620-aiapb-gate
@@ -312,5 +316,6 @@ virtual-thermal
 zte,battery-capacity-learning
 zte,charge-arbitrate-service
 zte,charger-policy-service
+zte,sim_gpio_ctrl
 zte-ldo-leds
 zte-misc

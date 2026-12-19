@@ -82,6 +82,12 @@ msgstr "Nastavení"
 msgid "Logs"
 msgstr "Protokoly"
 
+msgid "Security"
+msgstr "Zabezpečení"
+
+msgid "Login protection"
+msgstr "Ochrana přihlášení"
+
 msgid "Packages after an update"
 msgstr "Balíčky po aktualizaci"
 
@@ -150,6 +156,15 @@ msgstr "OK"
 
 msgid "Cancel"
 msgstr "Zrušit"
+
+msgid "Hotspot country"
+msgstr "Země hotspotu"
+
+msgid "The country sets which channels and widths the hotspot may use. Its channel goes back to automatic; a country with no 5 GHz channel outside DFS moves it to 2.4 GHz. Devices on the hotspot are disconnected for a moment."
+msgstr "Země určuje, které kanály a šířky smí hotspot používat. Jeho kanál se vrátí na automatický; země bez kanálu 5 GHz mimo DFS jej přesune na 2,4 GHz. Zařízení na hotspotu se na chvíli odpojí."
+
+msgid "Apply"
+msgstr "Použít"
 
 msgid "%d s"
 msgstr "%d s"
@@ -649,11 +664,26 @@ msgstr "Trvale"
 msgid "Enable selected protocol"
 msgstr "Povolit vybraný protokol"
 
+msgid "Name on a Linux computer"
+msgstr "Název v počítači s Linuxem"
+
+msgid "usb0 (the default)"
+msgstr "usb0 (výchozí)"
+
+msgid "eth0, as with Android"
+msgstr "eth0, jako v Androidu"
+
 msgid "Save; apply after reboot"
 msgstr "Uložit; použít po restartu"
 
 msgid "NCM is the default. Windows does not natively support ECM; RNDIS changes enumeration. With Enable selected protocol off, only your choice is saved. Next reboot only applies once, then returns to NCM."
 msgstr "Výchozí je NCM. Windows nativně nepodporuje ECM; RNDIS mění enumeraci. Je-li volba Povolit vybraný protokol vypnutá, uloží se pouze vaše volba. Pouze příští spuštění se použije jednou, pak se vrátí k NCM."
+
+msgid "NCM + RNDIS: one cable that works on old and new Windows, macOS and Linux. Newer Windows and Linux show two network adapters. A kernel without RNDIS makes NCM alone."
+msgstr "NCM + RNDIS: jeden kabel, který funguje se starými i novými Windows, macOS a Linuxem. Novější Windows a Linux zobrazí dva síťové adaptéry. Jádro bez RNDIS vytvoří jen NCM."
+
+msgid "eth0: the computer gets an address from the maker's range, as Android gives it, and Linux names the link eth0 rather than usb0. Windows and macOS are not affected."
+msgstr "eth0: počítač dostane adresu z rozsahu výrobce, jako ji dává Android, a Linux pojmenuje spojení eth0 místo usb0. Windows a macOS se to netýká."
 
 msgid "USB adapters"
 msgstr "Adaptéry USB"
@@ -675,9 +705,6 @@ msgstr "Výchozí fronta"
 
 msgid "TCP congestion control"
 msgstr "Řízení zahlcení TCP"
-
-msgid "Apply"
-msgstr "Použít"
 
 msgid "Mainly affects new TCP connections made by this device. Forwarded hotspot and USB client connections do not automatically use BBR."
 msgstr "Týká se hlavně nových TCP spojení tohoto zařízení. Předávaná spojení klientů hotspotu a USB nepoužijí BBR automaticky."
@@ -835,8 +862,8 @@ msgstr "Formulář (kódování URL)"
 msgid "Plain text"
 msgstr "Prostý text"
 
-msgid "Also {sim} (SIM 1 or SIM 2) and {kind} (sms, test or power)."
-msgstr "Také {sim} (SIM 1 nebo SIM 2) a {kind} (sms, test nebo power)."
+msgid "Also {sim} (SIM 1 or SIM 2) and {kind} (sms, test, power or call)."
+msgstr "Také {sim} (SIM 1 nebo SIM 2) a {kind} (sms, test, power nebo call)."
 
 msgid "Received messages are sent on as they reach the SMS pool. A failed delivery is retried after 30 s, then after twice as long each time (an hour at most), ten times in all."
 msgstr "Přijaté zprávy se přeposílají, jakmile dorazí do fondu SMS. Neúspěšné doručení se zopakuje po 30 s a pak pokaždé po dvojnásobné době (nejvýše hodina), celkem desetkrát."
@@ -873,6 +900,15 @@ msgstr "Oznámení o baterii a nabíječce"
 
 msgid "A message to every target when the battery passes 5, 20, 40, 60, 80 or 100 % and when the charger is plugged in or out."
 msgstr "Zpráva všem cílům, když baterie projde 5, 20, 40, 60, 80 nebo 100 % a když se nabíječka připojí nebo odpojí."
+
+msgid "Calls"
+msgstr "Hovory"
+
+msgid "Call notices"
+msgstr "Oznámení o hovorech"
+
+msgid "A message to every target when a call comes in, when it is missed and when an answered call ends. {sender} is the caller's number; the sender filters apply to it. The device checks for calls every 3 seconds while this is on."
+msgstr "Zpráva každému cíli, když přijde hovor, když je zmeškán a když skončí přijatý hovor. {sender} je číslo volajícího; platí pro něj filtry odesílatelů. Dokud je toto zapnuto, zařízení kontroluje hovory každé 3 sekundy."
 
 msgid "Webhook"
 msgstr "Webhook"
@@ -931,9 +967,6 @@ msgstr "Poštovní server"
 msgid "Port"
 msgstr "Port"
 
-msgid "Security"
-msgstr "Zabezpečení"
-
 msgid "User name"
 msgstr "Uživatelské jméno"
 
@@ -981,6 +1014,9 @@ msgstr "Vymazat"
 
 msgid "Test"
 msgstr "Test"
+
+msgid "Call"
+msgstr "Hovor"
 
 msgid "Delivery log"
 msgstr "Protokol doručení"
@@ -1057,17 +1093,32 @@ msgstr "Zapisovatelné"
 msgid "This boot image cannot change the boot"
 msgstr "Tento zaváděcí obraz nemůže změnit spouštění"
 
+msgid "Remaining this year"
+msgstr "Zbývá letos"
+
+msgid "Remaining this cycle"
+msgstr "Zbývá v tomto období"
+
 msgid "%s of %s"
 msgstr "%s z %s"
+
+msgid "The yearly cap is reached"
+msgstr "Roční limit je vyčerpán"
 
 msgid "The monthly cap is reached"
 msgstr "Měsíční limit je vyčerpán"
 
+msgid "%d%% of the yearly cap is used"
+msgstr "Využito %d%% ročního limitu"
+
 msgid "%d%% of the monthly cap is used"
 msgstr "Využito %d%% měsíčního limitu"
 
-msgid "This billing cycle"
-msgstr "Toto zúčtovací období"
+msgid "Used this year"
+msgstr "Využito v tomto roce"
+
+msgid "Used this cycle"
+msgstr "Využito v tomto období"
 
 msgid "Link & traffic"
 msgstr "Linka a provoz"
@@ -1084,8 +1135,8 @@ msgstr "Celkem přijato"
 msgid "Total sent"
 msgstr "Celkem odesláno"
 
-msgid "Used today"
-msgstr "Dnes spotřebováno"
+msgid "Today"
+msgstr "Dnes"
 
 msgid "SIM source"
 msgstr "Zdroj SIM"
@@ -1345,6 +1396,9 @@ msgstr "používá se"
 msgid "Uptime %s"
 msgstr "Doba provozu %s"
 
+msgid "No SIM card"
+msgstr "Žádná SIM karta"
+
 msgid "Radio off"
 msgstr "Rádio vypnuto"
 
@@ -1398,6 +1452,12 @@ msgstr "Povoleno"
 
 msgid "Off"
 msgstr "Vypnuto"
+
+msgid "Roaming now"
+msgstr "Nyní v roamingu"
+
+msgid "Home network"
+msgstr "Domácí síť"
 
 msgid "LTE anchor"
 msgstr "Kotva LTE"
@@ -1789,6 +1849,30 @@ msgstr "Tím se odstraní přesměrování DNS balíčku, který už není nains
 msgid "Repair DNS"
 msgstr "Opravit DNS"
 
+msgid "Unsigned packages"
+msgstr "Nepodepsané balíčky"
+
+msgid "OpenWrt installs only packages signed by a key the device trusts. Allowing unsigned packages lets System > Software install a package file you upload, or one from a feed without a signature; only do this for packages from a source you trust."
+msgstr "OpenWrt instaluje jen balíčky podepsané klíčem, kterému zařízení důvěřuje. Povolení nepodepsaných balíčků umožní v Systém > Software nainstalovat nahraný soubor balíčku nebo balíček ze zdroje bez podpisu; dělejte to jen u balíčků z důvěryhodného zdroje."
+
+msgid "Unsigned packages are allowed"
+msgstr "Nepodepsané balíčky jsou povoleny"
+
+msgid "Only signed packages (default)"
+msgstr "Jen podepsané balíčky (výchozí)"
+
+msgid "Allow signed packages only"
+msgstr "Povolit jen podepsané balíčky"
+
+msgid "Allow unsigned packages"
+msgstr "Povolit nepodepsané balíčky"
+
+msgid "Allow unsigned packages?"
+msgstr "Povolit nepodepsané balíčky?"
+
+msgid "A package without a valid signature can contain anything, and it runs as root. Allow it only while you install a package you trust, and switch it off again afterwards."
+msgstr "Balíček bez platného podpisu může obsahovat cokoli a běží jako root. Povolte to jen při instalaci balíčku, kterému věříte, a pak to zase vypněte."
+
 msgid "Packages installed on the device are not part of a release image. An update writes them down, and the new system installs them again at its first boot, once it is online. Until a package is back its settings are set aside."
 msgstr "Balíčky nainstalované v zařízení nejsou součástí obrazu vydání. Aktualizace si je zapíše a nový systém je při prvním spuštění znovu nainstaluje, jakmile bude online. Dokud se balíček nevrátí, jeho nastavení je odloženo."
 
@@ -2028,6 +2112,105 @@ msgstr "LED při nečinnosti"
 
 msgid "Ignored lines in power.conf: %s"
 msgstr "Ignorované řádky v power.conf: %s"
+
+msgid "Hold a phone to the device now (within a minute)."
+msgstr "Přiložte nyní telefon k zařízení (do minuty)."
+
+msgid "Enabled."
+msgstr "Zapnuto."
+
+msgid "Not enabled: no tap was seen."
+msgstr "Nezapnuto: nebylo zjištěno přiložení."
+
+msgid "Add this to your authenticator app (Google Authenticator, Microsoft Authenticator, Aegis, 1Password, ...): open the link on the phone, or type the key by hand. Keep it secret: anyone who has it can make the codes."
+msgstr "Přidejte to do své ověřovací aplikace (Google Authenticator, Microsoft Authenticator, Aegis, 1Password, ...): otevřete odkaz v telefonu nebo zadejte klíč ručně. Uchovejte ho v tajnosti: kdo ho má, může vytvářet kódy."
+
+msgid "Open in the authenticator app"
+msgstr "Otevřít v ověřovací aplikaci"
+
+msgid "Authenticator app (2FA code)"
+msgstr "Ověřovací aplikace (kód 2FA)"
+
+msgid "NFC tap"
+msgstr "Přiložení NFC"
+
+msgid "NFC code"
+msgstr "Kód NFC"
+
+msgid "After the password, a login can also ask for a phone held to the device (NFC tap), for a one-time code the phone reads from the NFC tag, or for the code of an authenticator app. Off by default. The serial console and adb never ask."
+msgstr "Po hesle může přihlášení vyžadovat také telefon přiložený k zařízení (přiložení NFC), jednorázový kód, který telefon přečte z NFC štítku, nebo kód ověřovací aplikace. Ve výchozím stavu vypnuto. Sériová konzole a adb se nikdy neptají."
+
+msgid "This device has no NFC tag: only the authenticator app."
+msgstr "Toto zařízení nemá NFC štítek: pouze ověřovací aplikace."
+
+msgid "Method"
+msgstr "Metoda"
+
+msgid "To change the method, turn the SSH and LuCI logins off first."
+msgstr "Chcete-li změnit metodu, nejprve vypněte přihlášení přes SSH a LuCI."
+
+msgid "on the internet (kaandikec.com)"
+msgstr "na internetu (kaandikec.com)"
+
+msgid "on this device (no internet needed)"
+msgstr "na tomto zařízení (bez internetu)"
+
+msgid "The phone shows the code"
+msgstr "Telefon zobrazí kód"
+
+msgid "Show the 2FA key"
+msgstr "Zobrazit klíč 2FA"
+
+msgid "Create the 2FA key"
+msgstr "Vytvořit klíč 2FA"
+
+msgid "New 2FA key"
+msgstr "Nový klíč 2FA"
+
+msgid "Make a new 2FA key?"
+msgstr "Vytvořit nový klíč 2FA?"
+
+msgid "The app then needs the new key; codes of the old one stop working."
+msgstr "Aplikace pak bude potřebovat nový klíč; kódy starého přestanou fungovat."
+
+msgid "Turn off"
+msgstr "Vypnout"
+
+msgid "Turn on"
+msgstr "Zapnout"
+
+msgid "Type a current code of your authenticator app first."
+msgstr "Nejprve zadejte aktuální kód z ověřovací aplikace."
+
+msgid "on"
+msgstr "zap."
+
+msgid "off"
+msgstr "vyp."
+
+msgid "Where it applies"
+msgstr "Kde platí"
+
+msgid "Code of the app, to turn on"
+msgstr "Kód z aplikace, pro zapnutí"
+
+msgid "SSH logins"
+msgstr "Přihlášení SSH"
+
+msgid "LuCI logins"
+msgstr "Přihlášení LuCI"
+
+msgid "LuCI logins are on but not in force (a package upgrade replaced LuCI or rpcd files); it is put back within two minutes."
+msgstr "Přihlášení LuCI jsou zapnutá, ale neplatí (aktualizace balíčku nahradila soubory LuCI nebo rpcd); obnoví se do dvou minut."
+
+msgid "Reset pin"
+msgstr "Resetovací tlačítko"
+
+msgid "Held 10 seconds with a pin: the settings go back to the release's (network, Wi-Fi, LuCI, the login protection; the password too), then the device restarts. Yours are kept aside: mu300-reset undo brings them back. Pressed 5 times: the device restarts into Android. Files, installed packages and the VPN settings stay."
+msgstr "Podrženo jehlou 10 sekund: nastavení se vrátí na nastavení vydání (síť, Wi-Fi, LuCI, ochrana přihlášení; i heslo), pak se zařízení restartuje. Vaše se odloží stranou: mu300-reset undo je vrátí. Stisknuto 5krát: zařízení se restartuje do Androidu. Soubory, nainstalované balíčky a nastavení VPN zůstanou."
+
+msgid "Anyone holding the device can use the pin to get past the password and the login protection. Turn it off if that matters more than a way back in."
+msgstr "Kdokoli drží zařízení, může tlačítkem obejít heslo a ochranu přihlášení. Vypněte ho, pokud je to důležitější než cesta zpět."
 
 msgid "Configure how this plugin connects to the current Unisoc OpenWrt platform. Changes do not require editing the dashboard, AT, locks or SMS pages."
 msgstr "Nastavte, jak se tento plugin připojuje k aktuální platformě Unisoc OpenWrt. Změny nevyžadují úpravu stránek přehledu, AT, zámků ani SMS."
@@ -2390,8 +2573,17 @@ msgstr "Tato stránka byla otevřena přes HTTPS a terminál běží v LAN přes
 msgid "The data usage could not be read"
 msgstr "Spotřebu dat nelze načíst"
 
-msgid "Today"
-msgstr "Dnes"
+msgid "Year"
+msgstr "Rok"
+
+msgid "Month"
+msgstr "Měsíc"
+
+msgid "Used"
+msgstr "Využito"
+
+msgid "Days left this year"
+msgstr "Zbývající dny v tomto roce"
 
 msgid "Days left in this cycle"
 msgstr "Zbývající dny v období"
@@ -2411,11 +2603,17 @@ msgstr "Měsíční limit"
 msgid "%s, warning at %d%%"
 msgstr "%s, varování při %d%%"
 
+msgid "Yearly cap"
+msgstr "Roční limit"
+
 msgid "Daily quota"
 msgstr "Denní kvóta"
 
 msgid "The monthly cap is reached: mobile data was turned off. It comes back on when the next cycle starts."
 msgstr "Měsíční limit je vyčerpán: mobilní data byla vypnuta. Znovu se zapnou na začátku dalšího období."
+
+msgid "The yearly cap is reached: mobile data was turned off. It comes back on when the next year starts."
+msgstr "Roční limit je vyčerpán: mobilní data byla vypnuta. Znovu se zapnou na začátku dalšího roku."
 
 msgid "The daily quota is reached: mobile data was turned off. It comes back on at midnight."
 msgstr "Denní kvóta je vyčerpána: mobilní data byla vypnuta. Znovu se zapnou o půlnoci."
@@ -2483,6 +2681,15 @@ msgstr "Vypnout mobilní data při denní kvótě"
 msgid "When today reaches the daily quota, mobile data is turned off until midnight, the quota is raised or this is turned off again. Turning mobile data back on by hand keeps it on until the next reboot."
 msgstr "Když dnešní provoz dosáhne denní kvóty, mobilní data se vypnou do půlnoci, do zvýšení kvóty nebo do vypnutí této volby. Ruční zapnutí mobilních dat je ponechá zapnutá do dalšího restartu."
 
+msgid "What the operator shows as left is used: the count is corrected to the cap minus it."
+msgstr "Co operátor ukazuje jako zbývající, se počítá jako využité: počet se opraví na limit minus tato hodnota."
+
+msgid "Turn mobile data off at the yearly cap"
+msgstr "Vypnout mobilní data při dosažení ročního limitu"
+
+msgid "When this year reaches the yearly cap, mobile data is turned off: no internet through the operator until the next year starts, the yearly cap is raised or this is turned off again. Turning mobile data back on by hand keeps it on until the next reboot."
+msgstr "Když tento rok dosáhne ročního limitu, mobilní data se vypnou: žádný internet přes operátora, dokud nezačne další rok, nezvýší se roční limit nebo se tato volba znovu nevypne. Ručně znovu zapnutá mobilní data zůstanou zapnutá do dalšího restartu."
+
 msgid "Both ways"
 msgstr "Oba směry"
 
@@ -2501,9 +2708,6 @@ msgstr "Vymazat počet"
 msgid "Every day and billing cycle counted so far is forgotten. Counting goes on from now."
 msgstr "Všechny dosud započtené dny a zúčtovací období budou zapomenuty. Počítání pokračuje od teď."
 
-msgid "Billing cycle and cap"
-msgstr "Zúčtovací období a limit"
-
 msgid "A billing cycle starts on day"
 msgstr "Zúčtovací období začíná dne"
 
@@ -2513,11 +2717,20 @@ msgstr "31: poslední den každého měsíce"
 msgid "Monthly cap (GB, 0: none)"
 msgstr "Měsíční limit (GB, 0: žádný)"
 
-msgid "Warning at this percentage of the cap"
-msgstr "Varovat při tomto procentu limitu"
+msgid "Warning at this percentage of the cap and the yearly cap"
+msgstr "Varovat při tomto procentu limitu a ročního limitu"
 
 msgid "Daily quota (GB, 0: none)"
 msgstr "Denní kvóta (GB, 0: žádná)"
+
+msgid "Yearly cap (GB, 0: none)"
+msgstr "Roční limit (GB, 0: žádný)"
+
+msgid "A billing year starts on (MM-DD)"
+msgstr "Zúčtovací rok začíná (MM-DD)"
+
+msgid "For example 01-01; 02-29 is 02-28 in a common year."
+msgstr "Například 01-01; 02-29 je v nepřestupném roce 02-28."
 
 msgid "The cap and the daily quota count"
 msgstr "Co počítá limit a denní kvóta"
@@ -2530,6 +2743,18 @@ msgstr "Dosud spotřebováno v tomto období (GB)"
 
 msgid "What the operator shows for this cycle (for example when counting started in the middle of it); the count is corrected to it."
 msgstr "Co operátor ukazuje pro toto období (například když počítání začalo uprostřed); počet se na to opraví."
+
+msgid "Used so far this year (GB)"
+msgstr "Dosud spotřebováno v tomto roce (GB)"
+
+msgid "Left in this cycle as the operator shows it (GB)"
+msgstr "Zbývá v tomto období podle operátora (GB)"
+
+msgid "Left this year as the operator shows it (GB)"
+msgstr "Zbývá letos podle operátora (GB)"
+
+msgid "Billing cycle and cap"
+msgstr "Zúčtovací období a limit"
 
 msgid "Current setting"
 msgstr "Aktuální nastavení"
@@ -2560,9 +2785,6 @@ msgstr "Nastavit %d"
 
 msgid "Enter a number from 1 to 255"
 msgstr "Zadejte číslo od 1 do 255"
-
-msgid "Turn off"
-msgstr "Vypnout"
 
 msgid "64 makes every packet leave like the device's own traffic"
 msgstr "S 64 odchází každý paket jako vlastní provoz zařízení"
@@ -3083,9 +3305,6 @@ msgstr "Zapnout kill switch?"
 msgid "Turn the kill switch off?"
 msgstr "Vypnout kill switch?"
 
-msgid "Turn on"
-msgstr "Zapnout"
-
 msgid "unknown"
 msgstr "neznámé"
 
@@ -3540,6 +3759,9 @@ msgstr "Informace přehledu selhaly"
 msgid "The modem is restarting (network locks or a SIM switch): no live signal right now"
 msgstr "The modem is restarting (network locks or a SIM switch): no live signal right now"
 
+msgid "The modem channels are busy with other readings; the live signal follows shortly"
+msgstr "Kanály modemu jsou obsazeny jinými čteními; živý signál bude za chvíli"
+
 msgid "Live signal read failed"
 msgstr "Čtení živého signálu selhalo"
 
@@ -3667,6 +3889,9 @@ msgstr "Neplatný režim sítě USB"
 msgid "Invalid USB network scope"
 msgstr "Neplatný rozsah sítě USB"
 
+msgid "Invalid USB network name"
+msgstr "Neplatný název sítě USB"
+
 msgid "Unknown USB setting"
 msgstr "Neznámé nastavení USB"
 
@@ -3768,6 +3993,21 @@ msgstr "Adaptér balíčků nevrátil platnou odpověď"
 
 msgid "Invalid packages operation"
 msgstr "Neplatná operace s balíčky"
+
+msgid "Login protection is not available on this system"
+msgstr "Ochrana přihlášení není v tomto systému k dispozici"
+
+msgid "Invalid request"
+msgstr "Neplatný požadavek"
+
+msgid "The setting could not be saved"
+msgstr "Nastavení nelze uložit"
+
+msgid "Not enabled: not a current code of the app"
+msgstr "Nezapnuto: není to aktuální kód aplikace"
+
+msgid "The 2FA secret could not be made or read"
+msgstr "Klíč 2FA nelze vytvořit ani přečíst"
 
 msgid "The sizes parameter must be 0 or 1"
 msgstr "Parametr sizes musí být 0 nebo 1"
@@ -3955,9 +4195,6 @@ msgstr "mu300-extra v tomto systému není"
 msgid "Unknown VPN setting"
 msgstr "Neznámé nastavení VPN"
 
-msgid "The setting could not be saved"
-msgstr "Nastavení nelze uložit"
-
 msgid "The number of lines is 1 to 1000"
 msgstr "Počet řádků je 1 až 1000"
 
@@ -3976,6 +4213,9 @@ msgstr "Rádio se neřídilo svým nastavením"
 
 msgid "The data roaming setting could not be saved"
 msgstr "Nastavení datového roamingu se nepodařilo uložit"
+
+msgid "The hotspot country could not be set"
+msgstr "Zemi hotspotu se nepodařilo nastavit"
 
 msgid "The hotspot setting is saved, but the wireless reload failed"
 msgstr "Nastavení hotspotu je uloženo, ale znovunačtení bezdrátové sítě selhalo"
@@ -4333,33 +4573,3 @@ msgstr "Tento soubor je starší než to, co je nainstalováno: to vyžaduje pot
 
 msgid "The release source was not changed"
 msgstr "Zdroj vydání se nezměnil"
-
-msgid "No SIM card"
-msgstr "Žádná SIM karta"
-
-msgid "Roaming now"
-msgstr "Nyní v roamingu"
-
-msgid "Home network"
-msgstr "Domácí síť"
-
-msgid "The modem channels are busy with other readings; the live signal follows shortly"
-msgstr "Kanály modemu jsou obsazeny jinými čteními; živý signál bude za chvíli"
-
-msgid "Name on a Linux computer"
-msgstr "Název v počítači s Linuxem"
-
-msgid "usb0 (the default)"
-msgstr "usb0 (výchozí)"
-
-msgid "eth0, as with Android"
-msgstr "eth0, jako v Androidu"
-
-msgid "NCM + RNDIS: one cable that works on old and new Windows, macOS and Linux. Newer Windows and Linux show two network adapters. A kernel without RNDIS makes NCM alone."
-msgstr "NCM + RNDIS: jeden kabel, který funguje se starými i novými Windows, macOS a Linuxem. Novější Windows a Linux zobrazí dva síťové adaptéry. Jádro bez RNDIS vytvoří jen NCM."
-
-msgid "eth0: the computer gets an address from the maker's range, as Android gives it, and Linux names the link eth0 rather than usb0. Windows and macOS are not affected."
-msgstr "eth0: počítač dostane adresu z rozsahu výrobce, jako ji dává Android, a Linux pojmenuje spojení eth0 místo usb0. Windows a macOS se to netýká."
-
-msgid "Invalid USB network name"
-msgstr "Neplatný název sítě USB"

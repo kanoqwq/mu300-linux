@@ -16,7 +16,7 @@ class PowerTest(ShellTest):
         self.run_dir = self.tmp / 'run'
         (self.run_dir / 'mu300').mkdir(parents=True)
         self.conf = self.tmp / 'power.conf'
-        for name in ('iw', 'wifi', 'systemctl', 'mobile-data', 'mu300-led', 'logger', 'poweroff'):
+        for name in ('iw', 'wifi', 'systemctl', 'mobile-data', 'mu300-led', 'logger', 'poweroff', 'reboot'):
             self.stub(name, 'echo "$(basename "$0") $*" >> "$STUBLOG/calls"')
         self.stub('iw', 'echo "iw $*" >> "$STUBLOG/calls"; cat "$STUBLOG/stations" 2>/dev/null')
         self.stub('mu300-device', 'echo u30air')
@@ -622,10 +622,67 @@ class Daemon(DaemonTest):
 
 
 class Guards(DaemonTest):
-    def charging_boot(self, shell, capacity=3, online=1):
+    def charging_boot(self, shell, capacity=3, online=1, coldboot=True):
         (self.run_dir / 'mu300/boot-mode').write_text('charger\n')
+        if coldboot:   # mu300-modem-coldboot's copy: the CP was loaded in this charger boot (FINDINGS 196)
+            (self.run_dir / 'mu300/coldboot').mkdir(parents=True, exist_ok=True)
+            (self.run_dir / 'mu300/coldboot/modem_control').touch()
         self.charger(online=online); self.battery(capacity=capacity)
         return self.power(shell, 'daemon', MU300_POWER_LOOPS=1, MU300_POWER_FRESH=1)
+
+    # issue #565: a wake in place cannot bring a modem LK did not load and nothing else loaded, nor a dual-SIM card
+    # that waits for a normal boot (#491): the key restarts the device into a normal boot instead
+    def assert_restarted(self, r_err, why):
+        c = self.calls()
+        self.assertEqual(c.count('reboot'), 1, c)
+        self.assertNotIn('mobile-data resume', c)
+        self.assertNotIn('wifi up', c)
+        self.assertEqual(self.state(), 'charging-boot')
+        self.assertTrue((self.run_dir / 'mu300/power/shutdown').exists())
+        self.assertIn(why, r_err)
+
+    def test_a_charger_boot_without_a_cp_restarts_on_the_key(self):
+        for shell in self.each_shell():
+            for how in ('wake', 'wake wifi'):
+                self.setUp()
+                self.charging_boot(shell, coldboot=False)
+                r = self.power(shell, how)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.loops(shell)                                   # the daemon sees the flag too: one reboot
+                self.assert_restarted(r.stderr, 'mu300-modem-coldboot did not load one')
+
+    def test_a_dual_sim_charger_boot_restarts_on_the_key(self):
+        for shell in self.each_shell():
+            self.setUp()
+            self.charging_boot(shell)                              # the CP is up, but SIM2 waits for a normal boot
+            (self.run_dir / 'mu300-radio-freeze').touch()
+            r = self.power(shell, 'wake')
+            self.assert_restarted(r.stderr, 'the dual-SIM start waits for a normal boot')
+
+    def test_the_daemon_restarts_a_charger_boot_without_a_cp(self):
+        for shell in self.each_shell():
+            self.setUp()
+            self.charging_boot(shell, coldboot=False)
+            (self.run_dir / 'mu300/power/wake').write_text('any\n')   # the key's flag, its own wake killed
+            r = self.loops(shell)
+            self.assert_restarted(r.stderr, 'no modem in this charger boot')
+
+    def test_ubuntu_charger_boot_without_a_cp_restarts_with_systemctl(self):
+        for shell in self.each_shell():
+            self.setUp()
+            (self.root / 'etc/openwrt_release').unlink()
+            self.charging_boot(shell, coldboot=False)
+            self.power(shell, 'wake')
+            self.assertIn('systemctl reboot', self.calls())
+            self.assertNotIn('systemctl start --no-block mu300-mobile-data', self.calls())
+
+    def test_the_power_key_alone_still_does_not_restart(self):
+        for shell in self.each_shell():
+            self.setUp()
+            self.charging_boot(shell, coldboot=False)
+            self.power(shell, 'wake power'); self.loops(shell)
+            self.assertNotIn('reboot', self.calls())
+            self.assertEqual(self.state(), 'charging-boot')
 
     def test_charging_boot_exits_only_on_key(self):
         for shell in self.each_shell():

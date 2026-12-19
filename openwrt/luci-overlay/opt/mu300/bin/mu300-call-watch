@@ -1,0 +1,92 @@
+#!/bin/sh
+# Call notices of the control panel's SMS forwarding (Cellular > SMS forwarding, "Call notices"): watch the modem's
+# call list and tell mu300-sms-forward when a call comes in (ring), when it stops ringing unanswered (missed) and when
+# an answered one ends (ended). openwrt-luci only. Port of shangjie1998's call-forward (235b6bb6), which delivered
+# by itself: here the forwarder does, to every target that is on, with the template and the sender filters.
+#
+# Asks only while forwarding and the call notices are on (enabled=1 and calls=1 in the forwarder's configuration):
+# then AT+CLCC every POLL seconds through mu300-atd (mu300-at), otherwise nothing but a look at the configuration
+# every IDLE seconds. An answer that is not a clean OK (the channel busy, the SIM being switched, no SIM) says nothing
+# about the calls, nor does a missing mu300-atd: the last state stays, so a busy channel never turns into a missed call. Only incoming calls
+# (direction 1) count; this never answers, rejects or places a call.
+#
+# The caller's number goes to the forwarder on its stdin, never as an argument (argv is public), and is not logged.
+set -u
+export PATH="$PATH:/opt/mu300/bin:/opt/mu300/busybox-bin:/usr/sbin:/sbin"
+CONF=${MU300_FWD_CONF:-/etc/mu300/sms-forward.conf}
+FWD=${MU300_FWD_BIN:-/opt/mu300/bin/mu300-sms-forward}
+AT=${MU300_AT_BIN:-mu300-at}
+POLL=${MU300_CALL_POLL:-3}
+IDLE=${MU300_CALL_IDLE:-15}
+ATDIR=${MU300_AT_DIR:-/run/mu300-at}
+# a channel held by a long command (a network scan) is skipped, not waited for: the next look comes in POLL seconds
+export MU300_AT_LOCK_WAIT=${MU300_AT_LOCK_WAIT:-2}
+
+# wanted: forwarding and the call notices are both on
+wanted() { grep -qx 'enabled=1' "$CONF" 2>/dev/null && grep -qx 'calls=1' "$CONF" 2>/dev/null; }
+
+# calls_now: the incoming call as "ring NUMBER" (ringing or waiting), "talk NUMBER" (active or held) or nothing; 1
+# when the modem gave no clean answer. A row: +CLCC: <id>,<dir>,<stat>,<mode>,<mpty>[,"<number>",<type>...];
+# stat 0 active, 1 held, 4 incoming, 5 waiting. A number the modem gives in UCS2 hex (AT+CSCS="UCS2": "002B0039...")
+# is read back as text; whatever is left that is not a digit, + * or # is dropped.
+calls_now() {
+    # only through the daemon: without its command fifo mu300-at would open the tty itself, which works once and then
+    # needs a modem restart (mu300-at); the dual-SIM owner's fifo (slot 1) is /run/mu300-at4
+    [ -p "$ATDIR/cmd" ] || [ -p "${ATDIR}4/cmd" ] || return 1
+    _r=$("$AT" -t 4 'AT+CLCC' 2>/dev/null) || return 1
+    printf '%s\n' "$_r" | tr -d '\r' | grep -qx 'OK' || return 1
+    printf '%s\n' "$_r" | tr -d '\r' | awk -F',' '
+        function hex(c) { return index("0123456789ABCDEF", toupper(c)) - 1 }
+        function num(s,   i, o) {
+            gsub(/"/, "", s); gsub(/ /, "", s)
+            if (length(s) >= 8 && length(s) % 4 == 0 && s ~ /^(00[0-9A-Fa-f][0-9A-Fa-f])+$/) {
+                o = ""
+                for (i = 1; i <= length(s); i += 4) o = o sprintf("%c", hex(substr(s, i + 2, 1)) * 16 + hex(substr(s, i + 3, 1)))
+                s = o
+            }
+            gsub(/[^0-9+*#]/, "", s)
+            return substr(s, 1, 21)
+        }
+        /^\+CLCC:/ {
+            sub(/^\+CLCC: */, "")
+            if ($2 + 0 != 1) next
+            st = $3 + 0
+            if ((st == 4 || st == 5) && ring == "") ring = "ring " num($6)
+            else if ((st == 0 || st == 1) && talk == "") talk = "talk " num($6)
+        }
+        END { if (ring != "") print ring; else if (talk != "") print talk }'
+}
+
+# notify EVENT NUMBER: in the background, so that a slow delivery never holds the watch
+notify() {
+    if command -v setsid >/dev/null 2>&1; then
+        printf '%s\n' "$2" | setsid "$FWD" call "$1" >/dev/null 2>&1 &
+    else
+        printf '%s\n' "$2" | "$FWD" call "$1" >/dev/null 2>&1 &
+    fi
+}
+
+# step NOW: compare the call list NOW ("ring N", "talk N" or "") with the last one and notify what changed
+prev= prev_num=
+step() {
+    _ph=${1%% *}; _num=${1#* }
+    [ -n "$1" ] || { _ph=; _num=; }
+    case $prev:$_ph in
+        :ring|talk:ring) notify ring "$_num" ;;     # a new call, or one waiting during a call
+        ring:) notify missed "$prev_num" ;;        # stopped ringing, never answered
+        talk:) notify ended "$prev_num" ;;
+    esac
+    prev=$_ph prev_num=$_num
+}
+
+[ "${MU300_CALL_WATCH_LIB:-0}" = 1 ] && return 0 2>/dev/null
+
+while :; do
+    if ! wanted; then
+        prev= prev_num=
+        sleep "$IDLE"
+        continue
+    fi
+    if now=$(calls_now); then step "$now"; fi
+    sleep "$POLL"
+done

@@ -129,6 +129,18 @@ foreach ($sc in 'install.ps1', 'uninstall.ps1') {
     Check "two boards, $sc`: no SSH" ($r.Out -match 'enter the device password') $false
 }
 
+Device 'model' 'MU5352' 'device' 'MU5352' 'platform' 'ums9620' 'slot' 'b' 'locked' '1' 'verified' 'green'
+$r = RunScript 'install.ps1' '-Check -NonInteractive'
+Check 'm3: exit' $r.Rc 0
+Check 'm3: kind' $r.Facts['device.kind'] 'u30air'
+Check 'm3: label' $r.Facts['device.label'] 'ZTE M3 (MU5352)'
+Check 'm3: slots' "$($r.Facts['slot.android']) $($r.Facts['slot.linux'])" 'b a'
+Check 'm3: nothing written' (Untouched) 0
+Device 'model' 'MU5352' 'device' 'MU5352' 'platform' 'mt6789'
+$r = RunScript 'install.ps1' '-Check -NonInteractive'
+Check 'm3: wrong platform refused' $r.Rc 1
+Check 'm3: wrong platform no writes' (Untouched) 0
+
 Device 'model' 'U30_Air' 'device' 'U30Air' 'slot' 'b' 'locked' '1' 'verified' 'green'
 $r = RunScript 'install.ps1' '-Check -NonInteractive'
 Check 'u30: kind'               $r.Facts['device.kind'] 'u30air'
@@ -152,8 +164,14 @@ $r = RunScript 'install.ps1' '-Check -NonInteractive'
 Check 'no root: exit'           $r.Rc 1
 Check 'no root: fact'           $r.Facts['root'] 'no'
 Check 'no root: model'          $r.Facts['device.model'] 'F50 / MU300'
-Check 'no root: error'          "$((LastEvent $r).event): $((LastEvent $r).message)" 'error: su does not work on the device'
+Check 'no root: error'          "$((LastEvent $r).event): $((((LastEvent $r).message) -split '  ')[0])" 'error: no root access: su does not work over adb on this device'
+Check 'no root: what to do'     ((LastEvent $r).message -match 'Select and Patch a File' -and (LastEvent $r).message -match 'allow Shell') $true
 Check "no root: nothing written: $(UntouchedWhy)"  (Untouched) 0
+# Android 13 with Magisk: su only at /debug_ramdisk/su, not on adb shell's PATH
+Device 'su_path' '/debug_ramdisk/su'
+$r = RunScript 'install.ps1' '-Check -NonInteractive'
+Check 'su at /debug_ramdisk: exit' $r.Rc 0
+Check 'su at /debug_ramdisk: root' "$($r.Facts['root']) $($r.Facts['root.su'])" 'yes 27.0:MAGISKSU'
 
 # an installation that is there; data in the free space
 Device 'existing' $true 'existing_blocks' 1048576

@@ -7,8 +7,8 @@ name: Release
 # 125) or given (then it must be of today, in that form): a prerelease by default, which the installers and mu300-update do not offer until the maintainer has
 # tried it on a device and promoted it on GitHub (gh release edit TAG --prerelease=false --latest). The release's commit
 # is the main commit the workflow ran on, and nothing else: the job refuses another ref, and a tag or release that
-# already exists. The Magisk zips follow by the Magisk installers workflow, started at the end (a release made with the
-# workflow's own token does not start it by itself). A release published by hand with tools/make-release.sh does not
+# already exists. The Magisk zips follow by the Magisk installers workflow, the Telegram message by telegram.yml and
+# the Zenodo version (zenodo.yml), all started at the end (a release made with the workflow's own token starts none of them by itself). A release published by hand with tools/make-release.sh does not
 # start this workflow: it only ever runs when asked.
 on:
   workflow_dispatch:
@@ -54,6 +54,8 @@ jobs:
           TAG=$INPUT_TAG
           [ -n "$TAG" ] || TAG=$(sh tools/make-release.sh --next-tag)
           sh tools/make-release.sh --check-tag "$TAG"
+          # every release says what changed (the "What's new" list of its notes and its Telegram messages): none, no build
+          sh tools/make-release.sh --check-changes "$TAG"
           echo "TAG=$TAG" >> "$GITHUB_ENV"
           echo "release $TAG from $GITHUB_REF_NAME@$GITHUB_SHA"
       # make-release.sh adds to a release that exists (its retry path for a hand run); the workflow must never build
@@ -100,41 +102,54 @@ jobs:
       # inputs did not change (most of them) skips the builds, and a run that fails later does not redo them.
       - name: Vendor 5.4 kernel outputs from the cache
         id: c54
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: out
-          key: kernel-5.4-${{ steps.kv.outputs.tree54 }}
+          key: kernel-5.4-kit-${{ steps.kv.outputs.tree54 }}
       - name: Vendor 5.4 kernel and modules
         if: steps.c54.outputs.cache-hit != 'true'
         env:
           # the config merge logs and the rejected fragment options, which build-all.sh otherwise removes with its
           # scratch copy of kernel/ (the compiler's errors are on stdout above)
           MU300_KBUILD_LOGS: ${{ runner.temp }}/kernel-5.4-logs
-        run: sudo -E sh kernel/build-all.sh
+        run: |
+          sudo -E sh kernel/build-all.sh
+          # its module build kit, from the tree just built, into out/ (cached with the kernel; kernel/make-kit.sh)
+          sudo -E docker run --rm -v mu300-kernel:/src:ro -v "$PWD/kernel":/k:ro -v "$PWD/out":/out mu300-kbuild bash /k/make-kit.sh
       - name: Vendor 5.4 kernel logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: kernel-5.4-logs
           path: ${{ runner.temp }}/kernel-5.4-logs
           if-no-files-found: ignore
       - if: steps.c54.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: out
-          key: kernel-5.4-${{ steps.kv.outputs.tree54 }}
+          key: kernel-5.4-kit-${{ steps.kv.outputs.tree54 }}
       - name: Mainline 6.18 outputs from the cache
         id: c618
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: upstream/out
-          key: kernel-${{ steps.kv.outputs.kv618 }}-${{ steps.kv.outputs.treeup }}
+          key: kernel-${{ steps.kv.outputs.kv618 }}-kit-${{ steps.kv.outputs.treeup }}
       - name: Mainline 7.3 outputs from the cache
         id: c73
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: upstream/out-7.3
-          key: kernel-${{ steps.kv.outputs.kv73 }}-${{ steps.kv.outputs.treeup }}
+          key: kernel-${{ steps.kv.outputs.kv73 }}-kit-${{ steps.kv.outputs.treeup }}
+      # make-bundle.sh refuses a vendor module whose source is newer than its build log (a stale build). Outputs from
+      # the cache keep their build time while this checkout's files are new, so every module would look stale; the
+      # cache key is the upstream/ tree they were built from, so their sources are these: the logs take this time
+      - name: Cached mainline outputs are of this tree
+        if: steps.c618.outputs.cache-hit == 'true' || steps.c73.outputs.cache-hit == 'true'
+        run: |
+          for o in upstream/out upstream/out-7.3; do
+            [ -d "$o/modules" ] && find "$o/modules" -maxdepth 1 -name '*.log' -exec touch {} +
+          done
+          true
       - name: Mainline build environment
         if: steps.c618.outputs.cache-hit != 'true' || steps.c73.outputs.cache-hit != 'true'
         run: |
@@ -147,12 +162,14 @@ jobs:
         run: |
           sudo -E docker run --rm -e KV="$KV" -v mu300-mainline:/src -v "$PWD/upstream":/work mu300-mainline-build bash /work/build.sh
           sudo -E docker run --rm -e KV="$KV" -v mu300-mainline:/src -v "$PWD/upstream":/work mu300-mainline-build bash /work/build-modules.sh > /dev/null
+          # its module build kit, before the next kernel's modules take /src/mod-build (upstream/make-kit.sh)
+          sudo -E docker run --rm -e KV="$KV" -e KEY=6.18 -v mu300-mainline:/src -v "$PWD/upstream":/work mu300-mainline-build bash /work/make-kit.sh
           ls upstream/out/modules/*.ko | wc -l
       - if: steps.c618.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: upstream/out
-          key: kernel-${{ steps.kv.outputs.kv618 }}-${{ steps.kv.outputs.treeup }}
+          key: kernel-${{ steps.kv.outputs.kv618 }}-kit-${{ steps.kv.outputs.treeup }}
       - name: Mainline 7.3
         if: steps.c73.outputs.cache-hit != 'true'
         env:
@@ -160,12 +177,14 @@ jobs:
         run: |
           sudo -E docker run --rm -e KV="$KV" -e OUTDIR=out-7.3 -v mu300-mainline:/src -v "$PWD/upstream":/work mu300-mainline-build bash /work/build.sh
           sudo -E docker run --rm -e KV="$KV" -e OUTDIR=out-7.3 -v mu300-mainline:/src -v "$PWD/upstream":/work mu300-mainline-build bash /work/build-modules.sh > /dev/null
+          # its module build kit, before the next kernel's modules take /src/mod-build (upstream/make-kit.sh)
+          sudo -E docker run --rm -e KV="$KV" -e KEY=7.3 -e OUTDIR=out-7.3 -v mu300-mainline:/src -v "$PWD/upstream":/work mu300-mainline-build bash /work/make-kit.sh
           ls upstream/out-7.3/modules/*.ko | wc -l
       - if: steps.c73.outputs.cache-hit != 'true'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: upstream/out-7.3
-          key: kernel-${{ steps.kv.outputs.kv73 }}-${{ steps.kv.outputs.treeup }}
+          key: kernel-${{ steps.kv.outputs.kv73 }}-kit-${{ steps.kv.outputs.treeup }}
       # the mainline trees with every module (FINDINGS 163) share one volume, ~14 GB for the two; the runner had ~108 GB free
       - name: Disk after the kernels
         if: always()
@@ -187,5 +206,12 @@ jobs:
           # the build outputs are ignored by git, so the tree is still the commit the release says it is
           sudo -E git status --porcelain
           sudo -E sh tools/make-release.sh "$TAG" --publish --any-date $pre
+      # the channel's message about the release (telegram.yml): a release made with the workflow's own token sends no
+      # "published" event to other workflows, so up to v2026.12.08.1 the channel only ever heard of the zips
+      - name: Telegram
+        run: gh workflow run telegram.yml -R "$GITHUB_REPOSITORY" --ref main -f tag="$TAG"
       - name: Magisk installers
         run: gh workflow run magisk.yml -R "$GITHUB_REPOSITORY" --ref main -f tag="$TAG"
+      # the release's version on Zenodo, with its DOI (zenodo.yml)
+      - name: Zenodo
+        run: gh workflow run zenodo.yml -R "$GITHUB_REPOSITORY" --ref main -f tag="$TAG"

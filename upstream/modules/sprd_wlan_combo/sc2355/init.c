@@ -236,7 +236,14 @@ static void sc2355_reg_notify(struct wiphy *wiphy,
 
 	sc2355_fcc_match_country(priv, request->alpha2);
 
-	kfree(rd);
+	/* MU300: the PCIe WCN is powered off while no interface is up, and OpenWrt
+	 * sets the country before the AP interface exists, so that hint never
+	 * reached the firmware and cfg80211 does not repeat an identical one.
+	 * Keep the domain; sc2355_open_fw sends it after the next power-on.
+	 */
+	kfree(priv->last_regdom);
+	priv->last_regdom = (u8 *)rd;
+	priv->last_regdom_len = rd_size;
 }
 
 void sc2355_setup_wiphy(struct wiphy *wiphy, struct sprd_priv *priv)

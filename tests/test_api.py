@@ -131,7 +131,7 @@ class ApiCase(ShellTest):
                       'network': {'wan': {'.type': 'interface', 'apn': 'internet', 'pdptype': 'IP', 'password': 'apnsecret7'},
                                   'lan': {'.type': 'interface', 'ipaddr': '192.168.77.1'}},
                       'system': {'system0': {'.type': 'system', 'hostname': 'OpenWrt', 'zonename': 'UTC'}}})
-        for name in ('mu300-lan-ip', 'mu300-traffic', 'mu300-sim', 'mu300-wifi-band', 'wifi-client', 'sms', 'mu300-usb',
+        for name in ('mu300-lan-ip', 'mu300-traffic', 'mu300-sim', 'mu300-wifi-band', 'mu300-wifi-country', 'wifi-client', 'sms', 'mu300-usb',
                      'mu300-next-boot', 'mu300-os', 'mu300-update', 'mu300-extra', 'mu300-at', 'busybox'):
             self.tool(name)
         self.tool('mu300-device', 'cat "$STUBLOG/device"')
@@ -449,6 +449,21 @@ class HotspotOpenWrt(ApiCase):
             self.assertEqual(self.calls('mu300-wifi-band'), [['mu300-wifi-band', '2.4']])
             self.assertEqual(self.ucidb()['wireless']['radio0']['channel'], '11')
             self.assertEqual(self.calls('later')[-1][-2:], ['wifi', 'reload'])
+
+    def test_the_country_goes_through_mu300_wifi_country(self):
+        start = self.ucidb()
+        for shell in self.each_shell():
+            self.uci(start)
+            self.clear_calls()
+            self.ok(shell, 'wifi.set', {'country': 'de'})
+            self.assertEqual(self.calls('mu300-wifi-country'), [['mu300-wifi-country', 'DE']])
+            # the same country again changes nothing; a channel is checked against the country asked for
+            self.clear_calls()
+            self.ok(shell, 'wifi.set', {'country': 'TR', 'hidden': True})
+            self.assertEqual(self.calls('mu300-wifi-country'), [])
+            self.refused(shell, 'wifi.set', {'country': 'JP', 'channel': '149'}, 'bad-value', 'channel')
+            for bad in ('TUR', 'T', 1, '1A', 'D;'):
+                self.refused(shell, 'wifi.set', {'country': bad}, 'bad-value', 'country')
 
     def test_a_hotspot_left_on_sae_becomes_wpa2(self):
         """WPA3/SAE is disabled on this chip (FINDINGS 80): any change through the API puts a hotspot still set to
@@ -1200,7 +1215,21 @@ class ModemTools(ApiCase):
                               ({'key': 'daily_cut', 'value': 'on'}, ['set', 'daily-cut', 'on']),
                               ({'key': 'count', 'value': 'rx'}, ['set', 'count', 'rx']),
                               ({'key': 'plan', 'value': 'Gece "50" \u6708'}, ['set', 'plan', 'Gece "50" \u6708']),
-                              ({'key': 'plan', 'value': ''}, ['set', 'plan', ''])):
+                              ({'key': 'plan', 'value': ''}, ['set', 'plan', '']),
+                              # the yearly plan and the corrections by the remaining
+                              ({'key': 'yearly', 'value': '0'}, ['set', 'yearly', 'off']),
+                              ({'key': 'yearly', 'value': '53687091200'}, ['set', 'yearly', '53687091200']),
+                              ({'key': 'yearly', 'value': 53687091200}, ['set', 'yearly', '53687091200']),
+                              ({'key': 'yearly', 'value': 0}, ['set', 'yearly', 'off']),
+                              ({'key': 'yearly_start', 'value': '02-29'}, ['set', 'yearly-start', '02-29']),
+                              ({'key': 'yearly_start', 'value': '01-01'}, ['set', 'yearly-start', '01-01']),
+                              ({'key': 'yearly_cut', 'value': 'on'}, ['set', 'yearly-cut', 'on']),
+                              ({'key': 'used_remaining', 'value': '0'}, ['set', 'used-remaining', '0']),
+                              ({'key': 'used_remaining', 'value': 53687091200}, ['set', 'used-remaining', '53687091200']),
+                              ({'key': 'yearly_used', 'value': '1073741824'}, ['yearly-used', '1073741824']),
+                              ({'key': 'yearly_used', 'value': 0}, ['yearly-used', '0']),
+                              ({'key': 'yearly_used_remaining', 'value': '53687091200'},
+                               ['set', 'yearly-used-remaining', '53687091200'])):
                 self.ok(shell, 'traffic.set', req)
                 self.assertEqual(self.calls('mu300-traffic')[-1], ['mu300-traffic'] + argv, req)
             for req in ({'key': 'reset_day', 'value': 32}, {'key': 'cap', 'value': '-1'}, {'key': 'cut', 'value': 'x'},
@@ -1208,7 +1237,16 @@ class ModemTools(ApiCase):
                         {'key': 'daily', 'value': '1.5'}, {'key': 'daily', 'value': 1.5}, {'key': 'daily', 'value': -1},
                         {'key': 'daily', 'value': 1e9}, {'key': 'cap', 'value': True}, {'key': 'count', 'value': 'both'},
                         {'key': 'daily_cut', 'value': 'yes'}, {'key': 'plan', 'value': 'a\nb'},
-                        {'key': 'plan', 'value': 'x' * 97}, {'key': 'plan', 'value': 'a\tb'}):
+                        {'key': 'plan', 'value': 'x' * 97}, {'key': 'plan', 'value': 'a\tb'},
+                        {'key': 'yearly', 'value': '-1'}, {'key': 'yearly', 'value': '1.5'},
+                        {'key': 'yearly', 'value': '01'}, {'key': 'yearly', 'value': True},
+                        {'key': 'yearly_start', 'value': '13-01'}, {'key': 'yearly_start', 'value': '02-30'},
+                        {'key': 'yearly_start', 'value': '02-31'}, {'key': 'yearly_start', 'value': '04-31'},
+                        {'key': 'yearly_start', 'value': '1-01'}, {'key': 'yearly_start', 'value': '01-00'},
+                        {'key': 'yearly_start', 'value': ''}, {'key': 'yearly_start', 'value': 229},
+                        {'key': 'yearly_cut', 'value': 'yes'}, {'key': 'used_remaining', 'value': '1.5'},
+                        {'key': 'used_remaining', 'value': -1}, {'key': 'yearly_used', 'value': '050'},
+                        {'key': 'yearly_used_remaining', 'value': ''}):
                 self.assertEqual(self.call(shell, 'traffic.set', req)[1]['error'], 'bad-value', req)
             self.out('mu300-traffic', 'nope\n')
             self.refused(shell, 'traffic.get', {}, 'failed')

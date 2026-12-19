@@ -110,6 +110,11 @@ class Device(ShellTest):
             self.assertEqual(want, json.loads(out.stdout))
             # the order of the fields is not part of the contract, their names and kinds are
             self.assertEqual(list(want), list(json.loads(out.stdout)))
+        (r / 'etc/mu300/device-model').write_text('m3\n')
+        for shell in self.each_shell():
+            got = json.loads(self.script(shell, BIN / 'mu300-device', '--json', **env).stdout)
+            self.assertEqual(('u30air', 'm3'), (got['device'], got['model']))
+        (r / 'etc/mu300/device-model').unlink()
         # adb as the device has it set; not root; the copy kept by an update (ubuntu.old) is still "ubuntu"
         (r / 'etc/mu300/adb_auth').write_text('keys\n')
         (disk / 'ubuntu').unlink()
@@ -139,12 +144,24 @@ class Device(ShellTest):
             got = json.loads(self.script(shell, BIN / 'mu300-device', '--json', **env).stdout)
             self.assertEqual(('f50', 'openwrt', '25.12.5', 'v2026roottruex'),
                              (got['device'], got['system'], got['version_id'], got['release']))
+            self.assertNotIn('model', got)
             self.assertFalse(got['root'])
         (r / 'www' / 'luci-static').mkdir(parents=True)
         (r / 'etc' / 'mu300' / 'image-version').unlink()
         for shell in self.each_shell():
             got = json.loads(self.script(shell, BIN / 'mu300-device', '--json', **env).stdout)
             self.assertEqual(('openwrt-luci', 'unknown'), (got['system'], got['release']))
+
+    def test_model_variant_never_changes_hardware_profile(self):
+        for profile in ('u30air', 'f50', 'v50'):
+            r = self.root(profile)
+            (r / 'etc/mu300').mkdir(parents=True, exist_ok=True)
+            for marker in ('m3\n', 'M3Pro\n', 'm3\nother\n', ''):
+                (r / 'etc/mu300/device-model').write_text(marker)
+                expected = 'm3' if profile == 'u30air' and marker == 'm3\n' else profile
+                for shell in self.each_shell():
+                    self.assertEqual(profile, self.script(shell, BIN / 'mu300-device', MU300_SYSROOT=r).stdout.strip())
+                    self.assertEqual(expected, self.script(shell, BIN / 'mu300-device', '--model', MU300_SYSROOT=r).stdout.strip())
 
     def test_lan_ip(self):
         for device, want in (('f50', '192.168.77.1'), ('u30air', '192.168.78.1'), ('', '192.168.77.1'),
@@ -910,7 +927,7 @@ at() {
                 printf '+CGCONTRDP: 1,5,"apn","0.0.0.0.0.0.0.0","0.0.0.0","0.0.0.0","0.0.0.0"\nOK\n'
             fi ;;
         AT+CGDATA=*) printf 'CONNECT\n' ;;
-        AT+CGPADDR=*) printf '+CGPADDR: 1,"10.1.2.3"\nOK\n' ;;
+        AT+CGPADDR=*) printf '%s\nOK\n' "${CGPADDR:-+CGPADDR: 1,\"10.1.2.3\"}" ;;
         'AT+COPS?') printf '+COPS: 0,0,"Test Net",7\nOK\n' ;;
         *) printf 'OK\n' ;;
     esac
@@ -1004,6 +1021,73 @@ at() {
         r, _ = self.lib('rc=0; fetch_addr 3 || rc=$?; echo "rc=$rc rdp=$rdp"', ADDR_AFTER=0)
         self.assertIn('rc=0 rdp=+CGCONTRDP: 1,5,"apn","10.1.2.3.255.255.255.0"', r.stdout, r.stderr)
 
+    # #495: an IPv6-only bearer (464XLAT carriers), as the reporter's modem answered: the address field is the IPv6
+    # address (only the interface identifier filled in) and its mask, the DNS servers are in the dotted IPv6 form
+    V6_ADDR = '0.0.0.0.0.0.0.0.128.0.0.0.0.0.0.0.255.255.255.255.255.255.255.255.0.0.0.0.0.0.0.0'
+    V6_DNS1 = '32.1.13.184.0.0.0.0.0.0.0.0.0.0.0.83'      # 2001:db8::53
+    V6_DNS2 = '32.1.13.184.0.0.0.0.0.0.0.0.0.0.0.84'
+    RDP_V6 = f'+CGCONTRDP: 1,5,"apn.mnc001.mcc001.gprs","{V6_ADDR}",,"{V6_DNS1}","{V6_DNS2}",,,,,0'
+    CGPADDR_V6 = '+CGPADDR: 1,"0.0.0.0.0.0.0.0.128.0.0.0.0.0.0.0"'
+
+    def test_fetch_addr_takes_an_ipv6_only_bearer(self):
+        """#495: an answer without IPv4 whose IPv6 address has an interface identifier is the address; one with an
+        all-zero IPv6 address is not (still waiting, as for 0.0.0.0)."""
+        r, _ = self.lib('rc=0; fetch_addr 3 || rc=$?; echo "rc=$rc rdp=$rdp"', ADDR_AFTER=0, RDP=self.RDP_V6)
+        self.assertIn(f'rc=0 rdp={self.RDP_V6}', r.stdout, r.stderr)
+        zero = '+CGCONTRDP: 1,5,"apn","' + '.'.join(['0'] * 32) + '",,"' + self.V6_DNS1 + '"'
+        r, _ = self.lib('rc=0; fetch_addr 3 || rc=$?; echo "rc=$rc rdp=$rdp"', ADDR_AFTER=0, RDP=zero)
+        self.assertRegex(r.stdout, r'rc=1 rdp=$', r.stderr)
+        # colon notation (+CGPIAF) too
+        colon = '+CGCONTRDP: 1,5,"apn","2001:db8:1:2::8000:0:0:0 ffff:ffff:ffff:ffff::",,"2001:db8::53"'
+        r, _ = self.lib('rc=0; fetch_addr 3 || rc=$?; echo "rc=$rc"; v6_iid_of "2001:db8:1:2::8000:0:0:0 x"',
+                        ADDR_AFTER=0, RDP=colon)
+        self.assertEqual(r.stdout.split(), ['rc=0', '8000:0:0:0'], r.stderr)
+
+    def test_fetch_addr_prefers_the_ipv4_line_of_a_dual_stack_answer(self):
+        """A dual-stack context answering one line per family, IPv6 first: the IPv4 line is the address, as before."""
+        v4 = '+CGCONTRDP: 1,5,"apn","10.1.2.3.255.255.255.0","10.1.2.1","8.8.8.8","1.1.1.1"'
+        r, _ = self.lib('rc=0; fetch_addr 3 || rc=$?; echo "rc=$rc rdp=$rdp"', ADDR_AFTER=0,
+                        RDP=f'{self.RDP_V6}\n{v4}')
+        self.assertIn(f'rc=0 rdp={v4}', r.stdout, r.stderr)
+
+    def test_ipv6_helpers(self):
+        r, _ = self.lib(f'dotted_to_v6 {self.V6_DNS1}; dotted_to_v6 2001:db8::1; echo "[$(dotted_to_v6 0.0.0.0)]"; '
+                        f'echo "[$(dotted_to_v6 {".".join(["0"] * 16)})]"; v6_iid_of {self.V6_ADDR}; '
+                        'echo "[$(v6_iid_of 10.1.2.3.255.255.255.0)]"; v6only_addr 10.1.2.3.255.255.255.0 || echo v4')
+        self.assertEqual(r.stdout.split(), ['2001:db8:0:0:0:0:0:53', '2001:db8::1', '[]', '[]', '8000:0:0:0', '[]',
+                                            'v4'], r.stderr)
+
+    def test_an_ipv6_only_bearer_comes_up(self):
+        """#495: netifd mode prints no IP and V6ONLY=1, the DNS servers in colon notation and the interface identifier
+        (from +CGPADDR, or from +CGCONTRDP when +CGPADDR has none); an IPv4 bearer prints V6ONLY=0 as before."""
+        env = dict(MU300_NETIFD=1, MU300_AT_DEV='/dev/null', MU300_URC_LOG=self.tmp / 'none', MU300_CFUN_WAIT=0,
+                   CEREG='+CEREG: 2,1,"1A2B","0123ABCD",7', ADDR_AFTER=1)
+        for cgpaddr in (self.CGPADDR_V6, '+CGPADDR: 1'):
+            with self.subTest(cgpaddr=cgpaddr):
+                r, _ = self.lib('up_locked', RDP=self.RDP_V6, CGPADDR=cgpaddr, **env)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertIn('IP=\nPREFIX=\nDNS1=2001:db8:0:0:0:0:0:53\nDNS2=2001:db8:0:0:0:0:0:54\n'
+                              'IID6=8000:0:0:0\nV6ONLY=1\n', r.stdout)
+                self.assertIn('IPv6-only bearer', (self.tmp / 'run' / 'mu300' / 'radio.log').read_text())
+        r, _ = self.lib('up_locked', **env)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn('IP=10.1.2.3\nPREFIX=24\nDNS1=8.8.8.8\nDNS2=1.1.1.1\nIID6=\nV6ONLY=0\n', r.stdout)
+
+    def test_the_ubuntu_dial_of_an_ipv6_only_bearer_sets_no_ipv4(self):
+        """#495, the systemd path: no IPv4 address and no IPv4 default route on the bearer; IPv6 by v6_up."""
+        self.stub('ip', 'echo "ip $*" >> "$STUBLOG/ipcalls"')
+        for n in ('ethtool', 'nft', 'sysctl', 'resolvectl'):
+            self.stub(n, 'cat >/dev/null 2>&1 || true')
+        r, _ = self.lib('v6_up() { echo "v6_up $1" >> "$STUBLOG/ipcalls"; }; led_up() { :; }; up_locked',
+                        MU300_AT_DEV='/dev/null', MU300_URC_LOG=self.tmp / 'none', MU300_CFUN_WAIT=0,
+                        CEREG='+CEREG: 2,1,"1A2B","0123ABCD",7', ADDR_AFTER=1, RDP=self.RDP_V6,
+                        CGPADDR=self.CGPADDR_V6, MU300_VPN_UPLINK='true', MU300_TTL_CMD='true')
+        self.assertEqual(r.returncode, 0, r.stderr)
+        calls = (self.tmp / 'ipcalls').read_text().splitlines()
+        self.assertIn('v6_up 8000:0:0:0', calls)
+        self.assertFalse([c for c in calls if c.startswith(('ip addr add', 'ip route replace default'))], calls)
+        self.assertIn('mobile data up on sipa_eth0 (IPv6 only)', r.stdout)
+
     def test_address_after_one_cgact_reassert(self):
         """up (netifd mode): no AT+CGACT? first, one idempotent CGACT=1 reassert when the address is late, never
         CGACT=0, and the decision is in radio.log (K60, K62)."""
@@ -1022,6 +1106,34 @@ at() {
         radio = (self.tmp / 'run' / 'mu300' / 'radio.log').read_text()
         self.assertRegex(radio, r'(?m)^t=\S* +registered\b')
         self.assertIn('reasserting', radio)
+
+    def test_a_down_cancels_the_bring_up(self):
+        """kanoqwq 25f8d0c: a down while up runs used to be ignored - the bring-up went on and put the bearer back
+        up after it. Now the bring-up stops at its next wait or step; a context it activated it deactivates."""
+        env = dict(MU300_NETIFD=1, MU300_AT_DEV='/dev/null', MU300_URC_LOG=self.tmp / 'none', MU300_CFUN_WAIT=0)
+        flag = f'{self.tmp}/run/mu300-mobile-data-down'
+        # during the registration wait: no context is activated at all
+        r, sent = self.lib(f'(sleep 1; : > "{flag}") &\nup_locked', MU300_REGISTER_WAIT=20, CEREG='+CEREG: 2,2',
+                           **env)
+        cmds = [s.split(' ', 1)[1] for s in sent]
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn('cancelled by mobile-data down', r.stderr)
+        self.assertNotIn('IP=', r.stdout)
+        self.assertFalse([c for c in cmds if c.startswith('AT+CGACT')], cmds)
+        self.assertLess(int(sent[-1].split(' ', 1)[0]), 5, sent)
+        self.assertIn('cancelled at registration', (self.tmp / 'run' / 'mu300' / 'radio.log').read_text())
+        # while the address is awaited, and when the data call is made: the context goes down again
+        for step, addr_after in (('AT+CGACT=1,1', 99), ('AT+CGDATA=', 1)):
+            with self.subTest(step=step):
+                modem = self.MODEM.replace('at() {\n', f'at() {{\n    case $1 in {step}*) : > "{flag}" ;; esac\n')
+                r, sent = self.lib('up_locked', modem=modem, CEREG='+CEREG: 2,1,"1A2B","0123ABCD",7',
+                                   ADDR_AFTER=addr_after, MU300_ADDR_WAIT_FIRST=4, MU300_ADDR_WAIT_RETRY=4, **env)
+                cmds = [s.split(' ', 1)[1] for s in sent]
+                self.assertEqual(r.returncode, 1, r.stdout)
+                self.assertNotIn('IP=', r.stdout)
+                self.assertEqual(cmds[-1], 'AT+CGACT=0,1', cmds)
+                self.assertEqual(cmds.count('AT+CGACT=1,1'), 1, cmds)     # no reassert after the down
+                (self.tmp / 'run' / 'mu300-mobile-data-down').unlink(missing_ok=True)
 
     def test_sipa_dele_between_registration_and_cgact(self):
         """K47: the IPA delegate is loaded by the dial itself, after the registration and before the PDP context
@@ -1551,7 +1663,7 @@ at() {
             [ "${CGACT:-}" != none ] || return 1
             printf '%b\n' "${CGACT:-+CGACT:1,1\nOK}" ;;
         'AT+CFUN?') printf '+CFUN: 1\nOK\n' ;;
-        AT+CGPADDR=*) printf '+CGPADDR: 1,"10.1.2.3"\nOK\n' ;;
+        AT+CGPADDR=*) printf '%s\nOK\n' "${CGPADDR:-+CGPADDR: 1,\"10.1.2.3\"}" ;;
         *) printf 'OK\n' ;;
     esac
 }
@@ -1634,6 +1746,33 @@ up() { at UP; }
         # active with the address: nothing
         r, sent = self.watch(2)
         self.assertNotIn('UP', sent)
+
+    def test_watch_keeps_an_ipv6_only_bearer(self):
+        """#495: an IPv6-only bearer never has IPv4 on the interface; the watchdog redialled it every minute. Alive
+        while the interface is up and the context has IPv6 and no IPv4; redialled as before otherwise."""
+        self.stub('ip', 'case "$*" in "link show"*) [ -n "$LINKDOWN" ] || '
+                        'echo "5: sipa_eth0: <POINTOPOINT,NOARP,UP,LOWER_UP> mtu 1400" ;; esac')
+        v6 = '+CGPADDR: 1,"0.0.0.0.0.0.0.0.128.0.0.0.0.0.0.0"'
+        def run(cgpaddr, linkdown=''):
+            r, sent = self.lib('watch', modem=self.WATCH_MODEM, MU300_AT_DEV='/dev/null', MU300_WATCH_INTERVAL='0',
+                               MU300_WATCH_ROUNDS='3', CGPADDR=cgpaddr, LINKDOWN=linkdown)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            return r, [s.split(' ', 1)[1] for s in sent]
+        r, sent = run(v6)
+        self.assertNotIn('UP', sent, r.stderr)
+        self.assertNotIn('mobile data lost', r.stderr)
+        # colon notation too
+        r, sent = run('+CGPADDR: 1,"2001:db8:1:2:8000:0:0:0"')
+        self.assertNotIn('UP', sent, r.stderr)
+        # the context has IPv4 (again) and the interface none: the old two rounds
+        r, sent = run('+CGPADDR: 1,"10.1.2.3","0.0.0.0.0.0.0.0.128.0.0.0.0.0.0.0"')
+        self.assertEqual(sent.count('UP'), 1, sent)
+        # the interface is down: the same
+        r, sent = run(v6, linkdown='1')
+        self.assertEqual(sent.count('UP'), 1, sent)
+        # no IPv6 address in the context either
+        r, sent = run('+CGPADDR: 1,"0.0.0.0.0.0.0.0.0.0.0.0.0.0.0.0"')
+        self.assertEqual(sent.count('UP'), 1, sent)
 
     # FINDINGS 176: a context that is up with the right address, and no downlink. The interface's counters live in
     # $MU300_SYS_NET; every AT+CGACT? (one per round) adds $TXSTEP sent and $RXSTEP received packets. bounded (the
@@ -4905,7 +5044,27 @@ class ThermalGuard(ShellTest):
 
 class Nfc(ShellTest):
     """mu300-nfc against a fake FM11NT08: 1 KiB behind a stub i2ctransfer, which answers only while a stub gpioset
-    holds the tag's reset line low (190 on the U30 Air, 189 on the V50, in $STUBLOG/line), as the tag does."""
+    holds the tag's reset line low (190 on the U30 Air, 189 on the V50, in $STUBLOG/line), as the tag does. Letting the
+    line go leaves it low: only an explicit high (CSN, $STUBLOG/csn) applies the RF switch ($STUBLOG/rf-off), as on
+    kanoqwq's U30 Air (1ebe6dd0). flock is a stub of its own (macOS has none) that locks the shell's fd as flock(1)."""
+    FLOCK = r'''
+import fcntl, sys, time
+args = sys.argv[1:]
+fd, wait = int(args[-1]), None
+if '-n' in args:
+    wait = 0
+elif '-w' in args:
+    wait = float(args[args.index('-w') + 1])
+deadline = time.monotonic() + (wait or 0)
+while True:
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | (fcntl.LOCK_NB if wait is not None else 0))
+        sys.exit(0)
+    except BlockingIOError:
+        if time.monotonic() >= deadline:
+            sys.exit(1)
+        time.sleep(0.02)
+'''
     EEPROM = r'''
 import os, sys
 mem = os.path.join(os.environ['STUBLOG'], 'tag.bin')
@@ -4917,6 +5076,8 @@ if not os.path.exists(os.path.join(os.environ['STUBLOG'], 'held')) or bus != '2'
 n = int(op[1:op.index('@')])
 addr = int(args[2], 16) << 8 | int(args[3], 16)
 if op.startswith('w') and len(args) > 4 and args[4].startswith('r'):
+    if str(addr) == os.environ.get('TEST_READ_FAIL_ADDR'):
+        sys.exit('Error: I2C read failed')
     print(' '.join('0x%02x' % b for b in data[addr:addr + int(args[4][1:])]))
 elif op.startswith('w'):
     body = [int(x, 16) for x in args[4:]]
@@ -4939,10 +5100,27 @@ elif op.startswith('w'):
         (self.root / 'sys/bus/gpio/devices/gpiochip4').symlink_to(chip)
         (self.tmp / 'eeprom.py').write_text(self.EEPROM)
         self.stub('i2ctransfer', 'exec python3 "$STUBLOG/eeprom.py" "$@"')
-        # libgpiod 2: holds the line until killed
-        self.stub('gpioset', '[ "$1" = --help ] && { echo "  -c, --chip"; exit 0; }; '
-                             '[ "$*" = "-c gpiochip4 $(cat "$STUBLOG/line")=0" ] || exit 1; touch "$STUBLOG/held"; '
-                             'trap \'rm -f "$STUBLOG/held"; exit 0\' TERM; while :; do sleep 0.05; done')
+        (self.tmp / 'flock.py').write_text(self.FLOCK)
+        self.stub('flock', 'exec python3 "$STUBLOG/flock.py" "$@"')
+        # libgpiod 2 (or 1.x with TEST_GPIOD_VERSION=1): holds the line low until killed; the deselect drives it high
+        self.stub('gpioset', '''
+if [ "$1" = --help ]; then
+    [ "${TEST_GPIOD_VERSION:-2}" = 1 ] || echo '  -c, --chip'
+    exit 0
+fi
+p=$(cat "$STUBLOG/line")
+case "$*" in
+    "-c gpiochip4 $p=0"|"--mode=signal gpiochip4 $p=0")
+        echo 0 > "$STUBLOG/csn"; touch "$STUBLOG/held"
+        trap 'rm -f "$STUBLOG/held"; exit 0' TERM
+        while :; do sleep 0.05; done ;;
+    "-c gpiochip4 -p 20ms -t 0 $p=1"|"--mode=time --usec=20000 gpiochip4 $p=1")
+        [ "${TEST_RELEASE_FAIL:-0}" = 0 ] || exit 1
+        [ ! -e "$STUBLOG/held" ] || exit 1
+        echo 1 > "$STUBLOG/csn"
+        python3 -c 'import os, pathlib; p = pathlib.Path(os.environ["STUBLOG"]); (p / "rf-off").write_text(str(bool((p / "tag.bin").read_bytes()[0x3bf] & 0x20)))' ;;
+    *) exit 1 ;;
+esac''')
         (self.tmp / 'line').write_text('190')
         self.conf = self.tmp / 'hotspot.conf'
         self.conf.write_text('SSID=U30 AIR\nPSK=secret pass!\nBAND=5\n')
@@ -4959,10 +5137,10 @@ elif op.startswith('w'):
         (self.tmp / 'tag.bin').write_bytes(self.ZTE + ndef + bytes(1024 - 16 - len(ndef)))
         (self.tmp / 'writes').unlink(missing_ok=True)
 
-    def nfc(self, shell, *args, device='u30air'):
+    def nfc(self, shell, *args, device='u30air', **env):
         (self.root / 'run/mu300/device').write_text(device + '\n')
         return self.script(shell, BIN / 'mu300-nfc', *args, MU300_SYSROOT=self.root, MU300_BIN=BIN,
-                           MU300_HOTSPOT_CONF=self.conf)
+                           MU300_HOTSPOT_CONF=self.conf, **env)
 
     def writes(self):
         w = self.tmp / 'writes'
@@ -5037,6 +5215,8 @@ elif op.startswith('w'):
         # ZTE's NFC switch: bit 5 of the configuration byte 0x3bf (set: phones get nothing); nothing else changes
         for shell in self.each_shell():
             self.blank()
+            # (Wi-Fi first: "on" writes the hotspot record onto an empty tag)
+            self.assertEqual(self.nfc(shell, 'wifi').returncode, 0)
             data = bytearray((self.tmp / 'tag.bin').read_bytes())
             data[0x3b0:0x3c0] = bytes.fromhex('0578f057806002 1e0000009e44000420'.replace(' ', ''))
             (self.tmp / 'tag.bin').write_bytes(bytes(data))
@@ -5050,6 +5230,118 @@ elif op.startswith('w'):
             self.assertNotIn('NFC is off', self.nfc(shell).stdout)
             self.assertEqual(self.nfc(shell, 'off').stdout.strip(), 'NFC off')
             self.assertEqual((self.tmp / 'tag.bin').read_bytes()[0x3bf], 0x20)
+
+    # kanoqwq's 144f2582 and 1ebe6dd0: a read-only state, the deselect that makes "off" stick, and the Wi-Fi record
+    # caught up when the tag is switched on again
+    def test_state_is_read_only_and_sync_keeps_the_tag_off(self):
+        for shell in self.each_shell():
+            self.blank()
+            self.assertEqual(self.nfc(shell, 'off').returncode, 0)
+            before, writes = (self.tmp / 'tag.bin').read_bytes(), self.writes()
+            r = self.nfc(shell, 'state')
+            self.assertEqual((r.returncode, r.stdout.strip()), (0, '0'), r.stderr)
+            self.assertEqual((self.tmp / 'tag.bin').read_bytes(), before)
+            self.assertEqual(self.writes(), writes)
+            self.assertEqual(self.nfc(shell, 'sync').returncode, 0)
+            self.assertEqual(self.nfc(shell, 'state').stdout.strip(), '0')
+            self.assertEqual(self.nfc(shell, 'on').returncode, 0)
+            self.assertEqual(self.nfc(shell, 'state').stdout.strip(), '1')
+
+    def test_a_failed_state_read_is_not_off(self):
+        self.blank()
+        self.stub('i2ctransfer', 'exit 1')
+        for shell in self.each_shell():
+            r = self.nfc(shell, 'state')
+            self.assertNotEqual(r.returncode, 0, r.stderr)
+            self.assertNotEqual(r.stdout.strip(), '0')
+            self.assertFalse(self.writes())
+
+    def test_the_switch_takes_effect_at_the_deselect_with_either_gpiod(self):
+        for shell in self.each_shell():
+            for version in (1, 2):
+                self.blank()
+                for command, off in (('off', 'True'), ('state', 'True'), ('on', 'False')):
+                    r = self.nfc(shell, command, TEST_GPIOD_VERSION=version)
+                    self.assertEqual(r.returncode, 0, r.stderr)
+                    self.assertEqual((self.tmp / 'csn').read_text().strip(), '1')
+                    self.assertEqual((self.tmp / 'rf-off').read_text(), off)
+                    self.assertFalse((self.tmp / 'held').exists())
+
+    def test_on_catches_up_a_wifi_change_made_while_off(self):
+        for shell in self.each_shell():
+            self.blank()
+            self.conf.write_text('SSID=Before\nPSK=old password\n')
+            self.assertEqual(self.nfc(shell, 'wifi').returncode, 0)
+            self.assertEqual(self.nfc(shell, 'off').returncode, 0)
+            self.conf.write_text('SSID=After\nPSK=new password\n')
+            self.assertEqual(self.nfc(shell, 'sync').returncode, 0)
+            data = (self.tmp / 'tag.bin').read_bytes()
+            self.assertIn(b'new password', data)
+            self.assertNotIn(b'old password', data)
+            self.assertEqual((self.tmp / 'rf-off').read_text(), 'True')
+            # a second change without a sync: written before the tag is readable again
+            self.conf.write_text('SSID=Latest\nPSK=latest password\n')
+            self.assertEqual(self.nfc(shell, 'on').returncode, 0)
+            data = (self.tmp / 'tag.bin').read_bytes()
+            self.assertIn(b'Latest', data)
+            self.assertIn(b'latest password', data)
+            self.assertEqual((self.tmp / 'rf-off').read_text(), 'False')
+            self.assertEqual(data[:16], self.ZTE)
+            self.assertNotIn('latest password', self.nfc(shell, 'show').stdout)
+
+    def test_on_keeps_a_url_and_a_failed_deselect_fails(self):
+        for shell in self.each_shell():
+            self.blank()
+            self.assertEqual(self.nfc(shell, 'url', 'https://example.com/').returncode, 0)
+            before = (self.tmp / 'tag.bin').read_bytes()[:0x3bf]
+            self.assertEqual(self.nfc(shell, 'on').returncode, 0)
+            self.assertEqual((self.tmp / 'tag.bin').read_bytes()[:0x3bf], before)
+            r = self.nfc(shell, 'off', TEST_RELEASE_FAIL=1)
+            self.assertNotEqual(r.returncode, 0)
+            self.assertIn('cannot deselect', r.stderr)
+
+    def test_an_i2c_failure_still_deselects(self):
+        self.blank()
+        before = (self.tmp / 'tag.bin').read_bytes()
+        self.stub('i2ctransfer', 'exit 1')
+        for shell in self.each_shell():
+            r = self.nfc(shell, 'off')
+            self.assertNotEqual(r.returncode, 0, r.stderr)
+            self.assertEqual((self.tmp / 'csn').read_text().strip(), '1')
+            self.assertEqual((self.tmp / 'tag.bin').read_bytes(), before)
+
+    def test_sync_waits_for_a_reader_and_takes_the_latest_password(self):
+        import fcntl
+        for shell in self.each_shell():
+            self.blank()
+            (self.root / 'run/mu300/device').write_text('u30air\n')
+            lock = self.root / 'run/mu300-nfc.lock'
+            with lock.open('w') as stream:
+                fcntl.flock(stream, fcntl.LOCK_EX)
+                process = subprocess.Popen(shell + [str(BIN / 'mu300-nfc'), 'sync'], stdin=subprocess.DEVNULL,
+                                           stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True,
+                                           env=self.env(MU300_SYSROOT=self.root, MU300_BIN=BIN,
+                                                        MU300_HOTSPOT_CONF=self.conf))
+                try:
+                    time.sleep(0.3)
+                    self.assertIsNone(process.poll(), 'the sync was dropped while the tag was busy')
+                    self.conf.write_text('SSID=Queued AP\nPSK=queued password\n')
+                finally:
+                    fcntl.flock(stream, fcntl.LOCK_UN)
+                    out, err = process.communicate(timeout=10)
+            self.assertEqual(process.returncode, 0, err)
+            self.assertIn(b'queued password', (self.tmp / 'tag.bin').read_bytes())
+
+    def test_on_never_publishes_a_stale_record_after_a_failed_read(self):
+        for shell in self.each_shell():
+            self.blank()
+            self.assertEqual(self.nfc(shell, 'wifi').returncode, 0)
+            self.assertEqual(self.nfc(shell, 'off').returncode, 0)
+            before = (self.tmp / 'tag.bin').read_bytes()
+            r = self.nfc(shell, 'on', TEST_READ_FAIL_ADDR=32)
+            self.assertNotEqual(r.returncode, 0, r.stderr)
+            self.assertEqual((self.tmp / 'tag.bin').read_bytes(), before)
+            self.assertEqual((self.tmp / 'rf-off').read_text(), 'True')
 
     def test_refusals(self):
         for shell in self.each_shell():
@@ -5074,6 +5366,21 @@ elif op.startswith('w'):
             self.assertIn('capability container', r.stderr)
             self.assertEqual(self.writes(), [])
 
+
+    def test_m3_without_nfc_keeps_u30air_profile_but_never_drives_the_tag(self):
+        marker = self.root / 'etc/mu300/device-model'
+        marker.parent.mkdir(parents=True, exist_ok=True)
+        for shell in self.each_shell():
+            self.blank()
+            marker.write_text('m3\n')
+            for action in ('supported', 'wifi', 'sync', 'show'):
+                result = self.nfc(shell, action)
+                self.assertEqual(result.returncode, 1, result.stdout + result.stderr)
+                self.assertIn('this device has no NFC tag', result.stderr)
+                self.assertEqual(self.writes(), [])
+                self.assertFalse((self.tmp / 'held').exists())
+            marker.unlink()
+            self.assertEqual(self.nfc(shell, 'supported').returncode, 0)
 
     def test_v50(self):
         # the V50's tag: the same chip on reset line 189, from ZTE's node in the device tree (kano's V50, FINDINGS 95)

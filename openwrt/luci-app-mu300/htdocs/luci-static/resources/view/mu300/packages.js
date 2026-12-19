@@ -52,6 +52,28 @@ return view.extend({
 		});
 	},
 
+	/* System > Software may install unsigned packages (apk add --allow-untrusted) only while this is on: off by default */
+	untrustedCard: function(st) {
+		var self = this, on = st.untrusted === 1;
+		var c = E('section', { 'class': 'mud-card', 'id': 'mud-pkg-untrusted' }, [ E('h3', {}, _('Unsigned packages')) ]);
+		c.appendChild(E('div', { 'class': 'mud-note' },
+			[ _('OpenWrt installs only packages signed by a key the device trusts. Allowing unsigned packages lets System > Software install a package file you upload, or one from a feed without a signature; only do this for packages from a source you trust.') ]));
+		c.appendChild(E('div', { 'id': 'mud-pkg-untrusted-state', 'style': 'margin:8px 0' },
+			[ E('strong', {}, [ on ? _('Unsigned packages are allowed') : _('Only signed packages (default)') ]) ]));
+		var btn = E('button', { 'class': 'mud-btn' + (on ? '' : ' warn'), 'id': 'mud-pkg-untrusted-btn' },
+			[ on ? _('Allow signed packages only') : _('Allow unsigned packages') ]);
+		btn.addEventListener('click', function() {
+			if (on) return self.act(btn, 'untrusted_off');
+			return M.confirmBox(_('Allow unsigned packages?'),
+				_('A package without a valid signature can contain anything, and it runs as root. Allow it only while you install a package you trust, and switch it off again afterwards.'),
+				{ danger: true, okText: _('Allow unsigned packages') }).then(function(yes) {
+				if (yes) return self.act(btn, 'untrusted_on');
+			});
+		});
+		c.appendChild(E('div', { 'style': 'display:flex;gap:8px;flex-wrap:wrap' }, [ btn ]));
+		return c;
+	},
+
 	paint: function(st) {
 		var self = this;
 		var card = E('section', { 'class': 'mud-card', 'id': 'mud-pkg' }, [ E('h3', {}, _('Packages after an update')) ]);
@@ -65,7 +87,7 @@ return view.extend({
 		}
 		if (!st.recorded) {
 			card.appendChild(E('div', { 'class': 'mud-note', 'id': 'mud-pkg-none' }, [ _('No packages to install again.') ]));
-			dom.content(this.root, [ card ]);
+			dom.content(this.root, [ card, this.untrustedCard(st) ]);
 			return;
 		}
 		var states = {
@@ -117,6 +139,6 @@ return view.extend({
 		if (st.dns) actions.appendChild(dns);
 		actions.appendChild(dismiss);
 		card.appendChild(actions);
-		dom.content(this.root, [ card ]);
+		dom.content(this.root, [ card, this.untrustedCard(st) ]);
 	}
 });

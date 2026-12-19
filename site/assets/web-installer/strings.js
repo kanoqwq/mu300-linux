@@ -61,6 +61,7 @@ const en = {
   "help.text-installer": "The installer for computers (the supported way) and the Magisk zips",
   "help.issues": "Report a problem (attach the saved log)",
   "help.telegram": "Follow the project on Telegram (news and releases)",
+  "help.telegram-group": "Ask in the project's Telegram group (questions and chat)",
   "log.title": "Log", "log.masked": "Every line the device printed. Serial numbers, identity numbers (IMEI, IMSI, ICCID), phone numbers, MAC addresses, passwords and keys are masked, here and in the saved file.",
   "log.save": "Save the log", "log.copy": "Copy",
 
@@ -326,6 +327,7 @@ const en = {
   "done.web.noadb": "To manage Linux from this page, connect again once Linux is up. The browser lists it as a new device (MU300 Linux); adb is on there for every computer.",
   "done.reboot.button": "Restart into Linux",
   "done.telegram": "News and new releases are announced on Telegram: [follow the project's channel].",
+  "done.telegram-group": "Questions or trouble? [Ask in the project's Telegram group].",
 
   "un.title": "Uninstall Linux",
   "un.what": "This makes Android (slot {1}) the system that starts, puts a copy of Android's boot image on slot {2}, and erases the Linux filesystem as chosen below. In that order: whatever stops it, the device boots Android.",
@@ -770,6 +772,7 @@ const tr = {
   "help.text-installer": "Bilgisayar kurucusu (desteklenen yol) ve Magisk zip'leri",
   "help.issues": "Sorun bildir (kaydedilen günlüğü ekleyin)",
   "help.telegram": "Projeyi Telegram'da takip edin (haberler ve sürümler)",
+  "help.telegram-group": "Projenin Telegram grubunda sorun (sorular ve sohbet)",
   "log.title": "Günlük", "log.masked": "Cihazın yazdığı her satır. Seri numaraları, kimlik numaraları (IMEI, IMSI, ICCID), telefon numaraları, MAC adresleri, parolalar ve anahtarlar burada ve kaydedilen dosyada maskelenir.",
   "log.save": "Günlüğü kaydet", "log.copy": "Kopyala",
 
@@ -1035,6 +1038,7 @@ const tr = {
   "done.web.noadb": "Linux'u bu sayfadan yönetmek için Linux açıldıktan sonra yeniden bağlanın. Tarayıcı onu yeni bir cihaz (MU300 Linux) olarak listeler; orada adb her bilgisayara açıktır.",
   "done.reboot.button": "Linux'a yeniden başlat",
   "done.telegram": "Haberler ve yeni sürümler Telegram'da duyurulur: [projenin kanalını takip edin].",
+  "done.telegram-group": "Sorunuz ya da sorununuz mu var? [Projenin Telegram grubunda sorun].",
 
   "un.title": "Linux'u kaldır",
   "un.what": "Bu işlem Android'i ({1} slotu) başlayan sistem yapar, {2} slotuna Android'in boot imajının bir kopyasını koyar ve Linux dosya sistemini aşağıda seçildiği gibi siler. Bu sırayla: ne durdurursa durdursun cihaz Android'i başlatır.",
@@ -1479,6 +1483,7 @@ const zh = {
   "help.text-installer": "电脑安装器（受支持的方式）和 Magisk zip",
   "help.issues": "报告问题（请附上保存的日志）",
   "help.telegram": "在 Telegram 上关注本项目（动态与新版本）",
+  "help.telegram-group": "在本项目的 Telegram 群组提问（提问与交流）",
   "log.title": "日志", "log.masked": "设备输出的每一行。序列号、身份号码（IMEI、IMSI、ICCID）、电话号码、MAC 地址、密码和密钥在这里以及保存的文件中都会被遮盖。",
   "log.save": "保存日志", "log.copy": "复制",
 
@@ -1744,6 +1749,7 @@ const zh = {
   "done.web.noadb": "要在本页面管理 Linux，请在 Linux 启动后重新连接。浏览器会把它列为一台新设备（MU300 Linux）；那里的 adb 对所有电脑开放。",
   "done.reboot.button": "重启进入 Linux",
   "done.telegram": "动态和新版本会在 Telegram 上发布：[关注本项目的频道]。",
+  "done.telegram-group": "有问题或遇到困难？[到本项目的 Telegram 群组提问]。",
 
   "un.title": "卸载 Linux",
   "un.what": "这会把 Android（槽位 {1}）设为启动的系统，在槽位 {2} 放入 Android 启动镜像的副本，并按下面的选择擦除 Linux 文件系统。按这个顺序进行：无论在哪一步中断，设备启动的都是 Android。",

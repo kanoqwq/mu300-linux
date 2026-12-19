@@ -1,0 +1,240 @@
+--- a/usr/share/ucode/luci/dispatcher.uc
++++ b/usr/share/ucode/luci/dispatcher.uc
+@@ -492,8 +492,150 @@
+ 		push(bytes, sprintf('%02x', rand() % 256));
+ 
+ 	return join('', bytes);
++}
++
++/* MU300: a match that covers the whole value. ucode 2026.07.09 (the OpenWrt 25.12 feed) compiles a pattern with
++ * REG_NEWLINE, so ^ and $ also match at a line break and /^[0-9a-f]{32}$/ alone accepts a second line after it. */
++function mu300_whole(s, re) { let m = match(s, re); return m && m[0] === '' + s ? m : null; }
++
++/* MU300: NFC tap-to-approve (mu300-tap-login enable web, docs/design/NFC-TAP-LOGIN.md). With WEB=1 a login with the
++ * right password becomes a session - gets its token - only once a phone was held to the device within the window. */
++function mu300_tap_conf(key) {
++	let f = open('/etc/mu300/tap-login.conf');
++	let val = null;
++
++	if (f) {
++		for (let l = f.read('line'); length(l); l = f.read('line')) {
++			let m = mu300_whole(trim(l), /^([A-Z_]+)=([A-Za-z0-9]*)$/);
++			if (m?.[1] == key)
++				val = m[2];
++		}
++		f.close();
++	}
++
++	return val;
++}
++
++function mu300_tap_on() {
++	return mu300_tap_conf('WEB') == '1';
++}
++
++function mu300_tap_code_mode() {
++	let m = mu300_tap_conf('MODE');
++
++	return mu300_tap_on() && (m == 'code' || m == 'totp');
++}
++
++function mu300_tap_totp() {
++	return mu300_tap_conf('MODE') == 'totp';
++}
++
++/* the login page says that a tap follows the password, and once it is sent, to hold the phone to the device now (the
++ * request waits for the tap): a script after the theme's page, so no theme template is touched */
++function mu300_tap_hint() {
++	if (!mu300_tap_on())
++		return;
++
++	let code = mu300_tap_code_mode() ? (mu300_tap_totp() ? 2 : 1) : 0;
++
++	http.write(`<script>(function(){
++var c=${code},l=(navigator.language||'').toLowerCase();if(c==2){var t=l.indexOf('tr')==0?['Bu cihaz şifreden sonra doğrulama uygulamanızdan bir 2FA kodu ister.','Sıradaki adım: uygulamadaki 6 haneli kod.']:l.indexOf('zh')==0?['\\u6b64\\u8bbe\\u5907\\u5728\\u5bc6\\u7801\\u4e4b\\u540e\\u8fd8\\u9700\\u8981\\u9a8c\\u8bc1\\u5668\\u5e94\\u7528\\u4e2d\\u7684 2FA \\u7801\\u3002','\\u4e0b\\u4e00\\u6b65\\uff1a\\u5e94\\u7528\\u4e2d\\u7684 6 \\u4f4d\\u9a8c\\u8bc1\\u7801\\u3002']:['This device asks for a 2FA code from your authenticator app after the password.','Next: the 6-digit code of the app.'];}else var t=l.indexOf('tr')==0?(c?['Bu cihaz şifreden sonra NFC etiketinden bir kod ister.','Sıradaki adım: kodu almak için telefonu cihaza yaklaştırın.']:['Bu cihaz şifreden sonra bir NFC dokunuşu ister.','Şimdi telefonu cihaza yaklaştırın (30 saniye içinde).']):l.indexOf('zh')==0?(c?['\\u6b64\\u8bbe\\u5907\\u5728\\u5bc6\\u7801\\u4e4b\\u540e\\u8fd8\\u9700\\u8981 NFC \\u6807\\u7b7e\\u4e0a\\u7684\\u767b\\u5f55\\u7801\\u3002','\\u4e0b\\u4e00\\u6b65\\uff1a\\u628a\\u624b\\u673a\\u9760\\u8fd1\\u8bbe\\u5907\\u4ee5\\u83b7\\u53d6\\u767b\\u5f55\\u7801\\u3002']:['\\u6b64\\u8bbe\\u5907\\u5728\\u5bc6\\u7801\\u4e4b\\u540e\\u8fd8\\u9700\\u8981\\u4e00\\u6b21 NFC \\u78b0\\u89e6\\u3002','\\u8bf7\\u73b0\\u5728\\u628a\\u624b\\u673a\\u9760\\u8fd1\\u8bbe\\u5907\\uff0830 \\u79d2\\u5185\\uff09\\u3002']):(c?['This device asks for a code from its NFC tag after the password.','Next: hold a phone to the device for the code.']:['This device asks for an NFC tap after the password.','Hold a phone to the device now (within 30 seconds).']);
++var f=document.querySelector('form');if(!f)return;
++var n=document.createElement('p');n.id='mu300-tap-note';n.textContent=t[0];n.style.cssText='margin:12px 0;opacity:.8';f.appendChild(n);
++f.addEventListener('submit',function(){n.textContent=t[1];n.style.cssText='margin:12px 0;padding:10px;border-radius:8px;font-weight:600;background:#2a6;color:#fff';});
++})();</script>`);
++}
++
++function mu300_tap(path) {
++	if (!mu300_tap_on())
++		return true;
++
++	return system([ '/opt/mu300/bin/mu300-tap-login', 'wait', '',
++		`luci /${join('/', path)} from ${http.getenv('REMOTE_ADDR') || '?'}` ]) == 0;
++}
++
++/* LuCI's code mode: the code typed for the pending login SID; its grants back and a token, or the page again */
++function mu300_tap_finish(sid, code, site) {
++	if (type(sid) != 'string' || !mu300_whole(sid, /^[0-9a-f]{32}$/))
++		return null;
++
++	/* the code page's choice: a new code, its link to the project's site or to this device's own page */
++	if (site == 'local' || site == 'external') {
++		if (system([ '/opt/mu300/bin/mu300-tap-login', 'code-renew', sid, site ]) == 0)
++			return { mu300_pending: sid, renewed: site };
++
++		unlink(`/run/mu300/tap-web/${sid}.acl`);
++		ubus.call("session", "destroy", { ubus_rpc_session: sid });
++
++		return null;
++	}
++
++	let rc = system([ '/opt/mu300/bin/mu300-tap-login', 'code-check', sid, `${code ?? ''}` ]);
++	let path = `/run/mu300/tap-web/${sid}.acl`;
++
++	if (rc == 1)
++		return { mu300_pending: sid, wrong: true };
++
++	let acl = null;
++
++	if (rc == 0) {
++		let f = open(path);
++		acl = f ? json(f.read('all')) : null;
++		f?.close();
++	}
++
++	unlink(path);
++
++	if (rc != 0 || type(acl) != 'object') {
++		ubus.call("session", "destroy", { ubus_rpc_session: sid });
++
++		return null;
++	}
++
++	for (let scope, objs in acl) {
++		let list = [];
++
++		for (let obj, fns in objs)
++			for (let fn in fns)
++				push(list, [ obj, fn ]);
++
++		ubus.call("session", "grant", { ubus_rpc_session: sid, scope, objects: list });
++	}
++
++	ubus.call("session", "set", { ubus_rpc_session: sid, values: { token: randomid(16) } });
++	openlog('dispatcher.uc');
++	syslog(LOG_INFO|LOG_AUTHPRIV, "luci: accepted login with the NFC code from %s", http.getenv("REMOTE_ADDR") || "?");
++	closelog();
++
++	return session_retrieve(sid);
+ }
+ 
++/* posts back to the address it came from (build_url is declared further down: ucode resolves names where they are used) */
++function mu300_tap_code_page(sid, wrong, renewed) {
++	let cur = renewed || mu300_tap_conf('CODE_SITE') || 'external';
++	let totp = mu300_tap_totp();
++
++	http.status(200, 'OK');
++	http.header('Content-Type', 'text/html; charset=UTF-8');
++	http.header('Cache-Control', 'no-store');
++	http.write(`<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
++<title>NFC code</title><style>:root{color-scheme:light dark}body{font-family:system-ui,sans-serif;display:flex;min-height:100vh;align-items:center;justify-content:center;margin:0}
++main{max-width:360px;padding:24px;text-align:center}input{font:600 32px ui-monospace,monospace;letter-spacing:.15em;width:9ch;text-align:center;padding:8px;margin:12px 0}
++button{font-size:18px;padding:10px 28px}.w{color:#c33}</style></head><body><main>
++<h2 id="t0">${totp ? '2FA code' : 'NFC code'}</h2><p id="t1">${totp ? 'Open your authenticator app and type the 6-digit code it shows for this device.' : 'Hold a phone to the device: it shows a 6-digit code. Type it here.'}</p>
++${wrong ? '<p class="w" id="t2">Not that code.</p>' : ''}${renewed ? '<p id="t4">A new code is on the tag.</p>' : ''}
++<form method="post" action=""><input type="hidden" name="mu300_tap_sid" value="${sid}">
++<input name="mu300_tap_code" inputmode="numeric" autocomplete="one-time-code" maxlength="7" autofocus required><br>
++<button type="submit" id="t3">Log in</button></form>
++${totp ? '' : `<form method="post" action="" style="margin-top:18px;font-size:14px"><input type="hidden" name="mu300_tap_sid" value="${sid}">
++<span id="t5">Show the code on:</span><br>
++<button type="submit" name="mu300_tap_site" value="external" id="t6"${cur != 'local' ? ' disabled' : ''}>the internet (kaandikec.com)</button>
++<button type="submit" name="mu300_tap_site" value="local" id="t7"${cur == 'local' ? ' disabled' : ''}>this device (no internet needed)</button></form>`}</main>
++<script>(function(){if(${totp ? 1 : 0}){var l2=(navigator.language||'').toLowerCase(),t2=l2.indexOf('tr')==0?['2FA kodu','Doğrulama uygulamanızı açın ve bu cihaz için gösterdiği 6 haneli kodu yazın.','Kod bu değil.','Giriş']:l2.indexOf('zh')==0?['2FA \\u9a8c\\u8bc1\\u7801','\\u6253\\u5f00\\u9a8c\\u8bc1\\u5668\\u5e94\\u7528\\uff0c\\u8f93\\u5165\\u5b83\\u4e3a\\u672c\\u8bbe\\u5907\\u663e\\u793a\\u7684 6 \\u4f4d\\u9a8c\\u8bc1\\u7801\\u3002','\\u9a8c\\u8bc1\\u7801\\u4e0d\\u6b63\\u786e\\u3002','\\u767b\\u5f55']:null;if(t2)['t0','t1','t2','t3'].forEach(function(id,i){var e=document.getElementById(id);if(e)e.textContent=t2[i];});return;}var l=(navigator.language||'').toLowerCase(),t=l.indexOf('tr')==0?['NFC kodu','Telefonu cihaza yaklaştırın: 6 haneli bir kod gösterir. Kodu buraya yazın.','Kod bu değil.','Giriş','Etikette yeni bir kod var.','Kodu şurada göster:','internette (kaandikec.com)','bu cihazda (internet gerekmez)']:l.indexOf('zh')==0?['NFC \\u767b\\u5f55\\u7801','\\u628a\\u624b\\u673a\\u9760\\u8fd1\\u8bbe\\u5907\\uff1a\\u624b\\u673a\\u4f1a\\u663e\\u793a 6 \\u4f4d\\u767b\\u5f55\\u7801\\uff0c\\u8bf7\\u5728\\u6b64\\u8f93\\u5165\\u3002','\\u767b\\u5f55\\u7801\\u4e0d\\u6b63\\u786e\\u3002','\\u767b\\u5f55','\\u6807\\u7b7e\\u4e0a\\u6709\\u65b0\\u7684\\u767b\\u5f55\\u7801\\u3002','\\u5728\\u6b64\\u5904\\u663e\\u793a\\u767b\\u5f55\\u7801\\uff1a','\\u4e92\\u8054\\u7f51 (kaandikec.com)','\\u672c\\u8bbe\\u5907\\uff08\\u65e0\\u9700\\u4e92\\u8054\\u7f51\\uff09']:null;
++if(!t)return;['t0','t1','t2','t3','t4','t5','t6','t7'].forEach(function(id,i){var e=document.getElementById(id);if(e)e.textContent=t[i];});})();</script>
++</body></html>`);
++}
++
+ function session_setup(user, pass, path) {
+ 	let timeout = uci.get('luci', 'sauth', 'sessiontime');
+ 	let login = ubus.call("session", "login", {
+@@ -503,6 +645,42 @@
+ 	});
+ 
+ 	openlog('dispatcher.uc');
++	if (type(login?.ubus_rpc_session) == 'string' && mu300_tap_code_mode()) {
++		let sid = login.ubus_rpc_session;
++		let acl = ubus.call("session", "access", { ubus_rpc_session: sid }) || {};
++
++		/* a code onto the tag; the session keeps no grant until the code comes back: its id goes to the browser now */
++		if (system([ '/opt/mu300/bin/mu300-tap-login', 'code-start', sid, '',
++		             `luci /${join('/', path)} from ${http.getenv('REMOTE_ADDR') || '?'}` ]) != 0) {
++			ubus.call("session", "destroy", { ubus_rpc_session: sid });
++			syslog(LOG_WARNING|LOG_AUTHPRIV, "luci: no NFC code for the login on /%s for %s from %s",
++				join('/', map(path, p => urlencode(p))), urlencode(user || "?"), http.getenv("REMOTE_ADDR") || "?");
++			closelog();
++
++			return null;
++		}
++
++		let f = open(`/run/mu300/tap-web/${sid}.acl`, 'w');
++		f?.write(sprintf('%J', acl));
++		f?.close();
++
++		for (let scope in acl)
++			ubus.call("session", "revoke", { ubus_rpc_session: sid, scope });
++
++		closelog();
++
++		return { mu300_pending: sid };
++	}
++
++	if (type(login?.ubus_rpc_session) == 'string' && !mu300_tap(path)) {
++		ubus.call("session", "destroy", { ubus_rpc_session: login.ubus_rpc_session });
++		syslog(LOG_WARNING|LOG_AUTHPRIV, "luci: login without the NFC tap on /%s for %s from %s",
++			join('/', map(path, p => urlencode(p))), urlencode(user || "?"), http.getenv("REMOTE_ADDR") || "?");
++		closelog();
++
++		return null;
++	}
++
+ 	if (type(login?.ubus_rpc_session) == 'string') {
+ 		ubus.call("session", "set", {
+ 			ubus_rpc_session: login.ubus_rpc_session,
+@@ -936,9 +1114,19 @@
+ 					pass = http.formvalue('luci_password');
+ 				}
+ 
+-				if (user != null && pass != null)
++				let tsid = http.formvalue('mu300_tap_sid');
++
++				if (tsid != null)
++					session = mu300_tap_finish(tsid, http.formvalue('mu300_tap_code'), http.formvalue('mu300_tap_site'));
++				else if (user != null && pass != null)
+ 					session = session_setup(user, pass, resolved.ctx.request_path);
+ 
++				if (session?.mu300_pending) {
++					mu300_tap_code_page(session.mu300_pending, session.wrong, session.renewed);
++
++					return;
++				}
++
+ 				if (!session) {
+ 					resolved.ctx.path = [];
+ 
+@@ -950,14 +1138,20 @@
+ 
+ 					if (runtime.is_ucode_template(theme_sysauth) || runtime.is_lua_template(theme_sysauth)) {
+ 						try {
+-							return runtime.render(theme_sysauth, scope);
++							runtime.render(theme_sysauth, scope);
++							mu300_tap_hint();
++
++							return;
+ 						}
+ 						catch (e) {
+ 							runtime.env.media_error = `${e}`;
+ 						}
+ 					}
+ 
+-					return runtime.render('sysauth', scope);
++					runtime.render('sysauth', scope);
++					mu300_tap_hint();
++
++					return;
+ 				}
+ 
+ 				let cookie_name = (http.getenv('HTTPS') == 'on') ? 'sysauth_https' : 'sysauth_http',

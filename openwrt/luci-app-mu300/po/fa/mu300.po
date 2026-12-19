@@ -82,6 +82,12 @@ msgstr "تنظیمات"
 msgid "Logs"
 msgstr "گزارش‌ها"
 
+msgid "Security"
+msgstr "امنیت"
+
+msgid "Login protection"
+msgstr "محافظت از ورود"
+
 msgid "Packages after an update"
 msgstr "بسته‌ها پس از به‌روزرسانی"
 
@@ -150,6 +156,15 @@ msgstr "باشه"
 
 msgid "Cancel"
 msgstr "لغو"
+
+msgid "Hotspot country"
+msgstr "کشور هات‌اسپات"
+
+msgid "The country sets which channels and widths the hotspot may use. Its channel goes back to automatic; a country with no 5 GHz channel outside DFS moves it to 2.4 GHz. Devices on the hotspot are disconnected for a moment."
+msgstr "کشور تعیین می‌کند هات‌اسپات از کدام کانال‌ها و پهنای باندها استفاده کند. کانال آن به حالت خودکار برمی‌گردد؛ کشوری که کانال ۵ گیگاهرتز خارج از DFS ندارد آن را به ۲٫۴ گیگاهرتز می‌برد. دستگاه‌های متصل برای لحظه‌ای قطع می‌شوند."
+
+msgid "Apply"
+msgstr "اعمال"
 
 msgid "%d s"
 msgstr "%d ث"
@@ -649,11 +664,26 @@ msgstr "دائمی"
 msgid "Enable selected protocol"
 msgstr "فعال‌سازی پروتکل انتخاب‌شده"
 
+msgid "Name on a Linux computer"
+msgstr "نام در رایانه Linux"
+
+msgid "usb0 (the default)"
+msgstr "usb0 (پیش‌فرض)"
+
+msgid "eth0, as with Android"
+msgstr "eth0، مانند Android"
+
 msgid "Save; apply after reboot"
 msgstr "ذخیره؛ اعمال پس از راه‌اندازی مجدد"
 
 msgid "NCM is the default. Windows does not natively support ECM; RNDIS changes enumeration. With Enable selected protocol off, only your choice is saved. Next reboot only applies once, then returns to NCM."
 msgstr "NCM پیش‌فرض است. Windows به‌طور بومی از ECM پشتیبانی نمی‌کند؛ RNDIS نحوهٔ شناسایی دستگاه را تغییر می‌دهد. اگر «فعال‌سازی پروتکل انتخاب‌شده» خاموش باشد، فقط انتخاب شما ذخیره می‌شود. «فقط راه‌اندازی مجدد بعدی» یک بار اعمال می‌شود و سپس به NCM بازمی‌گردد."
+
+msgid "NCM + RNDIS: one cable that works on old and new Windows, macOS and Linux. Newer Windows and Linux show two network adapters. A kernel without RNDIS makes NCM alone."
+msgstr "NCM + RNDIS: یک کابل که با Windows قدیمی و جدید، macOS و Linux کار می‌کند. Windows جدیدتر و Linux دو آداپتور شبکه نشان می‌دهند. هسته بدون RNDIS فقط NCM می‌سازد."
+
+msgid "eth0: the computer gets an address from the maker's range, as Android gives it, and Linux names the link eth0 rather than usb0. Windows and macOS are not affected."
+msgstr "eth0: رایانه نشانی‌ای از محدوده سازنده می‌گیرد، همان‌طور که Android می‌دهد، و Linux اتصال را به‌جای usb0، eth0 می‌نامد. Windows و macOS تأثیری نمی‌پذیرند."
 
 msgid "USB adapters"
 msgstr "آداپتورهای USB"
@@ -675,9 +705,6 @@ msgstr "صف پیش‌فرض"
 
 msgid "TCP congestion control"
 msgstr "کنترل ازدحام TCP"
-
-msgid "Apply"
-msgstr "اعمال"
 
 msgid "Mainly affects new TCP connections made by this device. Forwarded hotspot and USB client connections do not automatically use BBR."
 msgstr "عمدتاً بر اتصال‌های TCP جدیدی که این دستگاه برقرار می‌کند اثر دارد. اتصال‌های هدایت‌شده‌ی کلاینت‌های هات‌اسپات و USB به‌طور خودکار از BBR استفاده نمی‌کنند."
@@ -835,8 +862,8 @@ msgstr "فرم (کدگذاری URL)"
 msgid "Plain text"
 msgstr "متن ساده"
 
-msgid "Also {sim} (SIM 1 or SIM 2) and {kind} (sms, test or power)."
-msgstr "همچنین {sim} (SIM 1 یا SIM 2) و {kind} (sms، test یا power)."
+msgid "Also {sim} (SIM 1 or SIM 2) and {kind} (sms, test, power or call)."
+msgstr "همچنین {sim} (SIM 1 یا SIM 2) و {kind} (sms، test یا power یا call)."
 
 msgid "Received messages are sent on as they reach the SMS pool. A failed delivery is retried after 30 s, then after twice as long each time (an hour at most), ten times in all."
 msgstr "پیام‌های دریافتی به‌محض رسیدن به مخزن پیامک بازارسال می‌شوند. ارسال ناموفق پس از ۳۰ ثانیه و سپس هر بار پس از دو برابر زمان قبل (حداکثر یک ساعت) دوباره تلاش می‌شود، در مجموع ده بار."
@@ -873,6 +900,15 @@ msgstr "اعلان‌های باتری و شارژر"
 
 msgid "A message to every target when the battery passes 5, 20, 40, 60, 80 or 100 % and when the charger is plugged in or out."
 msgstr "پیامی به هر مقصد وقتی باتری از 5، 20، 40، 60، 80 یا 100 % بگذرد و وقتی شارژر وصل یا جدا شود."
+
+msgid "Calls"
+msgstr "تماس‌ها"
+
+msgid "Call notices"
+msgstr "اعلان تماس‌ها"
+
+msgid "A message to every target when a call comes in, when it is missed and when an answered call ends. {sender} is the caller's number; the sender filters apply to it. The device checks for calls every 3 seconds while this is on."
+msgstr "پیامی به هر مقصد هنگامی که تماسی می‌آید، هنگامی که بی‌پاسخ می‌ماند و هنگامی که تماس پاسخ‌داده‌شده تمام می‌شود. {sender} شمارهٔ تماس‌گیرنده است و فیلترهای فرستنده روی آن اعمال می‌شوند. تا وقتی این روشن است، دستگاه هر ۳ ثانیه تماس‌ها را بررسی می‌کند."
 
 msgid "Webhook"
 msgstr "Webhook"
@@ -931,9 +967,6 @@ msgstr "سرور ایمیل"
 msgid "Port"
 msgstr "درگاه"
 
-msgid "Security"
-msgstr "امنیت"
-
 msgid "User name"
 msgstr "نام کاربری"
 
@@ -981,6 +1014,9 @@ msgstr "پاک کردن"
 
 msgid "Test"
 msgstr "آزمایش"
+
+msgid "Call"
+msgstr "تماس"
 
 msgid "Delivery log"
 msgstr "گزارش تحویل"
@@ -1057,17 +1093,32 @@ msgstr "قابل نوشتن"
 msgid "This boot image cannot change the boot"
 msgstr "این ایمیج بوت نمی‌تواند بوت را تغییر دهد"
 
+msgid "Remaining this year"
+msgstr "باقی‌مانده امسال"
+
+msgid "Remaining this cycle"
+msgstr "باقی‌مانده این دوره"
+
 msgid "%s of %s"
 msgstr "%s از %s"
+
+msgid "The yearly cap is reached"
+msgstr "سقف سالانه پر شد"
 
 msgid "The monthly cap is reached"
 msgstr "سقف ماهانه پر شد"
 
+msgid "%d%% of the yearly cap is used"
+msgstr "%d%% از سقف سالانه مصرف شده"
+
 msgid "%d%% of the monthly cap is used"
 msgstr "%d%% از سقف ماهانه مصرف شده"
 
-msgid "This billing cycle"
-msgstr "دوره صورتحساب فعلی"
+msgid "Used this year"
+msgstr "مصرف‌شده امسال"
+
+msgid "Used this cycle"
+msgstr "مصرف‌شده در این دوره"
 
 msgid "Link & traffic"
 msgstr "لینک و ترافیک"
@@ -1084,8 +1135,8 @@ msgstr "کل دریافتی"
 msgid "Total sent"
 msgstr "کل ارسالی"
 
-msgid "Used today"
-msgstr "مصرف امروز"
+msgid "Today"
+msgstr "امروز"
 
 msgid "SIM source"
 msgstr "منبع سیم‌کارت"
@@ -1345,6 +1396,9 @@ msgstr "در حال استفاده"
 msgid "Uptime %s"
 msgstr "زمان کارکرد %s"
 
+msgid "No SIM card"
+msgstr "سیم‌کارت وجود ندارد"
+
 msgid "Radio off"
 msgstr "رادیو خاموش"
 
@@ -1398,6 +1452,12 @@ msgstr "مجاز"
 
 msgid "Off"
 msgstr "خاموش"
+
+msgid "Roaming now"
+msgstr "اکنون در رومینگ"
+
+msgid "Home network"
+msgstr "شبکه خانگی"
 
 msgid "LTE anchor"
 msgstr "لنگر LTE"
@@ -1789,6 +1849,30 @@ msgstr "این کار ارسال DNS بسته‌ای را که دیگر نصب �
 msgid "Repair DNS"
 msgstr "ترمیم DNS"
 
+msgid "Unsigned packages"
+msgstr "بسته‌های بدون امضا"
+
+msgid "OpenWrt installs only packages signed by a key the device trusts. Allowing unsigned packages lets System > Software install a package file you upload, or one from a feed without a signature; only do this for packages from a source you trust."
+msgstr "OpenWrt فقط بسته‌هایی را نصب می‌کند که با کلیدی مورد اعتماد دستگاه امضا شده‌اند. اجازه دادن به بسته‌های بدون امضا به سیستم > نرم‌افزار امکان می‌دهد فایل بسته‌ای را که بارگذاری می‌کنید یا بسته‌ای از منبع بدون امضا نصب کند؛ فقط برای بسته‌های منبع مورد اعتماد این کار را بکنید."
+
+msgid "Unsigned packages are allowed"
+msgstr "بسته‌های بدون امضا مجاز هستند"
+
+msgid "Only signed packages (default)"
+msgstr "فقط بسته‌های امضاشده (پیش‌فرض)"
+
+msgid "Allow signed packages only"
+msgstr "فقط بسته‌های امضاشده مجاز"
+
+msgid "Allow unsigned packages"
+msgstr "اجازه به بسته‌های بدون امضا"
+
+msgid "Allow unsigned packages?"
+msgstr "به بسته‌های بدون امضا اجازه داده شود؟"
+
+msgid "A package without a valid signature can contain anything, and it runs as root. Allow it only while you install a package you trust, and switch it off again afterwards."
+msgstr "بسته بدون امضای معتبر می‌تواند هر چیزی داشته باشد و با دسترسی root اجرا می‌شود. فقط هنگام نصب بسته‌ای که به آن اعتماد دارید اجازه دهید و سپس دوباره خاموشش کنید."
+
 msgid "Packages installed on the device are not part of a release image. An update writes them down, and the new system installs them again at its first boot, once it is online. Until a package is back its settings are set aside."
 msgstr "بسته‌هایی که روی دستگاه نصب شده‌اند بخشی از ایمیج نسخه نیستند. به‌روزرسانی آن‌ها را ثبت می‌کند و سیستم جدید در اولین راه‌اندازی، به محض آنلاین شدن، دوباره نصبشان می‌کند. تا بازگشت بسته، تنظیماتش کنار گذاشته می‌شود."
 
@@ -2028,6 +2112,105 @@ msgstr "ال‌ای‌دی‌ها در حالت بیکاری"
 
 msgid "Ignored lines in power.conf: %s"
 msgstr "خطوط نادیده‌گرفته‌شده در power.conf: %s"
+
+msgid "Hold a phone to the device now (within a minute)."
+msgstr "اکنون تلفن را به دستگاه نزدیک کنید (ظرف یک دقیقه)."
+
+msgid "Enabled."
+msgstr "روشن شد."
+
+msgid "Not enabled: no tap was seen."
+msgstr "روشن نشد: لمسی دیده نشد."
+
+msgid "Add this to your authenticator app (Google Authenticator, Microsoft Authenticator, Aegis, 1Password, ...): open the link on the phone, or type the key by hand. Keep it secret: anyone who has it can make the codes."
+msgstr "این را به برنامهٔ احراز هویت خود اضافه کنید (Google Authenticator، Microsoft Authenticator، Aegis، 1Password و ...): پیوند را روی تلفن باز کنید یا کلید را دستی وارد کنید. آن را مخفی نگه دارید: هر کس آن را داشته باشد می‌تواند کد بسازد."
+
+msgid "Open in the authenticator app"
+msgstr "باز کردن در برنامهٔ احراز هویت"
+
+msgid "Authenticator app (2FA code)"
+msgstr "برنامهٔ احراز هویت (کد 2FA)"
+
+msgid "NFC tap"
+msgstr "لمس NFC"
+
+msgid "NFC code"
+msgstr "کد NFC"
+
+msgid "After the password, a login can also ask for a phone held to the device (NFC tap), for a one-time code the phone reads from the NFC tag, or for the code of an authenticator app. Off by default. The serial console and adb never ask."
+msgstr "پس از گذرواژه، ورود می‌تواند تلفنی نزدیک‌شده به دستگاه (لمس NFC)، کدی یک‌بارمصرف که تلفن از برچسب NFC می‌خواند، یا کد یک برنامهٔ احراز هویت را هم بخواهد. به‌طور پیش‌فرض خاموش. کنسول سریال و adb هرگز نمی‌خواهند."
+
+msgid "This device has no NFC tag: only the authenticator app."
+msgstr "این دستگاه برچسب NFC ندارد: فقط برنامهٔ احراز هویت."
+
+msgid "Method"
+msgstr "روش"
+
+msgid "To change the method, turn the SSH and LuCI logins off first."
+msgstr "برای تغییر روش، ابتدا ورود SSH و LuCI را خاموش کنید."
+
+msgid "on the internet (kaandikec.com)"
+msgstr "در اینترنت (kaandikec.com)"
+
+msgid "on this device (no internet needed)"
+msgstr "روی این دستگاه (بدون نیاز به اینترنت)"
+
+msgid "The phone shows the code"
+msgstr "تلفن کد را اینجا نشان می‌دهد"
+
+msgid "Show the 2FA key"
+msgstr "نمایش کلید 2FA"
+
+msgid "Create the 2FA key"
+msgstr "ساخت کلید 2FA"
+
+msgid "New 2FA key"
+msgstr "کلید 2FA جدید"
+
+msgid "Make a new 2FA key?"
+msgstr "کلید 2FA جدید ساخته شود؟"
+
+msgid "The app then needs the new key; codes of the old one stop working."
+msgstr "برنامه سپس کلید جدید را لازم دارد؛ کدهای کلید قدیمی دیگر کار نمی‌کنند."
+
+msgid "Turn off"
+msgstr "خاموش کردن"
+
+msgid "Turn on"
+msgstr "روشن کردن"
+
+msgid "Type a current code of your authenticator app first."
+msgstr "ابتدا یک کد فعلی از برنامهٔ احراز هویت را وارد کنید."
+
+msgid "on"
+msgstr "روشن"
+
+msgid "off"
+msgstr "خاموش"
+
+msgid "Where it applies"
+msgstr "محل اعمال"
+
+msgid "Code of the app, to turn on"
+msgstr "کد برنامه، برای روشن کردن"
+
+msgid "SSH logins"
+msgstr "ورود SSH"
+
+msgid "LuCI logins"
+msgstr "ورود LuCI"
+
+msgid "LuCI logins are on but not in force (a package upgrade replaced LuCI or rpcd files); it is put back within two minutes."
+msgstr "ورود LuCI روشن است اما اعمال نمی‌شود (ارتقای یک بسته فایل‌های LuCI یا rpcd را جایگزین کرد)؛ ظرف دو دقیقه برگردانده می‌شود."
+
+msgid "Reset pin"
+msgstr "دکمه بازنشانی"
+
+msgid "Held 10 seconds with a pin: the settings go back to the release's (network, Wi-Fi, LuCI, the login protection; the password too), then the device restarts. Yours are kept aside: mu300-reset undo brings them back. Pressed 5 times: the device restarts into Android. Files, installed packages and the VPN settings stay."
+msgstr "اگر ۱۰ ثانیه با سوزن نگه داشته شود: تنظیمات به تنظیمات نسخه برمی‌گردد (شبکه، Wi-Fi، LuCI، محافظت ورود؛ رمز عبور هم)، سپس دستگاه دوباره راه‌اندازی می‌شود. تنظیمات شما کنار گذاشته می‌شود: mu300-reset undo آن‌ها را برمی‌گرداند. ۵ بار فشردن: دستگاه در Android دوباره راه‌اندازی می‌شود. فایل‌ها، بسته‌های نصب‌شده و تنظیمات VPN می‌مانند."
+
+msgid "Anyone holding the device can use the pin to get past the password and the login protection. Turn it off if that matters more than a way back in."
+msgstr "هر کسی که دستگاه را در دست دارد می‌تواند با این دکمه از رمز عبور و محافظت ورود بگذرد. اگر این مهم‌تر از راه بازگشت است، آن را خاموش کنید."
 
 msgid "Configure how this plugin connects to the current Unisoc OpenWrt platform. Changes do not require editing the dashboard, AT, locks or SMS pages."
 msgstr "نحوهٔ اتصال این افزونه به پلتفرم Unisoc OpenWrt فعلی را پیکربندی کنید. تغییرات نیازی به ویرایش صفحه‌های داشبورد، AT، قفل‌ها یا SMS ندارند."
@@ -2390,8 +2573,17 @@ msgstr "این صفحه با HTTPS باز شده و ترمینال روی LAN ب
 msgid "The data usage could not be read"
 msgstr "مصرف داده خوانده نشد"
 
-msgid "Today"
-msgstr "امروز"
+msgid "Year"
+msgstr "سال"
+
+msgid "Month"
+msgstr "ماه"
+
+msgid "Used"
+msgstr "مصرف‌شده"
+
+msgid "Days left this year"
+msgstr "روزهای باقی‌مانده امسال"
 
 msgid "Days left in this cycle"
 msgstr "روزهای باقی‌مانده دوره"
@@ -2411,11 +2603,17 @@ msgstr "سقف ماهانه"
 msgid "%s, warning at %d%%"
 msgstr "%s، هشدار در %d%%"
 
+msgid "Yearly cap"
+msgstr "سقف سالانه"
+
 msgid "Daily quota"
 msgstr "سهمیه روزانه"
 
 msgid "The monthly cap is reached: mobile data was turned off. It comes back on when the next cycle starts."
 msgstr "سقف ماهانه پر شد: داده همراه خاموش شد. با شروع دوره بعد دوباره روشن می‌شود."
+
+msgid "The yearly cap is reached: mobile data was turned off. It comes back on when the next year starts."
+msgstr "سقف سالانه پر شد: داده همراه خاموش شد. با شروع سال بعد دوباره روشن می‌شود."
 
 msgid "The daily quota is reached: mobile data was turned off. It comes back on at midnight."
 msgstr "سهمیه روزانه تمام شد: داده همراه خاموش شد. نیمه‌شب دوباره روشن می‌شود."
@@ -2483,6 +2681,15 @@ msgstr "خاموش کردن داده همراه در سهمیه روزانه"
 msgid "When today reaches the daily quota, mobile data is turned off until midnight, the quota is raised or this is turned off again. Turning mobile data back on by hand keeps it on until the next reboot."
 msgstr "وقتی مصرف امروز به سهمیه روزانه برسد، داده همراه تا نیمه‌شب، افزایش سهمیه یا خاموش کردن این گزینه خاموش می‌ماند. روشن کردن دستی داده همراه آن را تا راه‌اندازی مجدد بعدی روشن نگه می‌دارد."
 
+msgid "What the operator shows as left is used: the count is corrected to the cap minus it."
+msgstr "آنچه اپراتور به عنوان باقی‌مانده نشان می‌دهد مصرف‌شده حساب می‌شود: شمارش با سقف منهای این مقدار اصلاح می‌شود."
+
+msgid "Turn mobile data off at the yearly cap"
+msgstr "خاموش کردن داده همراه در سقف سالانه"
+
+msgid "When this year reaches the yearly cap, mobile data is turned off: no internet through the operator until the next year starts, the yearly cap is raised or this is turned off again. Turning mobile data back on by hand keeps it on until the next reboot."
+msgstr "وقتی این سال به سقف سالانه برسد، داده همراه خاموش می‌شود: تا شروع سال بعد، بالا بردن سقف سالانه یا خاموش کردن دوباره این گزینه، اینترنتی از طریق اپراتور نیست. اگر داده همراه را دستی دوباره روشن کنید، تا راه‌اندازی مجدد بعدی روشن می‌ماند."
+
 msgid "Both ways"
 msgstr "هر دو جهت"
 
@@ -2501,9 +2708,6 @@ msgstr "پاک کردن شمارش"
 msgid "Every day and billing cycle counted so far is forgotten. Counting goes on from now."
 msgstr "همه روزها و دوره‌های صورتحساب شمرده‌شده تا کنون فراموش می‌شوند. شمارش از همین حالا ادامه می‌یابد."
 
-msgid "Billing cycle and cap"
-msgstr "دوره صورتحساب و سقف"
-
 msgid "A billing cycle starts on day"
 msgstr "دوره صورتحساب از این روز شروع می‌شود"
 
@@ -2513,11 +2717,20 @@ msgstr "31: در آخرین روز هر ماه"
 msgid "Monthly cap (GB, 0: none)"
 msgstr "سقف ماهانه (گیگابایت، 0: هیچ)"
 
-msgid "Warning at this percentage of the cap"
-msgstr "هشدار در این درصد از سقف"
+msgid "Warning at this percentage of the cap and the yearly cap"
+msgstr "هشدار در این درصد از سقف و سقف سالانه"
 
 msgid "Daily quota (GB, 0: none)"
 msgstr "سهمیه روزانه (گیگابایت، 0: هیچ)"
+
+msgid "Yearly cap (GB, 0: none)"
+msgstr "سقف سالانه (گیگابایت، 0: هیچ)"
+
+msgid "A billing year starts on (MM-DD)"
+msgstr "سال صورتحساب از این تاریخ شروع می‌شود (MM-DD)"
+
+msgid "For example 01-01; 02-29 is 02-28 in a common year."
+msgstr "مثلاً 01-01؛ 02-29 در سال عادی 02-28 است."
 
 msgid "The cap and the daily quota count"
 msgstr "آنچه سقف و سهمیه روزانه می‌شمارند"
@@ -2530,6 +2743,18 @@ msgstr "مصرف تا کنون در این دوره (گیگابایت)"
 
 msgid "What the operator shows for this cycle (for example when counting started in the middle of it); the count is corrected to it."
 msgstr "آنچه اپراتور برای این دوره نشان می‌دهد (مثلاً اگر شمارش از وسط دوره شروع شده)؛ شمارش با آن اصلاح می‌شود."
+
+msgid "Used so far this year (GB)"
+msgstr "مصرف تا کنون امسال (گیگابایت)"
+
+msgid "Left in this cycle as the operator shows it (GB)"
+msgstr "باقی‌مانده این دوره طبق نمایش اپراتور (گیگابایت)"
+
+msgid "Left this year as the operator shows it (GB)"
+msgstr "باقی‌مانده امسال طبق نمایش اپراتور (گیگابایت)"
+
+msgid "Billing cycle and cap"
+msgstr "دوره صورتحساب و سقف"
 
 msgid "Current setting"
 msgstr "تنظیم فعلی"
@@ -2560,9 +2785,6 @@ msgstr "تنظیم روی %d"
 
 msgid "Enter a number from 1 to 255"
 msgstr "عددی از 1 تا 255 وارد کنید"
-
-msgid "Turn off"
-msgstr "خاموش کردن"
 
 msgid "64 makes every packet leave like the device's own traffic"
 msgstr "با 64 هر بسته مانند ترافیک خود دستگاه خارج می‌شود"
@@ -3083,9 +3305,6 @@ msgstr "kill switch روشن شود؟"
 msgid "Turn the kill switch off?"
 msgstr "kill switch خاموش شود؟"
 
-msgid "Turn on"
-msgstr "روشن کردن"
-
 msgid "unknown"
 msgstr "نامشخص"
 
@@ -3540,6 +3759,9 @@ msgstr "دریافت اطلاعات داشبورد ناموفق بود"
 msgid "The modem is restarting (network locks or a SIM switch): no live signal right now"
 msgstr "The modem is restarting (network locks or a SIM switch): no live signal right now"
 
+msgid "The modem channels are busy with other readings; the live signal follows shortly"
+msgstr "کانال‌های مودم مشغول خواندن‌های دیگر هستند؛ سیگنال زنده به‌زودی می‌رسد"
+
 msgid "Live signal read failed"
 msgstr "خواندن سیگنال زنده ناموفق بود"
 
@@ -3667,6 +3889,9 @@ msgstr "حالت شبکهٔ USB نامعتبر"
 msgid "Invalid USB network scope"
 msgstr "دامنهٔ اعمال شبکهٔ USB نامعتبر"
 
+msgid "Invalid USB network name"
+msgstr "نام شبکه USB نامعتبر است"
+
 msgid "Unknown USB setting"
 msgstr "تنظیم USB نامشخص"
 
@@ -3768,6 +3993,21 @@ msgstr "آداپتور بسته‌ها پاسخ معتبری نداد"
 
 msgid "Invalid packages operation"
 msgstr "عملیات بسته نامعتبر"
+
+msgid "Login protection is not available on this system"
+msgstr "محافظت از ورود در این سیستم در دسترس نیست"
+
+msgid "Invalid request"
+msgstr "درخواست نامعتبر"
+
+msgid "The setting could not be saved"
+msgstr "تنظیم ذخیره نشد"
+
+msgid "Not enabled: not a current code of the app"
+msgstr "روشن نشد: کد فعلی برنامه نیست"
+
+msgid "The 2FA secret could not be made or read"
+msgstr "کلید 2FA ساخته یا خوانده نشد"
 
 msgid "The sizes parameter must be 0 or 1"
 msgstr "پارامتر sizes باید 0 یا 1 باشد"
@@ -3955,9 +4195,6 @@ msgstr "mu300-extra روی این سیستم نیست"
 msgid "Unknown VPN setting"
 msgstr "تنظیم VPN ناشناخته"
 
-msgid "The setting could not be saved"
-msgstr "تنظیم ذخیره نشد"
-
 msgid "The number of lines is 1 to 1000"
 msgstr "تعداد خطوط از 1 تا 1000 است"
 
@@ -3976,6 +4213,9 @@ msgstr "رادیو از تنظیم خود پیروی نکرد"
 
 msgid "The data roaming setting could not be saved"
 msgstr "تنظیم رومینگ داده ذخیره نشد"
+
+msgid "The hotspot country could not be set"
+msgstr "تنظیم کشور هات‌اسپات ممکن نشد"
 
 msgid "The hotspot setting is saved, but the wireless reload failed"
 msgstr "تنظیم هات‌اسپات ذخیره شد، اما بارگذاری مجدد بی‌سیم ناموفق بود"
@@ -4333,33 +4573,3 @@ msgstr "این فایل از نسخهٔ نصب‌شده قدیمی‌تر است
 
 msgid "The release source was not changed"
 msgstr "منبع انتشار تغییر نکرد"
-
-msgid "No SIM card"
-msgstr "سیم‌کارت وجود ندارد"
-
-msgid "Roaming now"
-msgstr "اکنون در رومینگ"
-
-msgid "Home network"
-msgstr "شبکه خانگی"
-
-msgid "The modem channels are busy with other readings; the live signal follows shortly"
-msgstr "کانال‌های مودم مشغول خواندن‌های دیگر هستند؛ سیگنال زنده به‌زودی می‌رسد"
-
-msgid "Name on a Linux computer"
-msgstr "نام در رایانه Linux"
-
-msgid "usb0 (the default)"
-msgstr "usb0 (پیش‌فرض)"
-
-msgid "eth0, as with Android"
-msgstr "eth0، مانند Android"
-
-msgid "NCM + RNDIS: one cable that works on old and new Windows, macOS and Linux. Newer Windows and Linux show two network adapters. A kernel without RNDIS makes NCM alone."
-msgstr "NCM + RNDIS: یک کابل که با Windows قدیمی و جدید، macOS و Linux کار می‌کند. Windows جدیدتر و Linux دو آداپتور شبکه نشان می‌دهند. هسته بدون RNDIS فقط NCM می‌سازد."
-
-msgid "eth0: the computer gets an address from the maker's range, as Android gives it, and Linux names the link eth0 rather than usb0. Windows and macOS are not affected."
-msgstr "eth0: رایانه نشانی‌ای از محدوده سازنده می‌گیرد، همان‌طور که Android می‌دهد، و Linux اتصال را به‌جای usb0، eth0 می‌نامد. Windows و macOS تأثیری نمی‌پذیرند."
-
-msgid "Invalid USB network name"
-msgstr "نام شبکه USB نامعتبر است"

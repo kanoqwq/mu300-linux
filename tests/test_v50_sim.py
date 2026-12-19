@@ -189,6 +189,19 @@ class V50Selection(ShellTest):
         self.boot()
         self.assertEqual((self.mux / 'psim_select').read_text(), '0\n')
 
+    def test_boot_after_a_reset_takes_the_kept_card(self):
+        # the first boot after mu300-reset: wan has no card yet (its first-boot script runs later), sim-reset has it
+        self.board(1)
+        self.card.unlink(missing_ok=True)
+        self.choice.unlink(missing_ok=True)
+        (self.tmp / 'etc/mu300').mkdir(parents=True, exist_ok=True)
+        (self.tmp / 'etc/mu300/sim-reset').write_text('slot=0\ncard=3\n')
+        self.boot()
+        self.assertEqual((self.mux / 'psim_select').read_text(), '1\n')
+        # once wan has a value, it wins
+        self.card.write_text('0\n')
+        self.assertEqual(self.status()['v50']['saved_card'], 0)
+
     def test_boot_on_the_right_level_writes_nothing(self):
         self.card.write_text('1\n')
         self.choice.write_text('1\n')

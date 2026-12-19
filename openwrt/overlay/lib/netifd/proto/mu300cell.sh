@@ -54,7 +54,7 @@ proto_mu300cell_init_config() {
 
 proto_mu300cell_setup() {
 	local config="$1"
-	local apn pdptype peerdns ipv6 out ifname ip prefix dns1 dns2 iid zone a relay=0
+	local apn pdptype peerdns ipv6 out ifname ip prefix dns1 dns2 iid zone a relay=0 v6only
 	local slot apn_internal pdptype_internal auth username password iccid
 	json_get_vars apn pdptype peerdns ipv6 apn_internal pdptype_internal auth username password iccid
 	slot=$(mu300cell_slot) || { proto_notify_error "$config" INVALID_SIM_SLOT; return 1; }
@@ -109,7 +109,11 @@ proto_mu300cell_setup() {
 		;;
 	esac
 	ip=$(echo "$out" | sed -n 's/^IP=//p')
-	if [ -z "$ip" ]; then
+	# An IPv6-only bearer (mobile-data's V6ONLY=1, #495: carriers that give IPv4 through 464XLAT only) has no IPv4 and
+	# is still a connection: IPv6 as for a dual-stack one, no IPv4 address or route
+	v6only=$(echo "$out" | sed -n 's/^V6ONLY=//p')
+	[ "$v6only" = 1 ] && ip=
+	if [ -z "$ip" ] && [ "$v6only" != 1 ]; then
 		logger -t mu300cell "attach failed: $(cat /tmp/mu300cell.err)"
 		proto_notify_error "$config" ATTACH_FAILED
 		sleep 20
@@ -143,22 +147,30 @@ proto_mu300cell_setup() {
 			echo 2 > "/proc/sys/net/ipv6/conf/$ifname/accept_ra"
 		}
 	fi
-	# Install the bearer address ourselves (external updates are never applied by netifd). Replace-first
-	# keeps an unchanged address continuous across re-setups; anything else the carrier left is removed.
-	ip -4 addr replace "$ip/${prefix:-32}" dev "$ifname" 2>/dev/null ||
-		ip -4 addr add "$ip/${prefix:-32}" dev "$ifname"
-	for a in $(ip -4 -o addr show dev "$ifname" scope global | awk '{print $4}'); do
-		[ "$a" = "$ip/${prefix:-32}" ] || ip -4 addr del "$a" dev "$ifname" 2>/dev/null
-	done
-	# Once more: a leftover primary in the new address's subnet made the new one its secondary, and deleting the
-	# primary took the secondary with it (no promote_secondaries). Unchanged otherwise.
-	ip -4 addr replace "$ip/${prefix:-32}" dev "$ifname" 2>/dev/null ||
-		ip -4 addr add "$ip/${prefix:-32}" dev "$ifname" 2>/dev/null
-	ip -4 route replace default dev "$ifname"
+	if [ -n "$ip" ]; then
+		# Install the bearer address ourselves (external updates are never applied by netifd). Replace-first
+		# keeps an unchanged address continuous across re-setups; anything else the carrier left is removed.
+		ip -4 addr replace "$ip/${prefix:-32}" dev "$ifname" 2>/dev/null ||
+			ip -4 addr add "$ip/${prefix:-32}" dev "$ifname"
+		for a in $(ip -4 -o addr show dev "$ifname" scope global | awk '{print $4}'); do
+			[ "$a" = "$ip/${prefix:-32}" ] || ip -4 addr del "$a" dev "$ifname" 2>/dev/null
+		done
+		# Once more: a leftover primary in the new address's subnet made the new one its secondary, and deleting
+		# the primary took the secondary with it (no promote_secondaries). Unchanged otherwise.
+		ip -4 addr replace "$ip/${prefix:-32}" dev "$ifname" 2>/dev/null ||
+			ip -4 addr add "$ip/${prefix:-32}" dev "$ifname" 2>/dev/null
+		ip -4 route replace default dev "$ifname"
+	else
+		# IPv6-only: whatever IPv4 an earlier dial left on the bearer goes
+		ip -4 addr flush dev "$ifname" scope global 2>/dev/null
+		ip -4 route del default dev "$ifname" 2>/dev/null
+	fi
 
 	proto_init_update "$ifname" 1 1
-	proto_add_ipv4_address "$ip" "${prefix:-32}"
-	proto_add_ipv4_route "0.0.0.0" 0
+	if [ -n "$ip" ]; then
+		proto_add_ipv4_address "$ip" "${prefix:-32}"
+		proto_add_ipv4_route "0.0.0.0" 0
+	fi
 	if [ "${peerdns:-1}" != 0 ]; then
 		[ -n "$dns1" ] && proto_add_dns_server "$dns1"
 		[ -n "$dns2" ] && proto_add_dns_server "$dns2"
@@ -202,11 +214,13 @@ proto_mu300cell_setup() {
 	fi
 	# (the LED: mobile-data up has set it - blue on 4G and white on 5G, on the U30 Air the SIM in use; "data on" here
 	# turned 5G blue)
-	logger -t mu300cell "connected: $ip/${prefix:-32} on $ifname"
+	if [ -n "$ip" ]; then logger -t mu300cell "connected: $ip/${prefix:-32} on $ifname"
+	else logger -t mu300cell "connected: IPv6 only on $ifname"; fi
 }
 
 proto_mu300cell_renew() {
-	# Standard netifd renew: the monitor re-reads the bearer and updates in place; no CGACT cycle, no link restart.
+	# Standard netifd renew: the monitor re-reads the bearer. A new mask, new DNS or an address the kernel lost are
+	# updated in place; a replaced IPv4 address ends the monitor, and netifd sets the bearer up again (#573).
 	local sigusr1
 	sigusr1=$(kill -l SIGUSR1 2>/dev/null)
 	if [ -n "$sigusr1" ]; then proto_kill_command "$1" "$sigusr1"; fi

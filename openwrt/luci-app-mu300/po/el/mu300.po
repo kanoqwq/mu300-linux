@@ -82,6 +82,12 @@ msgstr "Ρυθμίσεις"
 msgid "Logs"
 msgstr "Αρχεία καταγραφής"
 
+msgid "Security"
+msgstr "Ασφάλεια"
+
+msgid "Login protection"
+msgstr "Προστασία σύνδεσης"
+
 msgid "Packages after an update"
 msgstr "Πακέτα μετά από ενημέρωση"
 
@@ -150,6 +156,15 @@ msgstr "OK"
 
 msgid "Cancel"
 msgstr "Ακύρωση"
+
+msgid "Hotspot country"
+msgstr "Χώρα σημείου πρόσβασης"
+
+msgid "The country sets which channels and widths the hotspot may use. Its channel goes back to automatic; a country with no 5 GHz channel outside DFS moves it to 2.4 GHz. Devices on the hotspot are disconnected for a moment."
+msgstr "Η χώρα ορίζει ποια κανάλια και εύρη μπορεί να χρησιμοποιεί το σημείο πρόσβασης. Το κανάλι του επιστρέφει σε αυτόματο· μια χώρα χωρίς κανάλι 5 GHz εκτός DFS το μεταφέρει στα 2,4 GHz. Οι συσκευές στο σημείο πρόσβασης αποσυνδέονται για λίγο."
+
+msgid "Apply"
+msgstr "Εφαρμογή"
 
 msgid "%d s"
 msgstr "%d δευτ."
@@ -649,11 +664,26 @@ msgstr "Μόνιμα"
 msgid "Enable selected protocol"
 msgstr "Ενεργοποίηση επιλεγμένου πρωτοκόλλου"
 
+msgid "Name on a Linux computer"
+msgstr "Όνομα σε υπολογιστή Linux"
+
+msgid "usb0 (the default)"
+msgstr "usb0 (προεπιλογή)"
+
+msgid "eth0, as with Android"
+msgstr "eth0, όπως στο Android"
+
 msgid "Save; apply after reboot"
 msgstr "Αποθήκευση· εφαρμογή μετά την επανεκκίνηση"
 
 msgid "NCM is the default. Windows does not natively support ECM; RNDIS changes enumeration. With Enable selected protocol off, only your choice is saved. Next reboot only applies once, then returns to NCM."
 msgstr "Το NCM είναι η προεπιλογή. Τα Windows δεν υποστηρίζουν εγγενώς το ECM· το RNDIS αλλάζει την απαρίθμηση. Με απενεργοποιημένη την Ενεργοποίηση επιλεγμένου πρωτοκόλλου, αποθηκεύεται μόνο η επιλογή σας. Η επιλογή Μόνο στην επόμενη επανεκκίνηση εφαρμόζεται μία φορά και μετά επιστρέφει στο NCM."
+
+msgid "NCM + RNDIS: one cable that works on old and new Windows, macOS and Linux. Newer Windows and Linux show two network adapters. A kernel without RNDIS makes NCM alone."
+msgstr "NCM + RNDIS: ένα καλώδιο που λειτουργεί με παλιά και νέα Windows, macOS και Linux. Τα νεότερα Windows και το Linux εμφανίζουν δύο προσαρμογείς δικτύου. Πυρήνας χωρίς RNDIS δημιουργεί μόνο NCM."
+
+msgid "eth0: the computer gets an address from the maker's range, as Android gives it, and Linux names the link eth0 rather than usb0. Windows and macOS are not affected."
+msgstr "eth0: ο υπολογιστής παίρνει διεύθυνση από το εύρος του κατασκευαστή, όπως τη δίνει το Android, και το Linux ονομάζει τη σύνδεση eth0 αντί για usb0. Τα Windows και το macOS δεν επηρεάζονται."
 
 msgid "USB adapters"
 msgstr "Προσαρμογείς USB"
@@ -675,9 +705,6 @@ msgstr "Προεπιλεγμένη ουρά"
 
 msgid "TCP congestion control"
 msgstr "Έλεγχος συμφόρησης TCP"
-
-msgid "Apply"
-msgstr "Εφαρμογή"
 
 msgid "Mainly affects new TCP connections made by this device. Forwarded hotspot and USB client connections do not automatically use BBR."
 msgstr "Επηρεάζει κυρίως τις νέες συνδέσεις TCP αυτής της συσκευής. Οι προωθούμενες συνδέσεις πελατών hotspot και USB δεν χρησιμοποιούν αυτόματα BBR."
@@ -835,8 +862,8 @@ msgstr "Φόρμα (κωδικοποίηση URL)"
 msgid "Plain text"
 msgstr "Απλό κείμενο"
 
-msgid "Also {sim} (SIM 1 or SIM 2) and {kind} (sms, test or power)."
-msgstr "Επίσης {sim} (SIM 1 ή SIM 2) και {kind} (sms, test ή power)."
+msgid "Also {sim} (SIM 1 or SIM 2) and {kind} (sms, test, power or call)."
+msgstr "Επίσης {sim} (SIM 1 ή SIM 2) και {kind} (sms, test, power ή call)."
 
 msgid "Received messages are sent on as they reach the SMS pool. A failed delivery is retried after 30 s, then after twice as long each time (an hour at most), ten times in all."
 msgstr "Τα ληφθέντα μηνύματα προωθούνται μόλις φτάσουν στη δεξαμενή SMS. Μια αποτυχημένη αποστολή επαναλαμβάνεται μετά από 30 s και μετά κάθε φορά σε διπλάσιο χρόνο (έως μία ώρα), δέκα φορές συνολικά."
@@ -873,6 +900,15 @@ msgstr "Ειδοποιήσεις μπαταρίας και φορτιστή"
 
 msgid "A message to every target when the battery passes 5, 20, 40, 60, 80 or 100 % and when the charger is plugged in or out."
 msgstr "Ένα μήνυμα σε κάθε προορισμό όταν η μπαταρία περνά το 5, 20, 40, 60, 80 ή 100 % και όταν ο φορτιστής συνδέεται ή αποσυνδέεται."
+
+msgid "Calls"
+msgstr "Κλήσεις"
+
+msgid "Call notices"
+msgstr "Ειδοποιήσεις κλήσεων"
+
+msgid "A message to every target when a call comes in, when it is missed and when an answered call ends. {sender} is the caller's number; the sender filters apply to it. The device checks for calls every 3 seconds while this is on."
+msgstr "Ένα μήνυμα σε κάθε προορισμό όταν έρχεται κλήση, όταν χάνεται και όταν τελειώνει μια κλήση που απαντήθηκε. Το {sender} είναι ο αριθμός του καλούντος· τα φίλτρα αποστολέα ισχύουν γι’ αυτόν. Όσο αυτό είναι ενεργό, η συσκευή ελέγχει για κλήσεις κάθε 3 δευτερόλεπτα."
 
 msgid "Webhook"
 msgstr "Webhook"
@@ -931,9 +967,6 @@ msgstr "Διακομιστής αλληλογραφίας"
 msgid "Port"
 msgstr "Θύρα"
 
-msgid "Security"
-msgstr "Ασφάλεια"
-
 msgid "User name"
 msgstr "Όνομα χρήστη"
 
@@ -981,6 +1014,9 @@ msgstr "Εκκαθάριση"
 
 msgid "Test"
 msgstr "Δοκιμή"
+
+msgid "Call"
+msgstr "Κλήση"
 
 msgid "Delivery log"
 msgstr "Αρχείο παράδοσης"
@@ -1057,17 +1093,32 @@ msgstr "Εγγράψιμο"
 msgid "This boot image cannot change the boot"
 msgstr "Αυτή η εικόνα εκκίνησης δεν μπορεί να αλλάξει την εκκίνηση"
 
+msgid "Remaining this year"
+msgstr "Απομένει φέτος"
+
+msgid "Remaining this cycle"
+msgstr "Απομένει σε αυτή την περίοδο"
+
 msgid "%s of %s"
 msgstr "%s από %s"
+
+msgid "The yearly cap is reached"
+msgstr "Το ετήσιο όριο εξαντλήθηκε"
 
 msgid "The monthly cap is reached"
 msgstr "Το μηνιαίο όριο εξαντλήθηκε"
 
+msgid "%d%% of the yearly cap is used"
+msgstr "Χρησιμοποιήθηκε το %d%% του ετήσιου ορίου"
+
 msgid "%d%% of the monthly cap is used"
 msgstr "Χρησιμοποιήθηκε το %d%% του μηνιαίου ορίου"
 
-msgid "This billing cycle"
-msgstr "Αυτή η περίοδος χρέωσης"
+msgid "Used this year"
+msgstr "Χρήση φέτος"
+
+msgid "Used this cycle"
+msgstr "Χρήση σε αυτή την περίοδο"
 
 msgid "Link & traffic"
 msgstr "Ζεύξη και κίνηση"
@@ -1084,8 +1135,8 @@ msgstr "Σύνολο ληφθέντων"
 msgid "Total sent"
 msgstr "Σύνολο απεσταλμένων"
 
-msgid "Used today"
-msgstr "Χρήση σήμερα"
+msgid "Today"
+msgstr "Σήμερα"
 
 msgid "SIM source"
 msgstr "Πηγή SIM"
@@ -1345,6 +1396,9 @@ msgstr "σε χρήση"
 msgid "Uptime %s"
 msgstr "Χρόνος λειτουργίας %s"
 
+msgid "No SIM card"
+msgstr "Δεν υπάρχει κάρτα SIM"
+
 msgid "Radio off"
 msgstr "Ραδιόφωνο ανενεργό"
 
@@ -1398,6 +1452,12 @@ msgstr "Επιτρέπεται"
 
 msgid "Off"
 msgstr "Ανενεργό"
+
+msgid "Roaming now"
+msgstr "Περιαγωγή τώρα"
+
+msgid "Home network"
+msgstr "Οικιακό δίκτυο"
 
 msgid "LTE anchor"
 msgstr "Άγκυρα LTE"
@@ -1789,6 +1849,30 @@ msgstr "Αυτό αφαιρεί την προώθηση DNS ενός πακέτ�
 msgid "Repair DNS"
 msgstr "Επισκευή DNS"
 
+msgid "Unsigned packages"
+msgstr "Μη υπογεγραμμένα πακέτα"
+
+msgid "OpenWrt installs only packages signed by a key the device trusts. Allowing unsigned packages lets System > Software install a package file you upload, or one from a feed without a signature; only do this for packages from a source you trust."
+msgstr "Το OpenWrt εγκαθιστά μόνο πακέτα υπογεγραμμένα με κλειδί που εμπιστεύεται η συσκευή. Αν επιτρέψετε μη υπογεγραμμένα πακέτα, το Σύστημα > Λογισμικό μπορεί να εγκαταστήσει αρχείο πακέτου που ανεβάζετε ή πακέτο από πηγή χωρίς υπογραφή· κάντε το μόνο για πακέτα από πηγή που εμπιστεύεστε."
+
+msgid "Unsigned packages are allowed"
+msgstr "Επιτρέπονται μη υπογεγραμμένα πακέτα"
+
+msgid "Only signed packages (default)"
+msgstr "Μόνο υπογεγραμμένα πακέτα (προεπιλογή)"
+
+msgid "Allow signed packages only"
+msgstr "Μόνο υπογεγραμμένα πακέτα"
+
+msgid "Allow unsigned packages"
+msgstr "Να επιτρέπονται μη υπογεγραμμένα πακέτα"
+
+msgid "Allow unsigned packages?"
+msgstr "Να επιτρέπονται μη υπογεγραμμένα πακέτα;"
+
+msgid "A package without a valid signature can contain anything, and it runs as root. Allow it only while you install a package you trust, and switch it off again afterwards."
+msgstr "Ένα πακέτο χωρίς έγκυρη υπογραφή μπορεί να περιέχει οτιδήποτε και εκτελείται ως root. Επιτρέψτε το μόνο όσο εγκαθιστάτε πακέτο που εμπιστεύεστε και απενεργοποιήστε το μετά."
+
 msgid "Packages installed on the device are not part of a release image. An update writes them down, and the new system installs them again at its first boot, once it is online. Until a package is back its settings are set aside."
 msgstr "Τα πακέτα που εγκαταστάθηκαν στη συσκευή δεν ανήκουν στην εικόνα της έκδοσης. Μια ενημέρωση τα καταγράφει και το νέο σύστημα τα εγκαθιστά ξανά στην πρώτη εκκίνηση, μόλις είναι συνδεδεμένο. Μέχρι να επιστρέψει ένα πακέτο, οι ρυθμίσεις του φυλάσσονται στην άκρη."
 
@@ -2028,6 +2112,105 @@ msgstr "LED σε αδράνεια"
 
 msgid "Ignored lines in power.conf: %s"
 msgstr "Αγνοημένες γραμμές στο power.conf: %s"
+
+msgid "Hold a phone to the device now (within a minute)."
+msgstr "Πλησιάστε τώρα ένα τηλέφωνο στη συσκευή (μέσα σε ένα λεπτό)."
+
+msgid "Enabled."
+msgstr "Ενεργοποιήθηκε."
+
+msgid "Not enabled: no tap was seen."
+msgstr "Δεν ενεργοποιήθηκε: δεν εντοπίστηκε άγγιγμα."
+
+msgid "Add this to your authenticator app (Google Authenticator, Microsoft Authenticator, Aegis, 1Password, ...): open the link on the phone, or type the key by hand. Keep it secret: anyone who has it can make the codes."
+msgstr "Προσθέστε αυτό στην εφαρμογή ελέγχου ταυτότητας (Google Authenticator, Microsoft Authenticator, Aegis, 1Password, ...): ανοίξτε τον σύνδεσμο στο τηλέφωνο ή πληκτρολογήστε το κλειδί. Κρατήστε το μυστικό: όποιος το έχει μπορεί να παράγει τους κωδικούς."
+
+msgid "Open in the authenticator app"
+msgstr "Άνοιγμα στην εφαρμογή ελέγχου ταυτότητας"
+
+msgid "Authenticator app (2FA code)"
+msgstr "Εφαρμογή ελέγχου ταυτότητας (κωδικός 2FA)"
+
+msgid "NFC tap"
+msgstr "Άγγιγμα NFC"
+
+msgid "NFC code"
+msgstr "Κωδικός NFC"
+
+msgid "After the password, a login can also ask for a phone held to the device (NFC tap), for a one-time code the phone reads from the NFC tag, or for the code of an authenticator app. Off by default. The serial console and adb never ask."
+msgstr "Μετά τον κωδικό πρόσβασης, μια σύνδεση μπορεί να ζητήσει επίσης ένα τηλέφωνο κοντά στη συσκευή (άγγιγμα NFC), έναν κωδικό μίας χρήσης που διαβάζει το τηλέφωνο από την ετικέτα NFC ή τον κωδικό μιας εφαρμογής ελέγχου ταυτότητας. Απενεργοποιημένο από προεπιλογή. Η σειριακή κονσόλα και το adb δεν ρωτούν ποτέ."
+
+msgid "This device has no NFC tag: only the authenticator app."
+msgstr "Αυτή η συσκευή δεν έχει ετικέτα NFC: μόνο η εφαρμογή ελέγχου ταυτότητας."
+
+msgid "Method"
+msgstr "Μέθοδος"
+
+msgid "To change the method, turn the SSH and LuCI logins off first."
+msgstr "Για να αλλάξετε μέθοδο, απενεργοποιήστε πρώτα τις συνδέσεις SSH και LuCI."
+
+msgid "on the internet (kaandikec.com)"
+msgstr "στο διαδίκτυο (kaandikec.com)"
+
+msgid "on this device (no internet needed)"
+msgstr "σε αυτή τη συσκευή (χωρίς διαδίκτυο)"
+
+msgid "The phone shows the code"
+msgstr "Το τηλέφωνο δείχνει τον κωδικό"
+
+msgid "Show the 2FA key"
+msgstr "Εμφάνιση κλειδιού 2FA"
+
+msgid "Create the 2FA key"
+msgstr "Δημιουργία κλειδιού 2FA"
+
+msgid "New 2FA key"
+msgstr "Νέο κλειδί 2FA"
+
+msgid "Make a new 2FA key?"
+msgstr "Δημιουργία νέου κλειδιού 2FA;"
+
+msgid "The app then needs the new key; codes of the old one stop working."
+msgstr "Η εφαρμογή θα χρειαστεί τότε το νέο κλειδί· οι κωδικοί του παλιού παύουν να λειτουργούν."
+
+msgid "Turn off"
+msgstr "Απενεργοποίηση"
+
+msgid "Turn on"
+msgstr "Ενεργοποίηση"
+
+msgid "Type a current code of your authenticator app first."
+msgstr "Πληκτρολογήστε πρώτα έναν τρέχοντα κωδικό της εφαρμογής ελέγχου ταυτότητας."
+
+msgid "on"
+msgstr "ενεργό"
+
+msgid "off"
+msgstr "ανενεργό"
+
+msgid "Where it applies"
+msgstr "Πού ισχύει"
+
+msgid "Code of the app, to turn on"
+msgstr "Κωδικός της εφαρμογής, για ενεργοποίηση"
+
+msgid "SSH logins"
+msgstr "Συνδέσεις SSH"
+
+msgid "LuCI logins"
+msgstr "Συνδέσεις LuCI"
+
+msgid "LuCI logins are on but not in force (a package upgrade replaced LuCI or rpcd files); it is put back within two minutes."
+msgstr "Οι συνδέσεις LuCI είναι ενεργές αλλά όχι σε ισχύ (μια αναβάθμιση πακέτου αντικατέστησε αρχεία του LuCI ή του rpcd)· επανέρχεται μέσα σε δύο λεπτά."
+
+msgid "Reset pin"
+msgstr "Κουμπί επαναφοράς"
+
+msgid "Held 10 seconds with a pin: the settings go back to the release's (network, Wi-Fi, LuCI, the login protection; the password too), then the device restarts. Yours are kept aside: mu300-reset undo brings them back. Pressed 5 times: the device restarts into Android. Files, installed packages and the VPN settings stay."
+msgstr "Πατημένο 10 δευτερόλεπτα με μια καρφίτσα: οι ρυθμίσεις επιστρέφουν σε εκείνες της έκδοσης (δίκτυο, Wi-Fi, LuCI, η προστασία σύνδεσης· και ο κωδικός), μετά η συσκευή επανεκκινείται. Οι δικές σας φυλάσσονται στην άκρη: το mu300-reset undo τις επαναφέρει. Πατημένο 5 φορές: η συσκευή επανεκκινείται σε Android. Τα αρχεία, τα εγκατεστημένα πακέτα και οι ρυθμίσεις VPN μένουν."
+
+msgid "Anyone holding the device can use the pin to get past the password and the login protection. Turn it off if that matters more than a way back in."
+msgstr "Όποιος κρατά τη συσκευή μπορεί με το κουμπί να παρακάμψει τον κωδικό και την προστασία σύνδεσης. Απενεργοποιήστε το αν αυτό μετρά περισσότερο από έναν δρόμο επιστροφής."
 
 msgid "Configure how this plugin connects to the current Unisoc OpenWrt platform. Changes do not require editing the dashboard, AT, locks or SMS pages."
 msgstr "Ρυθμίστε πώς συνδέεται αυτό το πρόσθετο με την τρέχουσα πλατφόρμα Unisoc OpenWrt. Οι αλλαγές δεν απαιτούν επεξεργασία των σελίδων πίνακα κατάστασης, AT, κλειδωμάτων ή SMS."
@@ -2390,8 +2573,17 @@ msgstr "Αυτή η σελίδα άνοιξε μέσω HTTPS και το τερ�
 msgid "The data usage could not be read"
 msgstr "Η χρήση δεδομένων δεν μπόρεσε να διαβαστεί"
 
-msgid "Today"
-msgstr "Σήμερα"
+msgid "Year"
+msgstr "Έτος"
+
+msgid "Month"
+msgstr "Μήνας"
+
+msgid "Used"
+msgstr "Χρήση"
+
+msgid "Days left this year"
+msgstr "Ημέρες που απομένουν φέτος"
 
 msgid "Days left in this cycle"
 msgstr "Ημέρες που απομένουν στην περίοδο"
@@ -2411,11 +2603,17 @@ msgstr "Μηνιαίο όριο"
 msgid "%s, warning at %d%%"
 msgstr "%s, προειδοποίηση στο %d%%"
 
+msgid "Yearly cap"
+msgstr "Ετήσιο όριο"
+
 msgid "Daily quota"
 msgstr "Ημερήσιο όριο"
 
 msgid "The monthly cap is reached: mobile data was turned off. It comes back on when the next cycle starts."
 msgstr "Το μηνιαίο όριο εξαντλήθηκε: τα δεδομένα κινητής απενεργοποιήθηκαν. Ενεργοποιούνται ξανά όταν αρχίσει η επόμενη περίοδος."
+
+msgid "The yearly cap is reached: mobile data was turned off. It comes back on when the next year starts."
+msgstr "Το ετήσιο όριο εξαντλήθηκε: τα δεδομένα κινητής απενεργοποιήθηκαν. Ενεργοποιούνται ξανά όταν αρχίσει το επόμενο έτος."
 
 msgid "The daily quota is reached: mobile data was turned off. It comes back on at midnight."
 msgstr "Το ημερήσιο όριο εξαντλήθηκε: τα δεδομένα κινητής απενεργοποιήθηκαν. Ενεργοποιούνται ξανά τα μεσάνυχτα."
@@ -2483,6 +2681,15 @@ msgstr "Απενεργοποίηση δεδομένων κινητής στο η
 msgid "When today reaches the daily quota, mobile data is turned off until midnight, the quota is raised or this is turned off again. Turning mobile data back on by hand keeps it on until the next reboot."
 msgstr "Όταν η σημερινή χρήση φτάσει το ημερήσιο όριο, τα δεδομένα κινητής απενεργοποιούνται έως τα μεσάνυχτα, έως ότου αυξηθεί το όριο ή απενεργοποιηθεί αυτή η επιλογή. Αν τα ενεργοποιήσετε χειροκίνητα, μένουν ενεργά έως την επόμενη επανεκκίνηση."
 
+msgid "What the operator shows as left is used: the count is corrected to the cap minus it."
+msgstr "Ό,τι δείχνει ο πάροχος ως υπόλοιπο μετρά ως χρήση: ο μετρητής διορθώνεται στο όριο μείον αυτή την τιμή."
+
+msgid "Turn mobile data off at the yearly cap"
+msgstr "Απενεργοποίηση δεδομένων κινητής στο ετήσιο όριο"
+
+msgid "When this year reaches the yearly cap, mobile data is turned off: no internet through the operator until the next year starts, the yearly cap is raised or this is turned off again. Turning mobile data back on by hand keeps it on until the next reboot."
+msgstr "Όταν αυτό το έτος φτάσει το ετήσιο όριο, τα δεδομένα κινητής απενεργοποιούνται: χωρίς internet μέσω του παρόχου μέχρι να αρχίσει το επόμενο έτος, να αυξηθεί το ετήσιο όριο ή να απενεργοποιηθεί ξανά αυτή η επιλογή. Αν ενεργοποιήσετε ξανά χειροκίνητα τα δεδομένα κινητής, μένουν ενεργά μέχρι την επόμενη επανεκκίνηση."
+
 msgid "Both ways"
 msgstr "Και προς τις δύο κατευθύνσεις"
 
@@ -2501,9 +2708,6 @@ msgstr "Μηδενισμός μετρητή"
 msgid "Every day and billing cycle counted so far is forgotten. Counting goes on from now."
 msgstr "Όλες οι ημέρες και οι περίοδοι χρέωσης που μετρήθηκαν ως τώρα ξεχνιούνται. Η μέτρηση συνεχίζεται από τώρα."
 
-msgid "Billing cycle and cap"
-msgstr "Περίοδος χρέωσης και όριο"
-
 msgid "A billing cycle starts on day"
 msgstr "Η περίοδος χρέωσης αρχίζει την ημέρα"
 
@@ -2513,11 +2717,20 @@ msgstr "31: την τελευταία ημέρα κάθε μήνα"
 msgid "Monthly cap (GB, 0: none)"
 msgstr "Μηνιαίο όριο (GB, 0: κανένα)"
 
-msgid "Warning at this percentage of the cap"
-msgstr "Προειδοποίηση σε αυτό το ποσοστό του ορίου"
+msgid "Warning at this percentage of the cap and the yearly cap"
+msgstr "Προειδοποίηση σε αυτό το ποσοστό του ορίου και του ετήσιου ορίου"
 
 msgid "Daily quota (GB, 0: none)"
 msgstr "Ημερήσιο όριο (GB, 0: κανένα)"
+
+msgid "Yearly cap (GB, 0: none)"
+msgstr "Ετήσιο όριο (GB, 0: κανένα)"
+
+msgid "A billing year starts on (MM-DD)"
+msgstr "Το έτος χρέωσης αρχίζει στις (MM-DD)"
+
+msgid "For example 01-01; 02-29 is 02-28 in a common year."
+msgstr "Για παράδειγμα 01-01· η 02-29 είναι 02-28 σε μη δίσεκτο έτος."
 
 msgid "The cap and the daily quota count"
 msgstr "Τι μετρούν το όριο και το ημερήσιο όριο"
@@ -2530,6 +2743,18 @@ msgstr "Χρήση ως τώρα σε αυτή την περίοδο (GB)"
 
 msgid "What the operator shows for this cycle (for example when counting started in the middle of it); the count is corrected to it."
 msgstr "Ό,τι δείχνει ο πάροχος για αυτή την περίοδο (για παράδειγμα αν η μέτρηση ξεκίνησε στη μέση της); ο μετρητής διορθώνεται σε αυτό."
+
+msgid "Used so far this year (GB)"
+msgstr "Χρήση ως τώρα φέτος (GB)"
+
+msgid "Left in this cycle as the operator shows it (GB)"
+msgstr "Απομένει σε αυτή την περίοδο όπως δείχνει ο πάροχος (GB)"
+
+msgid "Left this year as the operator shows it (GB)"
+msgstr "Απομένει φέτος όπως δείχνει ο πάροχος (GB)"
+
+msgid "Billing cycle and cap"
+msgstr "Περίοδος χρέωσης και όριο"
 
 msgid "Current setting"
 msgstr "Τρέχουσα ρύθμιση"
@@ -2560,9 +2785,6 @@ msgstr "Ορισμός %d"
 
 msgid "Enter a number from 1 to 255"
 msgstr "Εισαγάγετε έναν αριθμό από 1 έως 255"
-
-msgid "Turn off"
-msgstr "Απενεργοποίηση"
 
 msgid "64 makes every packet leave like the device's own traffic"
 msgstr "Με 64 κάθε πακέτο φεύγει όπως η κίνηση της ίδιας της συσκευής"
@@ -3083,9 +3305,6 @@ msgstr "Ενεργοποίηση του kill switch;"
 msgid "Turn the kill switch off?"
 msgstr "Απενεργοποίηση του kill switch;"
 
-msgid "Turn on"
-msgstr "Ενεργοποίηση"
-
 msgid "unknown"
 msgstr "άγνωστο"
 
@@ -3540,6 +3759,9 @@ msgstr "Οι πληροφορίες του πίνακα απέτυχαν"
 msgid "The modem is restarting (network locks or a SIM switch): no live signal right now"
 msgstr "The modem is restarting (network locks or a SIM switch): no live signal right now"
 
+msgid "The modem channels are busy with other readings; the live signal follows shortly"
+msgstr "Τα κανάλια του μόντεμ είναι απασχολημένα με άλλες αναγνώσεις· το ζωντανό σήμα έρχεται σύντομα"
+
 msgid "Live signal read failed"
 msgstr "Η ανάγνωση ζωντανού σήματος απέτυχε"
 
@@ -3667,6 +3889,9 @@ msgstr "Μη έγκυρη λειτουργία δικτύου USB"
 msgid "Invalid USB network scope"
 msgstr "Μη έγκυρη εμβέλεια δικτύου USB"
 
+msgid "Invalid USB network name"
+msgstr "Μη έγκυρο όνομα δικτύου USB"
+
 msgid "Unknown USB setting"
 msgstr "Άγνωστη ρύθμιση USB"
 
@@ -3768,6 +3993,21 @@ msgstr "Ο προσαρμογέας πακέτων δεν έδωσε έγκυρ�
 
 msgid "Invalid packages operation"
 msgstr "Μη έγκυρη ενέργεια πακέτων"
+
+msgid "Login protection is not available on this system"
+msgstr "Η προστασία σύνδεσης δεν είναι διαθέσιμη σε αυτό το σύστημα"
+
+msgid "Invalid request"
+msgstr "Μη έγκυρο αίτημα"
+
+msgid "The setting could not be saved"
+msgstr "Η ρύθμιση δεν μπόρεσε να αποθηκευτεί"
+
+msgid "Not enabled: not a current code of the app"
+msgstr "Δεν ενεργοποιήθηκε: δεν είναι τρέχων κωδικός της εφαρμογής"
+
+msgid "The 2FA secret could not be made or read"
+msgstr "Το κλειδί 2FA δεν μπόρεσε να δημιουργηθεί ή να διαβαστεί"
 
 msgid "The sizes parameter must be 0 or 1"
 msgstr "Η παράμετρος sizes πρέπει να είναι 0 ή 1"
@@ -3955,9 +4195,6 @@ msgstr "Το mu300-extra δεν υπάρχει σε αυτό το σύστημα
 msgid "Unknown VPN setting"
 msgstr "Άγνωστη ρύθμιση VPN"
 
-msgid "The setting could not be saved"
-msgstr "Η ρύθμιση δεν μπόρεσε να αποθηκευτεί"
-
 msgid "The number of lines is 1 to 1000"
 msgstr "Ο αριθμός γραμμών είναι από 1 έως 1000"
 
@@ -3976,6 +4213,9 @@ msgstr "Ο πομπός δεν ακολούθησε τη ρύθμισή του"
 
 msgid "The data roaming setting could not be saved"
 msgstr "Δεν ήταν δυνατή η αποθήκευση της ρύθμισης περιαγωγής δεδομένων"
+
+msgid "The hotspot country could not be set"
+msgstr "Δεν ήταν δυνατός ο ορισμός της χώρας του σημείου πρόσβασης"
 
 msgid "The hotspot setting is saved, but the wireless reload failed"
 msgstr "Η ρύθμιση hotspot αποθηκεύτηκε, αλλά η επαναφόρτωση του ασύρματου απέτυχε"
@@ -4333,33 +4573,3 @@ msgstr "Αυτό το αρχείο είναι παλαιότερο από το �
 
 msgid "The release source was not changed"
 msgstr "Η πηγή έκδοσης δεν άλλαξε"
-
-msgid "No SIM card"
-msgstr "Δεν υπάρχει κάρτα SIM"
-
-msgid "Roaming now"
-msgstr "Περιαγωγή τώρα"
-
-msgid "Home network"
-msgstr "Οικιακό δίκτυο"
-
-msgid "The modem channels are busy with other readings; the live signal follows shortly"
-msgstr "Τα κανάλια του μόντεμ είναι απασχολημένα με άλλες αναγνώσεις· το ζωντανό σήμα έρχεται σύντομα"
-
-msgid "Name on a Linux computer"
-msgstr "Όνομα σε υπολογιστή Linux"
-
-msgid "usb0 (the default)"
-msgstr "usb0 (προεπιλογή)"
-
-msgid "eth0, as with Android"
-msgstr "eth0, όπως στο Android"
-
-msgid "NCM + RNDIS: one cable that works on old and new Windows, macOS and Linux. Newer Windows and Linux show two network adapters. A kernel without RNDIS makes NCM alone."
-msgstr "NCM + RNDIS: ένα καλώδιο που λειτουργεί με παλιά και νέα Windows, macOS και Linux. Τα νεότερα Windows και το Linux εμφανίζουν δύο προσαρμογείς δικτύου. Πυρήνας χωρίς RNDIS δημιουργεί μόνο NCM."
-
-msgid "eth0: the computer gets an address from the maker's range, as Android gives it, and Linux names the link eth0 rather than usb0. Windows and macOS are not affected."
-msgstr "eth0: ο υπολογιστής παίρνει διεύθυνση από το εύρος του κατασκευαστή, όπως τη δίνει το Android, και το Linux ονομάζει τη σύνδεση eth0 αντί για usb0. Τα Windows και το macOS δεν επηρεάζονται."
-
-msgid "Invalid USB network name"
-msgstr "Μη έγκυρο όνομα δικτύου USB"

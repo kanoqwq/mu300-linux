@@ -5,7 +5,9 @@
 ARG BASE=ubuntu:24.04
 FROM ${BASE}
 ENV DEBIAN_FRONTEND=noninteractive
-RUN apt-get update && apt-get install -y --no-install-recommends \
+# the base image's own packages are as old as the image (Canonical refreshes it every few weeks): upgraded first, so
+# every release has the archive's newest packages and security fixes, as OpenWrt's build does with apk upgrade
+RUN apt-get update && apt-get -y -o Dpkg::Options::=--force-confold dist-upgrade && apt-get install -y --no-install-recommends \
     systemd systemd-sysv systemd-timesyncd systemd-resolved udev dbus kmod \
     iproute2 iputils-ping net-tools nftables dnsmasq-base ethtool \
     openssh-server busybox-static \

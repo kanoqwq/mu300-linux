@@ -111,9 +111,11 @@ EXPORT_SYMBOL(sipa_find_sent_skb);
 
 static void sipa_free_sent_items(void)
 {
-	bool status = false;
+	bool status = false, need_unmap = false;
 	unsigned long flags;
-	u32 i, num = 0, success_cnt = 0, retry_cnt = 10;
+	u32 i, num = 0, consumed = 0, success_cnt = 0, retry_cnt = 10;
+	dma_addr_t dma_addr = 0;
+	struct sk_buff *skb = NULL;
 	struct sipa_node_desc_tag *node = NULL;
 	struct sipa_skb_sender *sender;
 	struct sipa_skb_dma_addr_pair *iter, *_iter;
@@ -138,12 +140,13 @@ static void sipa_free_sent_items(void)
 
 		if (!node) {
 			dev_err(sender->dev, "sender node is null\n");
-			sipa_hal_add_tx_fifo_rptr(sender->dev,
-						  sender->ep->send_fifo.idx,
-						  1);
-			return;
+			if (!consumed)
+				consumed = 1;
+			break;
 		}
+		consumed = i + 1;
 
+		retry_cnt = 10;
 		while (!node->address && --retry_cnt)
 			udelay(1);
 
@@ -153,8 +156,11 @@ static void sipa_free_sent_items(void)
 				"node->address = 0x%llx, have node transfer err = %d retry_cnt = %d\n",
 				(u64)node->address, node->err_code, retry_cnt);
 
-		retry_cnt = 10;
+		retry_cnt = 3;
 check_again:
+		skb = NULL;
+		dma_addr = 0;
+		need_unmap = false;
 		spin_lock_irqsave(&sender->send_lock, flags);
 		if (list_empty(&sender->sending_list)) {
 			dev_err(sender->dev,
@@ -167,6 +173,12 @@ check_again:
 		list_for_each_entry_safe(iter, _iter,
 					 &sender->sending_list, list) {
 			if (iter->dma_addr == node->address) {
+				skb = iter->skb;
+				dma_addr = iter->dma_addr;
+				need_unmap = iter->need_unmap;
+				iter->skb = NULL;
+				iter->dma_addr = 0;
+				iter->need_unmap = false;
 				list_del(&iter->list);
 				list_add_tail(&iter->list,
 					      &sender->pair_free_list);
@@ -176,63 +188,68 @@ check_again:
 		}
 		spin_unlock_irqrestore(&sender->send_lock, flags);
 		if (status) {
-			shinfo = skb_shinfo(iter->skb);
-			if (iter->need_unmap) {
-				iter->need_unmap = false;
-				dma_unmap_single(sender->dev, iter->dma_addr,
-						 iter->skb->len +
-						 skb_headroom(iter->skb),
-						 DMA_TO_DEVICE);
-			}
+			if (skb) {
+				shinfo = skb_shinfo(skb);
+				if (need_unmap) {
+					dma_unmap_single(sender->dev, dma_addr,
+							 skb->len +
+							 skb_headroom(skb),
+							 DMA_TO_DEVICE);
+				}
 
-			if (shinfo->frag_list || shinfo->nr_frags) {
-				dev_err(sender->dev, "skb addr %p, skb nr frags is %d,"
-					"skb has frag list %d\n",
-					iter->skb,
-					shinfo->nr_frags,
-					skb_has_frag_list(iter->skb));
+				if (shinfo->frag_list || shinfo->nr_frags) {
+					dev_err(sender->dev, "skb addr %p, skb nr frags is %d,"
+						"skb has frag list %d\n",
+						skb,
+						shinfo->nr_frags,
+						skb_has_frag_list(skb));
 #ifdef NET_SKBUFF_DATA_USES_OFFSET
-				dev_err(sender->dev, "skb len %d, skb data len %d,"
-					"skb head room %d, skb head pointer %p,"
-					"skb data pointer %p, skb tail pointer %d,"
-					"skb end poineter %d\n",
-					iter->skb->len, iter->skb->data_len,
-					skb_headroom(iter->skb), iter->skb->head,
-					iter->skb->data, iter->skb->tail,
-					iter->skb->end);
+					dev_err(sender->dev, "skb len %d, skb data len %d,"
+						"skb head room %d, skb head pointer %p,"
+						"skb data pointer %p, skb tail pointer %d,"
+						"skb end poineter %d\n",
+						skb->len, skb->data_len,
+						skb_headroom(skb), skb->head,
+						skb->data, skb->tail,
+						skb->end);
 #else
-				dev_err(sender->dev, "skb len %d, skb data len %d,"
-					"skb head room %d, skb head pointer %p,"
-					"skb data pointer %p, skb tail pointer %p,"
-					"skb end poineter %p\n",
-					iter->skb->len, iter->skb->data_len,
-					skb_headroom(iter->skb), iter->skb->head,
-					iter->skb->data, iter->skb->tail,
-					iter->skb->end);
+					dev_err(sender->dev, "skb len %d, skb data len %d,"
+						"skb head room %d, skb head pointer %p,"
+						"skb data pointer %p, skb tail pointer %p,"
+						"skb end poineter %p\n",
+						skb->len, skb->data_len,
+						skb_headroom(skb), skb->head,
+						skb->data, skb->tail,
+						skb->end);
 #endif
-				memset(shinfo, 0, offsetof(struct skb_shared_info, dataref));
+					memset(shinfo, 0, offsetof(struct skb_shared_info, dataref));
 
-				/* when network deliver skb to dev, we should modify shinfo->dataref carefully,
-				 * because of other module holding payload dataref.
-				 * entire dataref count must greater than or equal to the payload dataref.
-				 * entire dataref include header part.
-				 */
-				dev_err(sender->dev, "payload dataref is %d, "
-					"entire dataref is %d\n",
-					atomic_read(&shinfo->dataref) >> SKB_DATAREF_SHIFT,
-					atomic_read(&shinfo->dataref) & SKB_DATAREF_MASK);
+					/* when network deliver skb to dev, we should modify shinfo->dataref carefully,
+					 * because of other module holding payload dataref.
+					 * entire dataref count must greater than or equal to the payload dataref.
+					 * entire dataref include header part.
+					 */
+					dev_err(sender->dev, "payload dataref is %d, "
+						"entire dataref is %d\n",
+						atomic_read(&shinfo->dataref) >> SKB_DATAREF_SHIFT,
+						atomic_read(&shinfo->dataref) & SKB_DATAREF_MASK);
+				}
+
+				dev_kfree_skb_any(skb);
 			}
-
-			dev_kfree_skb_any(iter->skb);
 			success_cnt++;
 			status = false;
 		} else if (!status && --retry_cnt) {
 			udelay(1);
+			sipa_hal_sync_node_from_tx_fifo(sender->dev,
+							sender->ep->send_fifo.idx,
+							num);
 			goto check_again;
 		}
 	}
-	sipa_hal_add_tx_fifo_rptr(sender->dev,
-				  sender->ep->send_fifo.idx, num);
+	if (consumed)
+		sipa_hal_add_tx_fifo_rptr(sender->dev,
+					  sender->ep->send_fifo.idx, consumed);
 	atomic_add(success_cnt, &sender->left_cnt);
 	if (sender->free_notify_net &&
 	    atomic_read(&sender->left_cnt) >

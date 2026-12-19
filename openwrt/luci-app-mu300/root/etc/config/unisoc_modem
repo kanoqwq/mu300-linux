@@ -1,4 +1,6 @@
 config core 'main'
+	# System > Software may install unsigned packages (apk --allow-untrusted): System > Packages, off by default
+	option apk_allow_untrusted '0'
 	option at_backend 'auto'
 	option at_port '/dev/stty_nr1'
 	option at_command ''

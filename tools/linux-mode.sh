@@ -4,7 +4,8 @@
 # "adb devices" too. Its USB serial number says which system answers: MU300LINUX-... in Linux (boot/init), the bare
 # number in Android. A device in Linux is never one to install to, and nothing else would stop it: "su -c id -u"
 # says 0 there as well, because the adb shell is root.
-# Uses: say(), die(), ask(), and t() from tools/i18n.sh (loaded here when the caller has not)
+# Uses: say(), die(), ask(), su_do() (only require_root), and t() from tools/i18n.sh (loaded here when the caller has not)
+# Sets SU (find_su, after require_android): the su adb's shell can run; the callers' su_do runs "$SU -c '...'"
 command -v t >/dev/null 2>&1 || . "$TOP/tools/i18n.sh"
 
 # the USB network of each kind of device: F50 192.168.77.1, U30 Air 192.168.78.1, V50 192.168.79.1 (MU300_IP: another
@@ -126,7 +127,7 @@ select_device() {  # select_device [quiet]: quiet never asks, it only picks what
     [ -n "${ANDROID_SERIAL:-}" ] && return 0
     _sd_all=$(android_lines)
     [ -n "$_sd_all" ] || return 0
-    _sd_f50=$(printf '%s\n' "$_sd_all" | grep -E 'model:F50|product:MU300|device:MU300|device:U30Air|device:MU3351' | awk '{print $1}')
+    _sd_f50=$(printf '%s\n' "$_sd_all" | grep -E 'model:F50|product:MU300|device:MU300|device:U30Air|device:MU3351|device:MU5352( |$)' | awk '{print $1}')
     _sd_one=
     [ -n "$_sd_f50" ] && [ "$(printf '%s\n' "$_sd_f50" | wc -l | tr -d ' ')" = 1 ] && _sd_one=$_sd_f50
     # the only adb device, and an F50/U30 Air: nothing to ask
@@ -152,7 +153,7 @@ select_device() {  # select_device [quiet]: quiet never asks, it only picks what
 
 # call before anything else that needs adb
 # is one of the adb devices an F50/U30 Air?
-target_attached() { android_lines | grep -q -E 'model:F50|product:MU300|device:MU300|device:U30Air|device:MU3351'; }
+target_attached() { android_lines | grep -q -E 'model:F50|product:MU300|device:MU300|device:U30Air|device:MU3351|device:MU5352( |$)'; }
 
 require_android() {
     # ANDROID_SERIAL naming the device in Linux: that is the one to send back to Android, not one to work on
@@ -178,4 +179,30 @@ require_android() {
     fi
     { linux_adb_listed || linux_mode_running; } && linux_mode_to_android && return 0
     die "$(t 'no adb device (boot Android, enable USB debugging)')"
+}
+
+# Which su adb's shell can run: normally plain `su`. On Android 13 with Magisk it may live only at /debug_ramdisk/su,
+# which adb shell's PATH does not reach, so `su` answers "not found" on a rooted device (Tangweirui2021's fork found
+# this). The usual places are tried only when `su` is not on that PATH: when it is there but refused (Magisk has not
+# allowed the Shell), another path to the same su is refused as well - after showing Magisk's prompt once more.
+SU=su
+SU_PROBE='command -v su >/dev/null 2>&1 && echo su || for p in /debug_ramdisk/su /sbin/su /system/xbin/su /system/bin/su; do [ -x $p ] && { echo $p; break; }; done'
+find_su() {
+    SU=$(adb shell "$SU_PROBE" </dev/null 2>/dev/null | tr -d '\r' | head -n1)
+    case $SU in su|/*/su) ;; *) SU=su ;; esac
+}
+
+# Everything the installer does to the device goes through su: the partition table, the free region and the boot
+# slots are all read and written as root. A device that was never rooted answers "su: not found"; one with Magisk
+# that has not allowed adb's shell answers "permission denied", or - when nobody taps Grant - its Superuser request
+# times out after about ten seconds. Both used to end in the one line "su does not work on the device", which does
+# not say what to do about it (Snrat's fork). install.ps1's RequireRoot is the same text: keep them together.
+require_root() {
+    echo "  $(t 'checking root (su): if Magisk asks for Superuser rights on the device screen, tap Grant')"
+    [ "$(su_do 'id -u')" = 0 ] && return 0
+    die "$(t 'no root access: su does not work over adb on this device')
+  $(t 'The installer writes to partitions of the device, which only root can do. Fix this on the device, then run the installer again:')
+  1. $(t 'Not rooted yet: in the Magisk app choose Install > Select and Patch a File, patch the boot image of this device, flash the result and reboot (rooting itself is not part of this project)')
+  2. $(t 'Already rooted: open Magisk > Superuser and allow Shell, and in Settings set Superuser access to Apps and ADB')
+  $(t 'Keep the screen on and unlocked: tap Grant when Magisk asks for Superuser rights (a request nobody answers is refused after about 10 seconds)')"
 }

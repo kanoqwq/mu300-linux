@@ -1,0 +1,14 @@
+#!/bin/sh /etc/rc.common
+# NFC tap-to-approve for LuCI logins (mu300-tap-login enable web): before rpcd starts, its ACL for unauthenticated
+# /ubus callers as the settings say. An update or a package upgrade brings the image's ACL file (or dispatcher) back:
+# a small loop puts the setting in force again every two minutes (apply reads the setting each time, so enable web
+# needs no restart of this service), and says so in the log when LuCI lost the gate.
+START=11
+USE_PROCD=1
+boot() { /opt/mu300/bin/mu300-tap-login apply; start; }
+start_service() {
+    procd_open_instance watch
+    procd_set_param command /bin/sh -c 'while :; do sleep 120; /opt/mu300/bin/mu300-tap-login apply >/dev/null 2>&1; done'
+    procd_set_param respawn
+    procd_close_instance
+}

@@ -82,6 +82,12 @@ msgstr "設定"
 msgid "Logs"
 msgstr "ログ"
 
+msgid "Security"
+msgstr "セキュリティ"
+
+msgid "Login protection"
+msgstr "ログイン保護"
+
 msgid "Packages after an update"
 msgstr "アップデート後のパッケージ"
 
@@ -150,6 +156,15 @@ msgstr "OK"
 
 msgid "Cancel"
 msgstr "キャンセル"
+
+msgid "Hotspot country"
+msgstr "ホットスポットの国"
+
+msgid "The country sets which channels and widths the hotspot may use. Its channel goes back to automatic; a country with no 5 GHz channel outside DFS moves it to 2.4 GHz. Devices on the hotspot are disconnected for a moment."
+msgstr "国によって、ホットスポットが使えるチャンネルと帯域幅が決まります。チャンネルは自動に戻ります。DFS 以外の 5 GHz チャンネルがない国では 2.4 GHz に切り替わります。接続中の機器は一時的に切断されます。"
+
+msgid "Apply"
+msgstr "適用"
 
 msgid "%d s"
 msgstr "%d 秒"
@@ -649,11 +664,26 @@ msgstr "恒久的"
 msgid "Enable selected protocol"
 msgstr "選択したプロトコルを有効化"
 
+msgid "Name on a Linux computer"
+msgstr "Linux コンピューターでの名前"
+
+msgid "usb0 (the default)"
+msgstr "usb0（既定）"
+
+msgid "eth0, as with Android"
+msgstr "eth0（Android と同じ）"
+
 msgid "Save; apply after reboot"
 msgstr "保存し、再起動後に適用"
 
 msgid "NCM is the default. Windows does not natively support ECM; RNDIS changes enumeration. With Enable selected protocol off, only your choice is saved. Next reboot only applies once, then returns to NCM."
 msgstr "既定は NCM です。Windows は ECM をネイティブにサポートしていません。RNDIS では列挙方法が変わります。「選択したプロトコルを有効化」がオフの場合は選択内容のみ保存されます。「次回の再起動のみ」は一度だけ適用され、その後 NCM に戻ります。"
+
+msgid "NCM + RNDIS: one cable that works on old and new Windows, macOS and Linux. Newer Windows and Linux show two network adapters. A kernel without RNDIS makes NCM alone."
+msgstr "NCM + RNDIS: 新旧の Windows、macOS、Linux で使える 1 本のケーブル。新しい Windows と Linux ではネットワークアダプターが 2 つ表示されます。RNDIS のないカーネルでは NCM のみになります。"
+
+msgid "eth0: the computer gets an address from the maker's range, as Android gives it, and Linux names the link eth0 rather than usb0. Windows and macOS are not affected."
+msgstr "eth0: コンピューターは Android と同じくメーカーの範囲のアドレスを受け取り、Linux は接続を usb0 ではなく eth0 と名付けます。Windows と macOS には影響しません。"
 
 msgid "USB adapters"
 msgstr "USB アダプタ"
@@ -675,9 +705,6 @@ msgstr "デフォルトキュー"
 
 msgid "TCP congestion control"
 msgstr "TCP 輻輳制御"
-
-msgid "Apply"
-msgstr "適用"
 
 msgid "Mainly affects new TCP connections made by this device. Forwarded hotspot and USB client connections do not automatically use BBR."
 msgstr "主にこのデバイス自身が新しく張る TCP 接続に影響します。転送されるホットスポットや USB クライアントの接続が自動的に BBR になるわけではありません。"
@@ -835,8 +862,8 @@ msgstr "フォーム（URL エンコード）"
 msgid "Plain text"
 msgstr "プレーンテキスト"
 
-msgid "Also {sim} (SIM 1 or SIM 2) and {kind} (sms, test or power)."
-msgstr "ほかに {sim} (SIM 1 または SIM 2) と {kind} (sms、test、power)。"
+msgid "Also {sim} (SIM 1 or SIM 2) and {kind} (sms, test, power or call)."
+msgstr "ほかに {sim} (SIM 1 または SIM 2) と {kind} (sms、test、power、call)。"
 
 msgid "Received messages are sent on as they reach the SMS pool. A failed delivery is retried after 30 s, then after twice as long each time (an hour at most), ten times in all."
 msgstr "受信したメッセージは SMS プールに届きしだい転送されます。送信に失敗すると 30 秒後に再試行し、その後は毎回 2 倍の間隔（最大 1 時間）で、合計 10 回試みます。"
@@ -873,6 +900,15 @@ msgstr "バッテリーと充電器の通知"
 
 msgid "A message to every target when the battery passes 5, 20, 40, 60, 80 or 100 % and when the charger is plugged in or out."
 msgstr "バッテリーが 5、20、40、60、80、100 % を通過したときと、充電器の抜き差しのときに、すべての送信先へメッセージを送ります。"
+
+msgid "Calls"
+msgstr "通話"
+
+msgid "Call notices"
+msgstr "着信通知"
+
+msgid "A message to every target when a call comes in, when it is missed and when an answered call ends. {sender} is the caller's number; the sender filters apply to it. The device checks for calls every 3 seconds while this is on."
+msgstr "着信があったとき、不在着信になったとき、応答した通話が終了したときに、各送信先へメッセージを送ります。{sender} は発信者の番号で、送信者フィルターが適用されます。オンの間、デバイスは 3 秒ごとに通話を確認します。"
 
 msgid "Webhook"
 msgstr "Webhook"
@@ -931,9 +967,6 @@ msgstr "メールサーバー"
 msgid "Port"
 msgstr "ポート"
 
-msgid "Security"
-msgstr "セキュリティ"
-
 msgid "User name"
 msgstr "ユーザー名"
 
@@ -981,6 +1014,9 @@ msgstr "クリア"
 
 msgid "Test"
 msgstr "テスト"
+
+msgid "Call"
+msgstr "通話"
 
 msgid "Delivery log"
 msgstr "配信ログ"
@@ -1057,17 +1093,32 @@ msgstr "書き込み可能"
 msgid "This boot image cannot change the boot"
 msgstr "このブートイメージでは起動先を変更できません"
 
+msgid "Remaining this year"
+msgstr "今年の残り"
+
+msgid "Remaining this cycle"
+msgstr "今回の期間の残り"
+
 msgid "%s of %s"
 msgstr "%s / %s"
+
+msgid "The yearly cap is reached"
+msgstr "年間上限に達しました"
 
 msgid "The monthly cap is reached"
 msgstr "月間上限に達しました"
 
+msgid "%d%% of the yearly cap is used"
+msgstr "年間上限の %d%% を使用"
+
 msgid "%d%% of the monthly cap is used"
 msgstr "月間上限の %d%% を使用"
 
-msgid "This billing cycle"
-msgstr "今回の請求期間"
+msgid "Used this year"
+msgstr "今年の使用量"
+
+msgid "Used this cycle"
+msgstr "今回の期間の使用量"
 
 msgid "Link & traffic"
 msgstr "リンクとトラフィック"
@@ -1084,8 +1135,8 @@ msgstr "受信合計"
 msgid "Total sent"
 msgstr "送信合計"
 
-msgid "Used today"
-msgstr "今日の使用量"
+msgid "Today"
+msgstr "今日"
 
 msgid "SIM source"
 msgstr "SIM の選択"
@@ -1345,6 +1396,9 @@ msgstr "使用中"
 msgid "Uptime %s"
 msgstr "稼働時間 %s"
 
+msgid "No SIM card"
+msgstr "SIM カードなし"
+
 msgid "Radio off"
 msgstr "無線オフ"
 
@@ -1398,6 +1452,12 @@ msgstr "許可"
 
 msgid "Off"
 msgstr "オフ"
+
+msgid "Roaming now"
+msgstr "現在ローミング中"
+
+msgid "Home network"
+msgstr "ホームネットワーク"
 
 msgid "LTE anchor"
 msgstr "LTE アンカー"
@@ -1789,6 +1849,30 @@ msgstr "インストールされなくなったパッケージの DNS 転送先�
 msgid "Repair DNS"
 msgstr "DNS を修復"
 
+msgid "Unsigned packages"
+msgstr "署名のないパッケージ"
+
+msgid "OpenWrt installs only packages signed by a key the device trusts. Allowing unsigned packages lets System > Software install a package file you upload, or one from a feed without a signature; only do this for packages from a source you trust."
+msgstr "OpenWrt はデバイスが信頼する鍵で署名されたパッケージのみをインストールします。署名のないパッケージを許可すると、システム > ソフトウェアでアップロードしたパッケージファイルや署名のない配布元のパッケージをインストールできます。信頼できる配布元のパッケージにのみ使ってください。"
+
+msgid "Unsigned packages are allowed"
+msgstr "署名のないパッケージを許可中"
+
+msgid "Only signed packages (default)"
+msgstr "署名済みパッケージのみ（既定）"
+
+msgid "Allow signed packages only"
+msgstr "署名済みパッケージのみ許可"
+
+msgid "Allow unsigned packages"
+msgstr "署名のないパッケージを許可"
+
+msgid "Allow unsigned packages?"
+msgstr "署名のないパッケージを許可しますか？"
+
+msgid "A package without a valid signature can contain anything, and it runs as root. Allow it only while you install a package you trust, and switch it off again afterwards."
+msgstr "有効な署名のないパッケージには何が含まれていてもおかしくなく、root として実行されます。信頼できるパッケージをインストールする間だけ許可し、終わったら無効に戻してください。"
+
 msgid "Packages installed on the device are not part of a release image. An update writes them down, and the new system installs them again at its first boot, once it is online. Until a package is back its settings are set aside."
 msgstr "デバイスに入れたパッケージはリリースイメージに含まれません。アップデートがそれらを記録し、新しいシステムは初回起動時にオンラインになると再インストールします。パッケージが戻るまで、その設定は退避されます。"
 
@@ -2028,6 +2112,105 @@ msgstr "アイドル時の LED"
 
 msgid "Ignored lines in power.conf: %s"
 msgstr "power.conf で無視された行：%s"
+
+msgid "Hold a phone to the device now (within a minute)."
+msgstr "今すぐスマートフォンをデバイスにかざしてください（1 分以内）。"
+
+msgid "Enabled."
+msgstr "オンにしました。"
+
+msgid "Not enabled: no tap was seen."
+msgstr "オンにできません：タッチが検出されませんでした。"
+
+msgid "Add this to your authenticator app (Google Authenticator, Microsoft Authenticator, Aegis, 1Password, ...): open the link on the phone, or type the key by hand. Keep it secret: anyone who has it can make the codes."
+msgstr "これを認証アプリ（Google Authenticator、Microsoft Authenticator、Aegis、1Password など）に追加してください：スマートフォンでリンクを開くか、キーを手入力します。秘密にしてください：これを持つ人は誰でもコードを作れます。"
+
+msgid "Open in the authenticator app"
+msgstr "認証アプリで開く"
+
+msgid "Authenticator app (2FA code)"
+msgstr "認証アプリ（2FA コード）"
+
+msgid "NFC tap"
+msgstr "NFC タッチ"
+
+msgid "NFC code"
+msgstr "NFC コード"
+
+msgid "After the password, a login can also ask for a phone held to the device (NFC tap), for a one-time code the phone reads from the NFC tag, or for the code of an authenticator app. Off by default. The serial console and adb never ask."
+msgstr "パスワードの後に、デバイスにかざしたスマートフォン（NFC タッチ）、スマートフォンが NFC タグから読む使い捨てコード、または認証アプリのコードをログインで求めることができます。既定ではオフ。シリアルコンソールと adb は決して求めません。"
+
+msgid "This device has no NFC tag: only the authenticator app."
+msgstr "このデバイスには NFC タグがありません：認証アプリのみです。"
+
+msgid "Method"
+msgstr "方式"
+
+msgid "To change the method, turn the SSH and LuCI logins off first."
+msgstr "方式を変えるには、先に SSH と LuCI のログイン保護をオフにしてください。"
+
+msgid "on the internet (kaandikec.com)"
+msgstr "インターネット上（kaandikec.com）"
+
+msgid "on this device (no internet needed)"
+msgstr "このデバイス上（インターネット不要）"
+
+msgid "The phone shows the code"
+msgstr "スマートフォンがコードを表示する場所"
+
+msgid "Show the 2FA key"
+msgstr "2FA キーを表示"
+
+msgid "Create the 2FA key"
+msgstr "2FA キーを作成"
+
+msgid "New 2FA key"
+msgstr "新しい 2FA キー"
+
+msgid "Make a new 2FA key?"
+msgstr "新しい 2FA キーを作成しますか？"
+
+msgid "The app then needs the new key; codes of the old one stop working."
+msgstr "アプリに新しいキーが必要になり、古いキーのコードは使えなくなります。"
+
+msgid "Turn off"
+msgstr "オフにする"
+
+msgid "Turn on"
+msgstr "オンにする"
+
+msgid "Type a current code of your authenticator app first."
+msgstr "先に認証アプリの現在のコードを入力してください。"
+
+msgid "on"
+msgstr "オン"
+
+msgid "off"
+msgstr "オフ"
+
+msgid "Where it applies"
+msgstr "適用先"
+
+msgid "Code of the app, to turn on"
+msgstr "認証アプリのコード（オンにするため）"
+
+msgid "SSH logins"
+msgstr "SSH ログイン"
+
+msgid "LuCI logins"
+msgstr "LuCI ログイン"
+
+msgid "LuCI logins are on but not in force (a package upgrade replaced LuCI or rpcd files); it is put back within two minutes."
+msgstr "LuCI のログイン保護はオンですが有効ではありません（パッケージの更新で LuCI または rpcd のファイルが置き換えられました）。2 分以内に元に戻ります。"
+
+msgid "Reset pin"
+msgstr "リセットボタン"
+
+msgid "Held 10 seconds with a pin: the settings go back to the release's (network, Wi-Fi, LuCI, the login protection; the password too), then the device restarts. Yours are kept aside: mu300-reset undo brings them back. Pressed 5 times: the device restarts into Android. Files, installed packages and the VPN settings stay."
+msgstr "ピンで10秒長押し: 設定はリリースの設定に戻り（ネットワーク、Wi-Fi、LuCI、ログイン保護、パスワードも）、その後デバイスが再起動します。あなたの設定は別に保存されます: mu300-reset undo で元に戻せます。5回押す: デバイスが Android で再起動します。ファイル、インストール済みパッケージ、VPN の設定はそのまま残ります。"
+
+msgid "Anyone holding the device can use the pin to get past the password and the login protection. Turn it off if that matters more than a way back in."
+msgstr "デバイスを手にした人は誰でも、このボタンでパスワードとログイン保護を回避できます。戻る手段よりもそれが重要なら、オフにしてください。"
 
 msgid "Configure how this plugin connects to the current Unisoc OpenWrt platform. Changes do not require editing the dashboard, AT, locks or SMS pages."
 msgstr "このプラグインが現在の Unisoc OpenWrt プラットフォームに接続する方法を設定します。変更してもダッシュボード、AT、ロック、SMS の各ページを編集する必要はありません。"
@@ -2390,8 +2573,17 @@ msgstr "このページは HTTPS で開かれていますが、ターミナル�
 msgid "The data usage could not be read"
 msgstr "データ使用量を読み取れませんでした"
 
-msgid "Today"
-msgstr "今日"
+msgid "Year"
+msgstr "年"
+
+msgid "Month"
+msgstr "月"
+
+msgid "Used"
+msgstr "使用量"
+
+msgid "Days left this year"
+msgstr "今年の残り日数"
 
 msgid "Days left in this cycle"
 msgstr "期間の残り日数"
@@ -2411,11 +2603,17 @@ msgstr "月間上限"
 msgid "%s, warning at %d%%"
 msgstr "%s、%d%% で警告"
 
+msgid "Yearly cap"
+msgstr "年間上限"
+
 msgid "Daily quota"
 msgstr "1日の上限"
 
 msgid "The monthly cap is reached: mobile data was turned off. It comes back on when the next cycle starts."
 msgstr "月間上限に達しました: モバイルデータをオフにしました。次の期間が始まるとオンに戻ります。"
+
+msgid "The yearly cap is reached: mobile data was turned off. It comes back on when the next year starts."
+msgstr "年間上限に達しました: モバイルデータをオフにしました。次の年度が始まるとオンに戻ります。"
 
 msgid "The daily quota is reached: mobile data was turned off. It comes back on at midnight."
 msgstr "1日の上限に達しました: モバイルデータをオフにしました。午前0時に再びオンになります。"
@@ -2483,6 +2681,15 @@ msgstr "1日の上限でモバイルデータをオフにする"
 msgid "When today reaches the daily quota, mobile data is turned off until midnight, the quota is raised or this is turned off again. Turning mobile data back on by hand keeps it on until the next reboot."
 msgstr "今日の使用量が1日の上限に達すると、午前0時まで、上限を引き上げるまで、またはこれをオフにするまでモバイルデータをオフにします。手動でモバイルデータをオンにすると、次の再起動までオンのままです。"
 
+msgid "What the operator shows as left is used: the count is corrected to the cap minus it."
+msgstr "通信事業者が残りとして表示する量は使用済みとして扱われます: カウントは上限からその値を引いた値に補正されます。"
+
+msgid "Turn mobile data off at the yearly cap"
+msgstr "年間上限でモバイルデータをオフにする"
+
+msgid "When this year reaches the yearly cap, mobile data is turned off: no internet through the operator until the next year starts, the yearly cap is raised or this is turned off again. Turning mobile data back on by hand keeps it on until the next reboot."
+msgstr "今年が年間上限に達するとモバイルデータをオフにします: 次の年度が始まる、年間上限を上げる、またはこの設定をオフにするまで、通信事業者経由のインターネットは使えません。手動でモバイルデータをオンに戻すと、次の再起動までオンのままです。"
+
 msgid "Both ways"
 msgstr "上下合計"
 
@@ -2501,9 +2708,6 @@ msgstr "カウントを消去"
 msgid "Every day and billing cycle counted so far is forgotten. Counting goes on from now."
 msgstr "これまでに計上したすべての日と請求期間を消去します。今から計上を続けます。"
 
-msgid "Billing cycle and cap"
-msgstr "請求期間と上限"
-
 msgid "A billing cycle starts on day"
 msgstr "請求期間の開始日"
 
@@ -2513,11 +2717,20 @@ msgstr "31: 毎月の最終日"
 msgid "Monthly cap (GB, 0: none)"
 msgstr "月間上限 (GB、0: なし)"
 
-msgid "Warning at this percentage of the cap"
-msgstr "上限のこのパーセントで警告"
+msgid "Warning at this percentage of the cap and the yearly cap"
+msgstr "上限と年間上限のこのパーセントで警告"
 
 msgid "Daily quota (GB, 0: none)"
 msgstr "1日の上限 (GB、0: なし)"
+
+msgid "Yearly cap (GB, 0: none)"
+msgstr "年間上限 (GB、0: なし)"
+
+msgid "A billing year starts on (MM-DD)"
+msgstr "請求年度の開始日 (MM-DD)"
+
+msgid "For example 01-01; 02-29 is 02-28 in a common year."
+msgstr "例: 01-01。02-29 は平年では 02-28 です。"
 
 msgid "The cap and the daily quota count"
 msgstr "上限と1日の上限の計量方法"
@@ -2530,6 +2743,18 @@ msgstr "今回の期間のこれまでの使用量 (GB)"
 
 msgid "What the operator shows for this cycle (for example when counting started in the middle of it); the count is corrected to it."
 msgstr "通信事業者が今回の期間について表示している量 (例えば期間の途中で計上を始めた場合)。カウントがこの値に補正されます。"
+
+msgid "Used so far this year (GB)"
+msgstr "今年のこれまでの使用量 (GB)"
+
+msgid "Left in this cycle as the operator shows it (GB)"
+msgstr "通信事業者の表示どおりの今回の期間の残り (GB)"
+
+msgid "Left this year as the operator shows it (GB)"
+msgstr "通信事業者の表示どおりの今年の残り (GB)"
+
+msgid "Billing cycle and cap"
+msgstr "請求期間と上限"
 
 msgid "Current setting"
 msgstr "現在の設定"
@@ -2560,9 +2785,6 @@ msgstr "%d に設定"
 
 msgid "Enter a number from 1 to 255"
 msgstr "1 から 255 までの数値を入力してください"
-
-msgid "Turn off"
-msgstr "オフにする"
 
 msgid "64 makes every packet leave like the device's own traffic"
 msgstr "64 にすると、すべてのパケットがデバイス自身の通信と同じように送出されます"
@@ -3083,9 +3305,6 @@ msgstr "キルスイッチをオンにしますか?"
 msgid "Turn the kill switch off?"
 msgstr "キルスイッチをオフにしますか?"
 
-msgid "Turn on"
-msgstr "オンにする"
-
 msgid "unknown"
 msgstr "不明"
 
@@ -3540,6 +3759,9 @@ msgstr "ダッシュボード情報の取得に失敗しました"
 msgid "The modem is restarting (network locks or a SIM switch): no live signal right now"
 msgstr "The modem is restarting (network locks or a SIM switch): no live signal right now"
 
+msgid "The modem channels are busy with other readings; the live signal follows shortly"
+msgstr "モデムのチャネルが他の読み取りで使用中です。ライブ信号はまもなく表示されます"
+
 msgid "Live signal read failed"
 msgstr "ライブ信号の読み取りに失敗しました"
 
@@ -3667,6 +3889,9 @@ msgstr "無効な USB ネットワークモード"
 msgid "Invalid USB network scope"
 msgstr "無効な USB ネットワークの適用範囲"
 
+msgid "Invalid USB network name"
+msgstr "USB ネットワーク名が無効です"
+
 msgid "Unknown USB setting"
 msgstr "不明な USB 設定"
 
@@ -3768,6 +3993,21 @@ msgstr "パッケージアダプターから有効な応答がありません"
 
 msgid "Invalid packages operation"
 msgstr "無効なパッケージ操作"
+
+msgid "Login protection is not available on this system"
+msgstr "このシステムではログイン保護を使えません"
+
+msgid "Invalid request"
+msgstr "無効な要求"
+
+msgid "The setting could not be saved"
+msgstr "設定を保存できませんでした"
+
+msgid "Not enabled: not a current code of the app"
+msgstr "オンにできません：アプリの現在のコードではありません"
+
+msgid "The 2FA secret could not be made or read"
+msgstr "2FA キーを作成または読み取れませんでした"
 
 msgid "The sizes parameter must be 0 or 1"
 msgstr "sizes パラメーターは 0 か 1 でなければなりません"
@@ -3955,9 +4195,6 @@ msgstr "mu300-extra はこのシステムにありません"
 msgid "Unknown VPN setting"
 msgstr "不明な VPN 設定"
 
-msgid "The setting could not be saved"
-msgstr "設定を保存できませんでした"
-
 msgid "The number of lines is 1 to 1000"
 msgstr "行数は 1〜1000 です"
 
@@ -3976,6 +4213,9 @@ msgstr "無線が設定に従いませんでした"
 
 msgid "The data roaming setting could not be saved"
 msgstr "データローミングの設定を保存できませんでした"
+
+msgid "The hotspot country could not be set"
+msgstr "ホットスポットの国を設定できませんでした"
 
 msgid "The hotspot setting is saved, but the wireless reload failed"
 msgstr "ホットスポット設定は保存されましたが、無線の再読み込みに失敗しました"
@@ -4333,33 +4573,3 @@ msgstr "このファイルはインストール済みのものより古いです
 
 msgid "The release source was not changed"
 msgstr "リリース元は変更されませんでした"
-
-msgid "No SIM card"
-msgstr "SIM カードなし"
-
-msgid "Roaming now"
-msgstr "現在ローミング中"
-
-msgid "Home network"
-msgstr "ホームネットワーク"
-
-msgid "The modem channels are busy with other readings; the live signal follows shortly"
-msgstr "モデムのチャネルが他の読み取りで使用中です。ライブ信号はまもなく表示されます"
-
-msgid "Name on a Linux computer"
-msgstr "Linux コンピューターでの名前"
-
-msgid "usb0 (the default)"
-msgstr "usb0（既定）"
-
-msgid "eth0, as with Android"
-msgstr "eth0（Android と同じ）"
-
-msgid "NCM + RNDIS: one cable that works on old and new Windows, macOS and Linux. Newer Windows and Linux show two network adapters. A kernel without RNDIS makes NCM alone."
-msgstr "NCM + RNDIS: 新旧の Windows、macOS、Linux で使える 1 本のケーブル。新しい Windows と Linux ではネットワークアダプターが 2 つ表示されます。RNDIS のないカーネルでは NCM のみになります。"
-
-msgid "eth0: the computer gets an address from the maker's range, as Android gives it, and Linux names the link eth0 rather than usb0. Windows and macOS are not affected."
-msgstr "eth0: コンピューターは Android と同じくメーカーの範囲のアドレスを受け取り、Linux は接続を usb0 ではなく eth0 と名付けます。Windows と macOS には影響しません。"
-
-msgid "Invalid USB network name"
-msgstr "USB ネットワーク名が無効です"

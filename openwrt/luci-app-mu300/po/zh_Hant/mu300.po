@@ -82,6 +82,12 @@ msgstr "設定"
 msgid "Logs"
 msgstr "記錄"
 
+msgid "Security"
+msgstr "安全性"
+
+msgid "Login protection"
+msgstr "登入保護"
+
 msgid "Packages after an update"
 msgstr "更新後的套件"
 
@@ -150,6 +156,15 @@ msgstr "確定"
 
 msgid "Cancel"
 msgstr "取消"
+
+msgid "Hotspot country"
+msgstr "熱點國家/地區"
+
+msgid "The country sets which channels and widths the hotspot may use. Its channel goes back to automatic; a country with no 5 GHz channel outside DFS moves it to 2.4 GHz. Devices on the hotspot are disconnected for a moment."
+msgstr "國家/地區決定熱點可使用的頻道和頻寬。頻道將恢復為自動；在 DFS 之外沒有 5 GHz 頻道的國家/地區會將熱點切換到 2.4 GHz。熱點上的裝置會短暫中斷。"
+
+msgid "Apply"
+msgstr "套用"
 
 msgid "%d s"
 msgstr "%d 秒"
@@ -649,11 +664,26 @@ msgstr "永久"
 msgid "Enable selected protocol"
 msgstr "啟用所選協定"
 
+msgid "Name on a Linux computer"
+msgstr "在 Linux 電腦上的名稱"
+
+msgid "usb0 (the default)"
+msgstr "usb0（預設）"
+
+msgid "eth0, as with Android"
+msgstr "eth0，與 Android 相同"
+
 msgid "Save; apply after reboot"
 msgstr "儲存，重新開機後套用"
 
 msgid "NCM is the default. Windows does not natively support ECM; RNDIS changes enumeration. With Enable selected protocol off, only your choice is saved. Next reboot only applies once, then returns to NCM."
 msgstr "預設為 NCM。Windows 未原生支援 ECM；RNDIS 會改變列舉方式。關閉「啟用所選協定」時只會儲存選擇；「僅限下次重新開機」只套用一次，之後恢復為 NCM。"
+
+msgid "NCM + RNDIS: one cable that works on old and new Windows, macOS and Linux. Newer Windows and Linux show two network adapters. A kernel without RNDIS makes NCM alone."
+msgstr "NCM + RNDIS：一條傳輸線即可用於新舊 Windows、macOS 與 Linux。較新的 Windows 與 Linux 會顯示兩個網路介面卡。沒有 RNDIS 的核心只建立 NCM。"
+
+msgid "eth0: the computer gets an address from the maker's range, as Android gives it, and Linux names the link eth0 rather than usb0. Windows and macOS are not affected."
+msgstr "eth0：電腦取得廠商位址範圍內的位址（與 Android 相同），Linux 會將連線命名為 eth0 而非 usb0。Windows 與 macOS 不受影響。"
 
 msgid "USB adapters"
 msgstr "USB 網路卡"
@@ -675,9 +705,6 @@ msgstr "預設佇列"
 
 msgid "TCP congestion control"
 msgstr "TCP 壅塞控制"
-
-msgid "Apply"
-msgstr "套用"
 
 msgid "Mainly affects new TCP connections made by this device. Forwarded hotspot and USB client connections do not automatically use BBR."
 msgstr "主要影響裝置自身新建的 TCP 連線；不會將熱點或 USB 轉發的用戶端連線統一改為 BBR。"
@@ -835,8 +862,8 @@ msgstr "表單（URL 編碼）"
 msgid "Plain text"
 msgstr "純文字"
 
-msgid "Also {sim} (SIM 1 or SIM 2) and {kind} (sms, test or power)."
-msgstr "另有 {sim}（SIM 1 或 SIM 2）和 {kind}（sms、test 或 power）。"
+msgid "Also {sim} (SIM 1 or SIM 2) and {kind} (sms, test, power or call)."
+msgstr "另有 {sim}（SIM 1 或 SIM 2）和 {kind}（sms、test、power 或 call）。"
 
 msgid "Received messages are sent on as they reach the SMS pool. A failed delivery is retried after 30 s, then after twice as long each time (an hour at most), ten times in all."
 msgstr "收到的簡訊進入簡訊池後即被轉寄。傳送失敗時 30 秒後重試，之後每次間隔加倍（最長一小時），共十次。"
@@ -873,6 +900,15 @@ msgstr "電量與充電提醒"
 
 msgid "A message to every target when the battery passes 5, 20, 40, 60, 80 or 100 % and when the charger is plugged in or out."
 msgstr "電量經過 5、20、40、60、80 或 100 % 時，以及插上或拔下充電器時，向每個目標傳送一則訊息。"
+
+msgid "Calls"
+msgstr "來電"
+
+msgid "Call notices"
+msgstr "來電通知"
+
+msgid "A message to every target when a call comes in, when it is missed and when an answered call ends. {sender} is the caller's number; the sender filters apply to it. The device checks for calls every 3 seconds while this is on."
+msgstr "有來電、來電未接以及已接通的通話結束時，向每個已開啟的目標傳送一則訊息。{sender} 為來電號碼，寄件人篩選規則同樣適用。開啟期間，裝置每 3 秒檢查一次來電。"
 
 msgid "Webhook"
 msgstr "Webhook"
@@ -931,9 +967,6 @@ msgstr "郵件伺服器"
 msgid "Port"
 msgstr "連接埠"
 
-msgid "Security"
-msgstr "安全性"
-
 msgid "User name"
 msgstr "使用者名稱"
 
@@ -981,6 +1014,9 @@ msgstr "清空"
 
 msgid "Test"
 msgstr "測試"
+
+msgid "Call"
+msgstr "來電"
 
 msgid "Delivery log"
 msgstr "傳送記錄"
@@ -1057,17 +1093,32 @@ msgstr "可寫入"
 msgid "This boot image cannot change the boot"
 msgstr "目前開機映像不支援變更開機設定"
 
+msgid "Remaining this year"
+msgstr "本年度剩餘"
+
+msgid "Remaining this cycle"
+msgstr "本週期剩餘"
+
 msgid "%s of %s"
 msgstr "%s / %s"
+
+msgid "The yearly cap is reached"
+msgstr "已達到年度流量上限"
 
 msgid "The monthly cap is reached"
 msgstr "已達到每月流量上限"
 
+msgid "%d%% of the yearly cap is used"
+msgstr "已用年度上限的 %d%%"
+
 msgid "%d%% of the monthly cap is used"
 msgstr "已用每月上限的 %d%%"
 
-msgid "This billing cycle"
-msgstr "本計費週期"
+msgid "Used this year"
+msgstr "本年度已用"
+
+msgid "Used this cycle"
+msgstr "本週期已用"
 
 msgid "Link & traffic"
 msgstr "連結與流量"
@@ -1084,8 +1135,8 @@ msgstr "累計接收"
 msgid "Total sent"
 msgstr "累計傳送"
 
-msgid "Used today"
-msgstr "今日已用"
+msgid "Today"
+msgstr "今天"
 
 msgid "SIM source"
 msgstr "SIM 來源"
@@ -1345,6 +1396,9 @@ msgstr "使用中"
 msgid "Uptime %s"
 msgstr "已運作 %s"
 
+msgid "No SIM card"
+msgstr "未插卡"
+
 msgid "Radio off"
 msgstr "射頻已關閉"
 
@@ -1398,6 +1452,12 @@ msgstr "允許"
 
 msgid "Off"
 msgstr "關"
+
+msgid "Roaming now"
+msgstr "目前漫遊"
+
+msgid "Home network"
+msgstr "本地網路"
 
 msgid "LTE anchor"
 msgstr "LTE 錨點"
@@ -1789,6 +1849,30 @@ msgstr "這會移除一個已不再安裝的套件的 DNS 轉發。如果沒有�
 msgid "Repair DNS"
 msgstr "修復 DNS"
 
+msgid "Unsigned packages"
+msgstr "未簽署套件"
+
+msgid "OpenWrt installs only packages signed by a key the device trusts. Allowing unsigned packages lets System > Software install a package file you upload, or one from a feed without a signature; only do this for packages from a source you trust."
+msgstr "OpenWrt 只安裝由裝置信任的金鑰簽署的套件。允許未簽署套件後，系統 > 軟體可以安裝你上傳的套件檔案或來自無簽章來源的套件；僅對來自可信來源的套件這樣做。"
+
+msgid "Unsigned packages are allowed"
+msgstr "已允許未簽署套件"
+
+msgid "Only signed packages (default)"
+msgstr "僅已簽署套件（預設）"
+
+msgid "Allow signed packages only"
+msgstr "僅允許已簽署套件"
+
+msgid "Allow unsigned packages"
+msgstr "允許未簽署套件"
+
+msgid "Allow unsigned packages?"
+msgstr "允許未簽署套件？"
+
+msgid "A package without a valid signature can contain anything, and it runs as root. Allow it only while you install a package you trust, and switch it off again afterwards."
+msgstr "沒有有效簽章的套件可能包含任何內容，並以 root 身分執行。僅在安裝你信任的套件時允許，完成後請再次關閉。"
+
 msgid "Packages installed on the device are not part of a release image. An update writes them down, and the new system installs them again at its first boot, once it is online. Until a package is back its settings are set aside."
 msgstr "裝置上自行安裝的套件不屬於發行映像。更新會記錄它們，新系統在首次開機並連網後會重新安裝。套件恢復之前，其設定會被暫存。"
 
@@ -2028,6 +2112,105 @@ msgstr "閒置時的指示燈"
 
 msgid "Ignored lines in power.conf: %s"
 msgstr "power.conf 中被忽略的行：%s"
+
+msgid "Hold a phone to the device now (within a minute)."
+msgstr "請現在把手機靠近裝置（一分鐘內）。"
+
+msgid "Enabled."
+msgstr "已開啟。"
+
+msgid "Not enabled: no tap was seen."
+msgstr "未開啟：未偵測到碰觸。"
+
+msgid "Add this to your authenticator app (Google Authenticator, Microsoft Authenticator, Aegis, 1Password, ...): open the link on the phone, or type the key by hand. Keep it secret: anyone who has it can make the codes."
+msgstr "將此加入你的驗證器應用程式（Google Authenticator、Microsoft Authenticator、Aegis、1Password 等）：在手機上開啟連結，或手動輸入金鑰。請妥善保密：任何擁有它的人都能產生驗證碼。"
+
+msgid "Open in the authenticator app"
+msgstr "在驗證器應用程式中開啟"
+
+msgid "Authenticator app (2FA code)"
+msgstr "驗證器應用程式（2FA 驗證碼）"
+
+msgid "NFC tap"
+msgstr "NFC 碰觸"
+
+msgid "NFC code"
+msgstr "NFC 碼"
+
+msgid "After the password, a login can also ask for a phone held to the device (NFC tap), for a one-time code the phone reads from the NFC tag, or for the code of an authenticator app. Off by default. The serial console and adb never ask."
+msgstr "輸入密碼後，登入還可以要求把手機靠近裝置（NFC 碰觸）、輸入手機從 NFC 標籤讀取的一次性碼，或輸入驗證器應用程式的驗證碼。預設關閉。序列主控台和 adb 從不要求。"
+
+msgid "This device has no NFC tag: only the authenticator app."
+msgstr "此裝置沒有 NFC 標籤：只能使用驗證器應用程式。"
+
+msgid "Method"
+msgstr "方式"
+
+msgid "To change the method, turn the SSH and LuCI logins off first."
+msgstr "要變更方式，請先關閉 SSH 和 LuCI 登入保護。"
+
+msgid "on the internet (kaandikec.com)"
+msgstr "在網際網路上（kaandikec.com）"
+
+msgid "on this device (no internet needed)"
+msgstr "在本裝置上（不需網際網路）"
+
+msgid "The phone shows the code"
+msgstr "手機在此顯示驗證碼"
+
+msgid "Show the 2FA key"
+msgstr "顯示 2FA 金鑰"
+
+msgid "Create the 2FA key"
+msgstr "建立 2FA 金鑰"
+
+msgid "New 2FA key"
+msgstr "新的 2FA 金鑰"
+
+msgid "Make a new 2FA key?"
+msgstr "要建立新的 2FA 金鑰嗎？"
+
+msgid "The app then needs the new key; codes of the old one stop working."
+msgstr "應用程式需要新的金鑰；舊金鑰的驗證碼將失效。"
+
+msgid "Turn off"
+msgstr "關閉"
+
+msgid "Turn on"
+msgstr "開啟"
+
+msgid "Type a current code of your authenticator app first."
+msgstr "請先輸入驗證器應用程式目前的驗證碼。"
+
+msgid "on"
+msgstr "開"
+
+msgid "off"
+msgstr "關"
+
+msgid "Where it applies"
+msgstr "適用範圍"
+
+msgid "Code of the app, to turn on"
+msgstr "驗證器應用程式的驗證碼（用於開啟）"
+
+msgid "SSH logins"
+msgstr "SSH 登入"
+
+msgid "LuCI logins"
+msgstr "LuCI 登入"
+
+msgid "LuCI logins are on but not in force (a package upgrade replaced LuCI or rpcd files); it is put back within two minutes."
+msgstr "LuCI 登入保護已開啟但未生效（套件升級取代了 LuCI 或 rpcd 檔案）；兩分鐘內會恢復。"
+
+msgid "Reset pin"
+msgstr "重設孔"
+
+msgid "Held 10 seconds with a pin: the settings go back to the release's (network, Wi-Fi, LuCI, the login protection; the password too), then the device restarts. Yours are kept aside: mu300-reset undo brings them back. Pressed 5 times: the device restarts into Android. Files, installed packages and the VPN settings stay."
+msgstr "用針按住 10 秒：設定恢復為該版本的設定（網路、Wi-Fi、LuCI、登入保護；密碼也一樣），然後裝置重新啟動。您的設定會另存：mu300-reset undo 可將其還原。按 5 次：裝置重新啟動進入 Android。檔案、已安裝的套件和 VPN 設定保持不變。"
+
+msgid "Anyone holding the device can use the pin to get past the password and the login protection. Turn it off if that matters more than a way back in."
+msgstr "任何拿到裝置的人都可以用重設孔繞過密碼和登入保護。如果這比保留一條回復之路更重要，請將其關閉。"
 
 msgid "Configure how this plugin connects to the current Unisoc OpenWrt platform. Changes do not require editing the dashboard, AT, locks or SMS pages."
 msgstr "設定此外掛程式如何介接目前的紫光展銳（Unisoc）OpenWrt 平台。變更後不需修改儀表板、AT、鎖定或簡訊頁面。"
@@ -2385,8 +2568,17 @@ msgstr "此頁面透過 HTTPS 開啟，而終端機在區域網路上透過 HTTP
 msgid "The data usage could not be read"
 msgstr "無法讀取流量統計"
 
-msgid "Today"
-msgstr "今天"
+msgid "Year"
+msgstr "年"
+
+msgid "Month"
+msgstr "月"
+
+msgid "Used"
+msgstr "已用"
+
+msgid "Days left this year"
+msgstr "本年度剩餘天數"
 
 msgid "Days left in this cycle"
 msgstr "本週期剩餘天數"
@@ -2406,11 +2598,17 @@ msgstr "每月上限"
 msgid "%s, warning at %d%%"
 msgstr "%s，%d%% 時提醒"
 
+msgid "Yearly cap"
+msgstr "年度上限"
+
 msgid "Daily quota"
 msgstr "每日額度"
 
 msgid "The monthly cap is reached: mobile data was turned off. It comes back on when the next cycle starts."
 msgstr "已達到每月流量上限：行動數據已關閉，下一個週期開始時自動恢復。"
+
+msgid "The yearly cap is reached: mobile data was turned off. It comes back on when the next year starts."
+msgstr "已達到年度流量上限：行動數據已關閉，下一個計費年度開始時自動恢復。"
 
 msgid "The daily quota is reached: mobile data was turned off. It comes back on at midnight."
 msgstr "已達每日額度：行動數據已關閉，午夜後自動恢復。"
@@ -2478,6 +2676,15 @@ msgstr "達到每日額度時關閉行動數據"
 msgid "When today reaches the daily quota, mobile data is turned off until midnight, the quota is raised or this is turned off again. Turning mobile data back on by hand keeps it on until the next reboot."
 msgstr "當天用量達到每日額度時，行動數據會關閉，直到午夜、額度調高或再次關閉此項。手動重新開啟行動數據後，它會保持開啟直到下次重新啟動。"
 
+msgid "What the operator shows as left is used: the count is corrected to the cap minus it."
+msgstr "電信業者顯示為剩餘的量按已用計：統計將校正為上限減去該值。"
+
+msgid "Turn mobile data off at the yearly cap"
+msgstr "達到年度上限時關閉行動數據"
+
+msgid "When this year reaches the yearly cap, mobile data is turned off: no internet through the operator until the next year starts, the yearly cap is raised or this is turned off again. Turning mobile data back on by hand keeps it on until the next reboot."
+msgstr "本計費年度達到年度上限時將關閉行動數據：在下一個計費年度開始、提高年度上限或關閉此選項之前，無法透過電信業者上網。手動重新開啟行動數據後，它會保持開啟直到下次重新啟動。"
+
 msgid "Both ways"
 msgstr "上下行合計"
 
@@ -2496,9 +2703,6 @@ msgstr "清除統計"
 msgid "Every day and billing cycle counted so far is forgotten. Counting goes on from now."
 msgstr "迄今統計的所有日期和計費週期都將被清除，從現在起重新統計。"
 
-msgid "Billing cycle and cap"
-msgstr "計費週期與上限"
-
 msgid "A billing cycle starts on day"
 msgstr "計費週期開始於每月第幾天"
 
@@ -2508,11 +2712,20 @@ msgstr "31：每月最後一天"
 msgid "Monthly cap (GB, 0: none)"
 msgstr "每月上限（GB，0 表示無）"
 
-msgid "Warning at this percentage of the cap"
-msgstr "達到上限的此百分比時提醒"
+msgid "Warning at this percentage of the cap and the yearly cap"
+msgstr "達到上限和年度上限的此百分比時提醒"
 
 msgid "Daily quota (GB, 0: none)"
 msgstr "每日額度（GB，0 表示無）"
+
+msgid "Yearly cap (GB, 0: none)"
+msgstr "年度上限（GB，0 表示無）"
+
+msgid "A billing year starts on (MM-DD)"
+msgstr "計費年度開始於（MM-DD）"
+
+msgid "For example 01-01; 02-29 is 02-28 in a common year."
+msgstr "例如 01-01；02-29 在平年中為 02-28。"
 
 msgid "The cap and the daily quota count"
 msgstr "套餐計量方式"
@@ -2525,6 +2738,18 @@ msgstr "本週期已用（GB）"
 
 msgid "What the operator shows for this cycle (for example when counting started in the middle of it); the count is corrected to it."
 msgstr "電信業者顯示的本週期用量（例如統計從週期中途開始時），統計將據此校正。"
+
+msgid "Used so far this year (GB)"
+msgstr "本年度已用（GB）"
+
+msgid "Left in this cycle as the operator shows it (GB)"
+msgstr "本週期按電信業者顯示的剩餘（GB）"
+
+msgid "Left this year as the operator shows it (GB)"
+msgstr "本年度按電信業者顯示的剩餘（GB）"
+
+msgid "Billing cycle and cap"
+msgstr "計費週期與上限"
 
 msgid "Current setting"
 msgstr "目前設定"
@@ -2555,9 +2780,6 @@ msgstr "設為 %d"
 
 msgid "Enter a number from 1 to 255"
 msgstr "請輸入 1 到 255 之間的數字"
-
-msgid "Turn off"
-msgstr "關閉"
 
 msgid "64 makes every packet leave like the device's own traffic"
 msgstr "64 讓每個封包都像裝置本身的流量一樣送出"
@@ -3078,9 +3300,6 @@ msgstr "開啟斷網保護？"
 msgid "Turn the kill switch off?"
 msgstr "關閉斷網保護？"
 
-msgid "Turn on"
-msgstr "開啟"
-
 msgid "unknown"
 msgstr "未知"
 
@@ -3534,6 +3753,9 @@ msgstr "取得儀表板資訊失敗"
 msgid "The modem is restarting (network locks or a SIM switch): no live signal right now"
 msgstr "數據機正在重新啟動（網路鎖定或 SIM 切換）：暫時沒有即時訊號"
 
+msgid "The modem channels are busy with other readings; the live signal follows shortly"
+msgstr "模組通道正被其他讀取佔用，即時訊號稍後更新"
+
 msgid "Live signal read failed"
 msgstr "讀取即時訊號失敗"
 
@@ -3660,6 +3882,9 @@ msgstr "USB 網路模式無效"
 msgid "Invalid USB network scope"
 msgstr "USB 網路生效範圍無效"
 
+msgid "Invalid USB network name"
+msgstr "無效的 USB 網路名稱"
+
 msgid "Unknown USB setting"
 msgstr "未知的 USB 設定"
 
@@ -3761,6 +3986,21 @@ msgstr "套件轉接器沒有傳回有效回覆"
 
 msgid "Invalid packages operation"
 msgstr "無效的套件操作"
+
+msgid "Login protection is not available on this system"
+msgstr "此系統不提供登入保護"
+
+msgid "Invalid request"
+msgstr "無效的要求"
+
+msgid "The setting could not be saved"
+msgstr "無法儲存設定"
+
+msgid "Not enabled: not a current code of the app"
+msgstr "未開啟：不是應用程式目前的驗證碼"
+
+msgid "The 2FA secret could not be made or read"
+msgstr "無法建立或讀取 2FA 金鑰"
 
 msgid "The sizes parameter must be 0 or 1"
 msgstr "sizes 參數必須為 0 或 1"
@@ -3948,9 +4188,6 @@ msgstr "此系統上沒有 mu300-extra"
 msgid "Unknown VPN setting"
 msgstr "未知的 VPN 設定"
 
-msgid "The setting could not be saved"
-msgstr "無法儲存設定"
-
 msgid "The number of lines is 1 to 1000"
 msgstr "行數必須在 1 到 1000 之間"
 
@@ -3969,6 +4206,9 @@ msgstr "射頻未按設定生效"
 
 msgid "The data roaming setting could not be saved"
 msgstr "無法儲存數據漫遊設定"
+
+msgid "The hotspot country could not be set"
+msgstr "無法設定熱點國家/地區"
 
 msgid "The hotspot setting is saved, but the wireless reload failed"
 msgstr "熱點設定已儲存，但套用失敗，請重試"
@@ -4326,33 +4566,3 @@ msgstr "此檔案比已安裝的版本舊：需要確認"
 
 msgid "The release source was not changed"
 msgstr "發行來源未變更"
-
-msgid "No SIM card"
-msgstr "未插卡"
-
-msgid "Roaming now"
-msgstr "目前漫遊"
-
-msgid "Home network"
-msgstr "本地網路"
-
-msgid "The modem channels are busy with other readings; the live signal follows shortly"
-msgstr "模組通道正被其他讀取佔用，即時訊號稍後更新"
-
-msgid "Name on a Linux computer"
-msgstr "在 Linux 電腦上的名稱"
-
-msgid "usb0 (the default)"
-msgstr "usb0（預設）"
-
-msgid "eth0, as with Android"
-msgstr "eth0，與 Android 相同"
-
-msgid "NCM + RNDIS: one cable that works on old and new Windows, macOS and Linux. Newer Windows and Linux show two network adapters. A kernel without RNDIS makes NCM alone."
-msgstr "NCM + RNDIS：一條傳輸線即可用於新舊 Windows、macOS 與 Linux。較新的 Windows 與 Linux 會顯示兩個網路介面卡。沒有 RNDIS 的核心只建立 NCM。"
-
-msgid "eth0: the computer gets an address from the maker's range, as Android gives it, and Linux names the link eth0 rather than usb0. Windows and macOS are not affected."
-msgstr "eth0：電腦取得廠商位址範圍內的位址（與 Android 相同），Linux 會將連線命名為 eth0 而非 usb0。Windows 與 macOS 不受影響。"
-
-msgid "Invalid USB network name"
-msgstr "無效的 USB 網路名稱"

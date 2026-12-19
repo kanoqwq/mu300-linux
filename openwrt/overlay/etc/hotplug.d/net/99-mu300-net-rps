@@ -1,0 +1,18 @@
+#!/bin/sh
+# A sipa_eth*/usb*/rndis* that appears after boot gets its RPS mask (lib/mu300/net-rps.sh). Its queues can show up a
+# moment after the device: up to 10 s for them, in the background (hotplug waits for no one).
+[ "$ACTION" = add ] || exit 0
+case ${INTERFACE:-} in sipa_eth*|usb*|rndis*) ;; *) exit 0 ;; esac
+# packet steering switched off (Network > Global network options): nothing here either
+[ "$(uci -q get network.@globals[0].packet_steering)" != 0 ] || exit 0
+. /lib/mu300/net-rps.sh
+(
+	i=0
+	until [ -e "$MU300_SYS_NET/$INTERFACE/queues/rx-0/rps_cpus" ]; do
+		[ -e "$MU300_SYS_NET/$INTERFACE" ] && [ "$i" -lt 10 ] || exit 0
+		sleep 1; i=$((i + 1))
+	done
+	_mask=$(mu300_rps_mask)
+	mu300_rps_apply "$INTERFACE" "$_mask"
+	mu300_rps_log "hotplug $INTERFACE rps=$_mask"
+) </dev/null >/dev/null 2>&1 &

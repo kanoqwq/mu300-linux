@@ -5,7 +5,12 @@ could not read {1} from the device	无法从设备读取 {1}
 Checking host tools and device	正在检查电脑上的工具和设备
 {1} not found	未找到 {1}
 kernel outputs missing in {1} (run kernel/build-all.sh)	{1} 中缺少内核编译输出（请运行 kernel/build-all.sh）
-su does not work on the device	设备上的 su 无法使用
+checking root (su): if Magisk asks for Superuser rights on the device screen, tap Grant	正在检查 root 权限 (su)：如果设备屏幕上弹出 Magisk 的超级用户请求，请点击“授权 (Grant)”
+no root access: su does not work over adb on this device	没有 root 权限：此设备上通过 adb 无法使用 su
+The installer writes to partitions of the device, which only root can do. Fix this on the device, then run the installer again:	安装程序需要写入设备的分区，这只有 root 才能做到。请先在设备上按下面的方法处理，然后重新运行安装程序：
+Not rooted yet: in the Magisk app choose Install > Select and Patch a File, patch the boot image of this device, flash the result and reboot (rooting itself is not part of this project)	尚未 root：在 Magisk 应用中选择“安装 (Install)”>“选择并修补一个文件 (Select and Patch a File)”，修补本设备的 boot 镜像，刷入修补后的镜像并重启（root 本身不属于本项目）
+Already rooted: open Magisk > Superuser and allow Shell, and in Settings set Superuser access to Apps and ADB	已经 root：打开 Magisk > 超级用户 (Superuser)，允许“Shell”；再到设置中把“超级用户权限 (Superuser access)”设为“应用和 ADB (Apps and ADB)”
+Keep the screen on and unlocked: tap Grant when Magisk asks for Superuser rights (a request nobody answers is refused after about 10 seconds)	请保持设备亮屏并解锁：Magisk 请求超级用户权限时点击“授权 (Grant)”（无人响应的请求约 10 秒后会被拒绝）
 device: {1}	设备：{1}
 This does not look like a ZTE F50/MU300 or U30 Air. Continue anyway? (yes/no)	这看起来不是 ZTE F50/MU300 或 U30 Air。仍要继续吗？(是/否)
 Android runs from slot b, and release {1} cannot boot Linux from slot a; use {2} or newer	Android 从 b 槽运行，而版本 {1} 不能从 a 槽启动 Linux；请使用 {2} 或更新的版本
@@ -937,3 +942,11 @@ USB of Android: adb only for this run (was {1}; MTP can stall the connection, Wi
 Android kept its USB functions ({1}); going on with them	Android 保留了其 USB 功能（{1}）；继续使用这些功能
 the device did not come back on adb within {1} seconds after its USB was set to adb only: unplug it and plug it in again (or restart Android), then run this again (MU300_USB_ADB_ONLY=0 leaves the USB as it is)	USB 设为仅 adb 后，设备在 {1} 秒内没有重新出现在 adb 上：请拔下后重新插入（或重启 Android），然后再次运行（MU300_USB_ADB_ONLY=0 保持 USB 不变）
 USB of Android set back to {1}	Android 的 USB 已恢复为 {1}
+RESET PIN (the hole on the device), in Linux:	复位孔（设备上的小孔），在 Linux 中：
+  held 10 s: settings back to the release, then a restart; the password	  按住 10 秒：设置恢复为该版本的设置，然后重启；密码
+  is the default again: OpenWrt root has none (empty), Ubuntu ubuntu/ubuntu	  恢复为默认：OpenWrt root 无密码（空），Ubuntu ubuntu/ubuntu
+  pressed 5 times: restart into Android	  按 5 次：重启进入 Android
+  undo a reset: mu300-reset undo   turn the pin off: mu300-reset pin off	  撤销复位：mu300-reset undo   关闭复位孔：mu300-reset pin off
+Questions and help: the Telegram group of the project: {1}	提问与帮助：本项目的 Telegram 群组：{1}
+Questions, help and chat with other users are in the project's Telegram group.	提问、求助以及与其他用户交流，请到本项目的 Telegram 群组。
+Join the Telegram group	加入 Telegram 群组

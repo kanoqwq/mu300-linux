@@ -54,7 +54,9 @@ done
 # The PMIC's Type-C and BC1.2 detection (sc27xx_typec: port0, its partner and extcon; sprd_bc1p2), on by default as
 # on 5.4 (FINDINGS 234): udev loads them on Ubuntu, OpenWrt has only this. Where the kernel has them; with USB-C power
 # delivery on (mu300-usb pd on) the port controller has the Type-C block and sc27xx_typec does not bind.
-for m in sc27xx_typec sprd_bc1p2; do
+# leds-sc27xx-keypad (the F50's Wi-Fi LED, a keypad-backlight output) on 5.4: its alias is missing from
+# modules.alias, so nothing loads it (issue #508). Mainline has it built in, and then there is no file to find.
+for m in sc27xx_typec sprd_bc1p2 leds_sc27xx_keypad; do
     grep -q "^$m " /proc/modules && continue
     f=$(find "$M" -name "$m.ko" -o -name "$(echo "$m" | tr _ -).ko" 2>/dev/null | head -n 1)
     [ -n "$f" ] || continue

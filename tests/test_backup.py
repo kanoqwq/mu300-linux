@@ -515,7 +515,7 @@ class Luci(BackupCase):
         self.fwdconf.write_text('enabled=1\ntemplate={text}\\n-- {sender}\nallow=BANK*\nwebhook=1\n'
                                 'webhook_url=https://hook.example.com/hooksecret\nwebhook_format=json\nwebhook_body=\n'
                                 'webhook_expect=\nwebhook_header=Authorization: Bearer hdrsecret\nwebhook_secret=ppsecret\ntimeout=30\n'
-                                'power=1\ntelegram=0\ntelegram_token=\n'
+                                'power=1\ncalls=1\ntelegram=0\ntelegram_token=\n'
                                 'telegram_chat=\nemail=0\nemail_host=\nemail_port=587\nemail_tls=starttls\nemail_user=\n'
                                 'email_password=\nemail_from=\nemail_to=\nsms=0\nsms_number=\n')
         self.fwdconf.chmod(0o600)
@@ -533,6 +533,7 @@ class Luci(BackupCase):
             s = json.loads(out.read_text())['sections']
             self.assertEqual(s['locks'], {'lte': '1,3', 'cell': 'lte:100,69'})
             fw = s['sms_forward']
+            self.assertEqual((fw['power'], fw['calls']), (True, True))
             self.assertEqual((fw['enabled'], fw['template'], fw['webhook_url'], fw['webhook_headers']),
                              (True, '{text}\n-- {sender}', 'https://hook.example.com/hooksecret', 'Authorization: Bearer hdrsecret'))
             # the device changed since: other locks, forwarding off; the backup puts it back
@@ -632,6 +633,130 @@ class OpenWrtJqWithoutRegex(OpenWrt):
 
 
 class LuciJqWithoutRegex(Luci):
+    def setUp(self):
+        super().setUp()
+        self.stub('jq', NO_REGEX_JQ)
+
+
+class TrafficPool(BackupCase):
+    """the data usage count (mu300-traffic) as the traffic section: its settings, days and corrections out; in, checked
+    whole by mu300-traffic restore --check, then merged - a day both have keeps the larger count, never the sum (the
+    validation follows oswaldxdd/mu300-linux@e16d3053)"""
+    NOW = 1791720000          # 2026-10-10 12:00 UTC
+
+    def setUp(self):
+        super().setUp()
+        self.tool('mu300-traffic', f'exec "{BIN}/mu300-traffic" "$@"')
+        (self.disk / '.mu300').mkdir(parents=True, exist_ok=True)
+        self.store = self.disk / '.mu300/traffic'
+
+    def env(self, **extra):
+        e = super().env(**extra)
+        e.update(MU300_TRAFFIC_NOW=str(self.NOW), MU300_TRAFFIC_TZOFF='0', MU300_TRAFFIC_RUN=str(self.tmp / 'trun'))
+        return e
+
+    def counted(self, ledger, conf=''):
+        self.store.mkdir(parents=True, exist_ok=True)
+        (self.store / 'ledger').write_text('mu300-traffic 1\n' + ledger)
+        (self.store / 'conf').write_text(conf)
+        subprocess.run(['rm', '-rf', str(self.tmp / 'trun')])
+
+    def ledger(self):
+        return (self.store / 'ledger').read_text()
+
+    def traffic(self, days, settings=None, **more):
+        t = {'settings': settings or {'reset_day': 5, 'cap': 53687091200, 'warn': 80, 'cut': True, 'daily': 0,
+                                      'daily_cut': False, 'count': 'total', 'plan': 'Plan 50 GB', 'yearly': 0,
+                                      'yearly_start': '01-01', 'yearly_cut': False},
+             'since': 1790000000, 'days': days, 'adj': None, 'yadj': None}
+        t.update(more)
+        return t
+
+    def test_export(self):
+        for shell in self.each_shell():
+            self.fresh()
+            self.assertNotIn('traffic', json.loads(self.export(shell).read_text())['sections'])   # nothing counted
+            self.counted('since 1790000000\nbase b 7 sipa_eth0 1 2 3\np b 60 5 5\nd 2026-10-01 100 200\n'
+                         'd 2026-10-02 300 400\nadj 2026-10-05 -50 rx\ncut 2026-10-05 b 0\nalert 2026-10-05 warn\n',
+                         'RESET_DAY=5\nCAP=1000\nCUT=1\nPLAN=My "plan"\nDEVICE=sipa_eth8\n')
+            t = json.loads(self.export(shell).read_text())['sections']['traffic']
+            self.assertEqual(t['settings'], {'reset_day': 5, 'cap': 1000, 'warn': 90, 'cut': True, 'daily': 0,
+                                             'daily_cut': False, 'count': 'total', 'plan': 'My "plan"', 'yearly': 0,
+                                             'yearly_start': '01-01', 'yearly_cut': False})
+            self.assertEqual(t['days'], [['2026-10-01', 100, 200], ['2026-10-02', 300, 400]])
+            self.assertEqual((t['since'], t['adj'], t['yadj']), (1790000000, {'start': '2026-10-05', 'bytes': -50, 'count': 'rx'}, None))
+            # the device's own reading, pending bytes, cuts and alerts and its interface are never in a file
+            self.assertEqual(set(t), {'settings', 'since', 'days', 'adj', 'yadj'})
+
+    def test_restore_merges_and_twice_is_once(self):
+        for shell in self.each_shell():
+            self.fresh()
+            self.counted('since 1791000000\nbase b 7 sipa_eth0 1 2 3\nd 2026-10-02 5000 5000\nd 2026-10-03 1 1\n')
+            f = self.write(self.doc({'traffic': self.traffic(
+                [['2026-09-30', 10, 20], ['2026-10-02', 300, 400], ['2026-10-03', 30, 40]],
+                adj={'start': '2026-10-05', 'bytes': 1000, 'count': 'total'})}))
+            r = self.backup(shell, 'import', f, '--dry-run')
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertIn('would  data usage: its settings, and 3 day(s) of counts merged', r.stdout)
+            self.assertNotIn('d 2026-09-30', self.ledger())
+            r = self.backup(shell, 'import', f)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            led = self.ledger()
+            for line in ('since 1790000000', 'base b 7 sipa_eth0 1 2 3', 'd 2026-09-30 10 20', 'd 2026-10-02 5000 5000',
+                         'd 2026-10-03 30 40', 'adj 2026-10-05 1000'):
+                self.assertIn(line + '\n', led)
+            conf = (self.store / 'conf').read_text()
+            for line in ('RESET_DAY=5', 'CAP=53687091200', 'WARN=80', 'CUT=1', 'PLAN=Plan 50 GB'):
+                self.assertIn(line + '\n', conf)
+            r = self.backup(shell, 'import', f)
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            self.assertEqual(self.ledger(), led)
+
+    def test_hostile_values_change_nothing(self):
+        for shell in self.each_shell():
+            self.fresh()
+            self.counted('d 2026-10-02 1 1\n', 'CAP=7\n')
+            before = (self.ledger(), (self.store / 'conf').read_text())
+            ok_wifi = {'ssid': 'x'}
+            for bad, why in [
+                (self.traffic([['2026-02-30', 1, 1]]), 'data usage'),            # not a real day: mu300-traffic says no
+                (self.traffic([['2026-10-01 1', 1, 1]]), 'section traffic'),   # longer than a day
+                (self.traffic([], adj={'start': '2026-13-01', 'bytes': 1, 'count': 'total'}), 'data usage'),
+                (self.traffic([], settings={'yearly_start': '02-30'}), 'data usage'),
+                (self.traffic([['2026-10-01', -1, 1]]), 'section traffic'),      # the schema
+                (self.traffic([['2026-10-01', 1.5, 1]]), 'section traffic'),
+                (self.traffic([['2026-10-01', 1, 1, 1]]), 'section traffic'),
+                (self.traffic([], settings={'plan': 'a\nset CAP 1'}), 'section traffic'),
+                (self.traffic([], settings={'device': 'eth0'}), 'section traffic'),
+                (self.traffic([], extra=1), 'section traffic'),
+                (self.traffic([['2026-10-01', 1, 1]] * 1001), 'section traffic'),
+            ]:
+                r = self.backup(shell, 'import', self.write(self.doc({'wifi': ok_wifi, 'traffic': bad})))
+                self.assertNotEqual(r.returncode, 0, json.dumps(bad)[:200])
+                self.assertIn(why, r.stdout + r.stderr, json.dumps(bad)[:200])
+                self.assertEqual((self.ledger(), (self.store / 'conf').read_text()), before)
+
+    def test_restore_reads_only_its_lines(self):
+        tool = BIN / 'mu300-traffic'
+        for shell in self.each_shell():
+            self.fresh()
+            self.counted('d 2026-10-02 1 1\n')
+            for bad in ('set DEVICE eth0', 'set CAP 1e9', 'base x 1 sipa_eth0 1 1 1', 'd 2026-10-02 1', 'cut 2026-10-05 b 0',
+                        'set PLAN ' + 'x' * 97, '', 'since 9999999999'):
+                r = subprocess.run(shell + [str(tool), 'restore'], input='d 2026-10-01 5 5\n' + bad + '\n',
+                                   capture_output=True, text=True, env=self.env())
+                self.assertEqual(r.returncode, 1, bad)
+                self.assertEqual(self.ledger(), 'mu300-traffic 1\nd 2026-10-02 1 1\n')
+            r = subprocess.run(shell + [str(tool), 'restore', '--check'], input='d 2026-10-01 5 5\nset PLAN \n',
+                               capture_output=True, text=True, env=self.env())
+            self.assertEqual((r.returncode, r.stdout), (0, 'checked\n'), r.stderr)
+            self.assertEqual(self.ledger(), 'mu300-traffic 1\nd 2026-10-02 1 1\n')
+            self.assertFalse((self.store / 'conf').read_text())
+
+
+class TrafficPoolOpenWrt(TrafficPool):
+    system = 'openwrt'
+
     def setUp(self):
         super().setUp()
         self.stub('jq', NO_REGEX_JQ)

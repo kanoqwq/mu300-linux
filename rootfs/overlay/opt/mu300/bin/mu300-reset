@@ -1,0 +1,261 @@
+#!/bin/sh
+# The settings back to how the release brought them (a factory reset of the settings), and back again.
+#   mu300-reset settings [--yes] [--no-reboot]   set the settings aside and put the release's in their place, then
+#                                 reboot. The reset pin does this when it is held 10 s (mu300-buttons)
+#   mu300-reset undo [--no-reboot]  put back the settings the last reset set aside, then reboot
+#   mu300-reset status            what the last reset set aside, and whether the pin is on
+#   mu300-reset pin [on|off]      show, or set, whether the reset pin does anything (held 10 s: this reset;
+#                                 pressed 5 times: Android). On by default
+#   mu300-reset pack ROOT OS      for the image build: ROOT/opt/mu300/factory/, the release's settings
+#
+# What is reset. OpenWrt: /etc/config (network, Wi-Fi, firewall, LuCI...), /etc/mu300 (the hotspot, the login
+# protection, the LAN...), /etc/dropbear (its authorized_keys; not the host keys), /etc/rc.local, /etc/crontabs; the
+# release's first-boot scripts (/etc/uci-defaults) run again, and so does config_generate, which writes network and
+# system only when /etc/board.json is missing (lib/preinit/82_config_generate): it goes too, and is made again
+# (FINDINGS 244). Ubuntu: /etc/mu300. The account of the system gets the installer's default password again (OpenWrt root: none; Ubuntu ubuntu: "ubuntu") and its login shell (the login
+# protection's mu300-tapshell goes). Kept: the files in /root and /home, the packages installed on the device, the
+# boot choice, the update state, the SMS store, the mobile data connection (OpenWrt's wan: which SIM and, on a V50,
+# which card, the APN and its login; Ubuntu's sim-slot and v50-card; both: each card's radio and VoNR settings -
+# without them a V50 came back on another card with no data, FINDINGS 244) and the VPN's settings: a reset never lets the device's traffic out
+# past the tunnel it was told to use (the kill switch, FINDINGS 170; mu300-vpn off turns it off).
+# The hotspot gets the name and password of the device's label again, as Android's reset does: the ones the installer
+# took from Android (/etc/mu300/hotspot.factory, which the reset never changes; a device installed before it has
+# the hotspot.conf of the install instead), and 1234567890 where there was no password, as on a stock device. The
+# label's values are nowhere else on the device (no readable partition holds them, FINDINGS 18). The country stays.
+# Nothing is deleted: what was there goes to $DISK/.mu300-reset/<time>/ on the Linux disk first (undo).
+#
+# Physical access was always enough to put another system on these devices (the Android side, the installer); the pin
+# makes that quicker for the settings, the login protection included. Turn it off with `mu300-reset pin off` or in
+# LuCI's Security page if that matters more than a way back in.
+export PATH="$PATH:/opt/mu300/bin:/opt/mu300/busybox-bin:/usr/sbin:/sbin"
+ROOT=${MU300_SYSROOT:-}
+DISK=${MU300_DISK:-/mnt/mu300-disk}
+FACTORY=$ROOT/opt/mu300/factory
+PINCONF=$ROOT/etc/mu300/reset-pin
+# never reset (left in place, never in the release's pack)
+KEEP_MU300="image-version image-manifest.gz image-packages packages.txt default-boot update-kept update-report
+update-report.new update-source vpn vpn.conf sms-pool reset-pin hotspot.factory sim-slot v50-card sim-radio sim-voice"
+
+die() { echo "mu300-reset: $*" >&2; exit 1; }
+is_openwrt() { [ -e "$ROOT/etc/openwrt_release" ]; }
+os_paths() {  # the settings, relative to the root
+    case $1 in
+        # etc/board.json: OpenWrt's preinit makes network and system again (config_generate) only when it is missing
+        openwrt) echo "etc/config etc/mu300 etc/dropbear etc/rc.local etc/crontabs etc/uci-defaults etc/board.json" ;;
+        *) echo "etc/mu300" ;;
+    esac
+}
+kept() {  # kept REL: a path the reset leaves alone
+    case $1 in
+        etc/mu300/*) _n=${1#etc/mu300/}; _n=${_n%%/*}
+            for _k in $KEEP_MU300; do [ "$_n" = "$_k" ] && return 0; done ;;
+        etc/dropbear/dropbear_*_host_key*) return 0 ;;
+    esac
+    return 1
+}
+this_os() { if is_openwrt; then echo openwrt; else echo ubuntu; fi; }
+account() { if [ "$1" = openwrt ]; then echo root; else echo ubuntu; fi; }
+store() {  # where the set-aside settings go: the Linux disk, or the root when it is not there
+    if [ -d "$DISK" ] && [ -w "$DISK" ]; then echo "$DISK/.mu300-reset"; else echo "$ROOT/.mu300-reset"; fi
+}
+log() { echo "$*"; logger -t mu300-reset "$*" 2>/dev/null; }
+last_reset() {  # the newest set-aside settings not undone yet (by the name's time)
+    ls -d "$1"/[0-9]*-[0-9]* 2>/dev/null | grep -v '\.undone$' | sort | tail -n 1
+}
+pin_on() { [ "$(cat "$PINCONF" 2>/dev/null)" != off ]; }
+do_reboot() {
+    [ "$NOREBOOT" = 1 ] && return 0
+    log "rebooting"; sync
+    if is_openwrt; then reboot; else systemctl reboot; fi
+}
+
+# the files under the settings paths (not the paths themselves), relative to the root, without the kept ones
+listing() {
+    for _p in $(os_paths "$1"); do
+        [ -e "$ROOT/$_p" ] || [ -L "$ROOT/$_p" ] || continue
+        if [ -d "$ROOT/$_p" ] && [ ! -L "$ROOT/$_p" ]; then
+            for _e in "$ROOT/$_p"/* "$ROOT/$_p"/.[!.]*; do
+                [ -e "$_e" ] || [ -L "$_e" ] || continue
+                _r=${_e#"$ROOT"/}; kept "$_r" || echo "$_r"
+            done
+        else
+            kept "$_p" || echo "$_p"
+        fi
+    done
+}
+
+not_pkg_config() {  # not_pkg_config RELEASE_LIST: stdin's paths without the /etc/config files the release has not
+    while IFS= read -r _r; do
+        case $_r in
+            # made at the first boot, not by a package: OpenWrt makes them again (config_generate, openwrt-wifi-config)
+            etc/config/network|etc/config/system|etc/config/wireless) ;;
+            etc/config/*) printf '%s\n' "$1" | grep -qxF "$_r" || continue ;;
+        esac
+        echo "$_r"
+    done
+}
+
+pack() {
+    _root=$1 _os=$2
+    [ -d "$_root/etc" ] || die "pack: $_root is no root filesystem"
+    mkdir -p "$_root/opt/mu300/factory"
+    _l=$(ROOT=$_root; listing "$_os")
+    [ -n "$_l" ] || die "pack: no settings in $_root"
+    printf '%s\n' $_l > /tmp/mu300-reset.list
+    tar -czf "$_root/opt/mu300/factory/settings.tar.gz" -C "$_root" -T /tmp/mu300-reset.list || die "pack: tar failed"
+    rm -f /tmp/mu300-reset.list
+    # the login shell of the system's account in the image
+    _u=$(account "$_os")
+    awk -F: -v u="$_u" '$1 == u { print $1 " " $7 }' "$_root/etc/passwd" > "$_root/opt/mu300/factory/accounts"
+    echo "$_os" > "$_root/opt/mu300/factory/os"
+    echo "packed the release's settings of $_os: $(printf '%s\n' $_l | grep -c .) entries"
+}
+
+# keep_wan SET_ASIDE_DIR: OpenWrt's wan section (the modem's connection) as a first-boot script that puts it back
+# after the release's own scripts made the network again (90-mu300 makes wan; this one sorts after it). Every option
+# and list as the file has it: uci's quoting is the file's. Mode 600: an APN login may be in it.
+keep_wan() {
+    _net=$1/etc/config/network
+    [ -f "$_net" ] || return 0
+    _out=$ROOT/etc/uci-defaults/99-mu300-reset-wan
+    mkdir -p "$ROOT/etc/uci-defaults"
+    ( umask 077
+      awk '
+        /^config[ \t]/ { w = ($0 ~ /^config[ \t]+interface[ \t]+.?wan.?[ \t]*$/); next }
+        !w { next }
+        /^[ \t]*option[ \t]/ { sub(/^[ \t]*option[ \t]+/, ""); k = $1; sub(/^[^ \t]+[ \t]+/, "")
+            print "uci -q set network.wan." k "=" $0; n++ }
+        /^[ \t]*list[ \t]/ { sub(/^[ \t]*list[ \t]+/, ""); k = $1; sub(/^[^ \t]+[ \t]+/, "")
+            if (!(k in seen)) { print "uci -q delete network.wan." k; seen[k] = 1 }
+            print "uci -q add_list network.wan." k "=" $0; n++ }
+        END { if (!n) exit 1 }' "$_net" > "$_out.tmp" ) || { rm -f "$_out.tmp"; return 0; }
+    { echo '# mu300-reset: the mobile data connection from before the reset (wan); runs once'
+      echo 'uci -q get network.wan >/dev/null || uci -q set network.wan=interface'
+      cat "$_out.tmp"
+      echo 'uci commit network && rm -f /etc/mu300/sim-reset'
+      echo 'exit 0'; } > "$_out"
+    rm -f "$_out.tmp"; chmod 600 "$_out"
+    # the SIM and the V50's card for the boot before that script: the card is chosen before the modem starts
+    # (mu300-sim v50-boot), while wan has no value yet; lib/sim-config.sh reads this file until wan has one
+    awk '
+        /^config[ \t]/ { w = ($0 ~ /^config[ \t]+interface[ \t]+.?wan.?[ \t]*$/); next }
+        w && /^[ \t]*option[ \t]+(sim_slot|v50_card)[ \t]/ { v = $3; gsub(/[^0-9]/, "", v)
+            if (v != "") print ($2 == "sim_slot" ? "slot" : "card") "=" v }' "$_net" > "$ROOT/etc/mu300/sim-reset"
+    [ -s "$ROOT/etc/mu300/sim-reset" ] || rm -f "$ROOT/etc/mu300/sim-reset"
+}
+
+# reset_hotspot SET_ASIDE_DIR: hotspot.conf with the label's name and password (above)
+reset_hotspot() {
+    _hc=$ROOT/etc/mu300/hotspot.conf _hf=$ROOT/etc/mu300/hotspot.factory _ho=$1/etc/mu300/hotspot.conf
+    _src=$_hf; [ -s "$_src" ] || _src=$_ho
+    _ssid=$(sed -n 's/^SSID=//p' "$_src" 2>/dev/null | head -n 1)
+    _psk=$(sed -n 's/^PSK=//p' "$_src" 2>/dev/null | head -n 1)
+    _cc=$(sed -n 's/^COUNTRY=//p' "$_ho" 2>/dev/null | head -n 1)
+    [ ${#_psk} -ge 8 ] || _psk=1234567890
+    mkdir -p "$ROOT/etc/mu300"
+    ( umask 077
+      { [ -z "$_ssid" ] || printf 'SSID=%s\n' "$_ssid"
+        printf 'PSK=%s\nBAND=5\nCHANNEL=auto\nCOUNTRY=%s\n' "$_psk" "${_cc:-TR}"; } > "$_hc" )
+    chmod 600 "$_hc"
+}
+
+# the account: the default password and the image's login shell
+reset_account() {
+    _os=$1 _u=$(account "$1")
+    _sh=$(awk -v u="$_u" '$1 == u { print $2 }' "$FACTORY/accounts" 2>/dev/null)
+    [ -n "$_sh" ] || { [ "$_os" = openwrt ] && _sh=/bin/ash || _sh=/bin/bash; }
+    if [ -f "$ROOT/etc/passwd" ]; then
+        awk -F: -v OFS=: -v u="$_u" -v s="$_sh" '$1 == u { $7 = s } { print }' "$ROOT/etc/passwd" > "$ROOT/etc/passwd.mu300-reset" &&
+            cat "$ROOT/etc/passwd.mu300-reset" > "$ROOT/etc/passwd"; rm -f "$ROOT/etc/passwd.mu300-reset"
+    fi
+    if [ "$_os" = openwrt ]; then
+        # none: OpenWrt asks to set one at the first LuCI login
+        awk -F: -v OFS=: -v u="$_u" '$1 == u { $2 = "" } { print }' "$ROOT/etc/shadow" > "$ROOT/etc/shadow.mu300-reset" &&
+            cat "$ROOT/etc/shadow.mu300-reset" > "$ROOT/etc/shadow"; rm -f "$ROOT/etc/shadow.mu300-reset"
+    elif [ -z "$ROOT" ]; then
+        echo "$_u:ubuntu" | chpasswd
+    fi
+}
+
+settings() {
+    _os=$(this_os)
+    [ -s "$FACTORY/settings.tar.gz" ] || die "this image carries no release settings to go back to (an image from before mu300-reset): reinstall instead"
+    if [ "$YES" != 1 ]; then
+        printf 'Reset the settings of %s to the release'"'"'s and reboot? The current ones are set aside (mu300-reset undo). [y/N] ' "$_os"
+        read -r _a; case $_a in y|Y|yes) ;; *) die "nothing done" ;; esac
+    fi
+    _st=$(store); _b="$_st/$(date +%Y%m%d-%H%M%S)"
+    while [ -e "$_b" ] || [ -e "$_b.undone" ]; do _b="$_b-1"; done
+    mkdir -p "$_b" || die "cannot write $_b"
+    chmod 700 "$_st" "$_b"
+    # the settings the reset takes away; /etc/config files of packages installed on the device (none in the release)
+    # stay, or those packages would be left with no settings at all
+    _rel=$(tar -tzf "$FACTORY/settings.tar.gz" 2>/dev/null | sed 's#^\./##; s#/$##')
+    _l=$(listing "$_os" | not_pkg_config "$_rel")
+    # set aside: copied first, removed only when the copy is whole
+    for _r in $_l; do
+        mkdir -p "$_b/$(dirname "$_r")" && cp -a "$ROOT/$_r" "$_b/$_r" || die "could not set $_r aside in $_b: nothing was reset"
+    done
+    for _f in etc/passwd etc/shadow; do
+        [ -f "$ROOT/$_f" ] && { mkdir -p "$_b/etc"; cp -a "$ROOT/$_f" "$_b/$_f.account" || die "could not set $_f aside: nothing was reset"; }
+    done
+    printf '%s\n' $_l > "$_b/.list"
+    echo "$_os" > "$_b/.os"
+    sync
+    for _r in $_l; do [ -n "$_r" ] && rm -rf -- "$ROOT/$_r"; done
+    tar -xzf "$FACTORY/settings.tar.gz" -C "${ROOT:-/}" || log "the release's settings did not unpack whole: mu300-reset undo puts yours back"
+    reset_account "$_os"
+    reset_hotspot "$_b"
+    [ "$_os" != openwrt ] || keep_wan "$_b"
+    log "settings of $_os reset to the release's; yours are in $_b (mu300-reset undo)"
+    do_reboot
+}
+
+undo() {
+    _st=$(store)
+    _b=$(last_reset "$_st")
+    [ -n "$_b" ] && [ -f "$_b/.list" ] || die "no reset to undo in $_st"
+    _os=$(this_os)
+    [ "$(cat "$_b/.os" 2>/dev/null)" = "$_os" ] || die "the last reset in $_b was of another system"
+    # what the release's settings brought goes; the set-aside ones come back
+    _rel=$(tar -tzf "$FACTORY/settings.tar.gz" 2>/dev/null | sed 's#^\./##; s#/$##')
+    for _r in $(listing "$_os" | not_pkg_config "$_rel"); do [ -n "$_r" ] && rm -rf -- "$ROOT/$_r"; done
+    while IFS= read -r _r; do
+        [ -n "$_r" ] || continue
+        mkdir -p "$ROOT/$(dirname "$_r")" && cp -a "$_b/$_r" "$ROOT/$_r" || log "could not put $_r back from $_b"
+    done < "$_b/.list"
+    for _f in etc/passwd etc/shadow; do
+        [ -f "$_b/$_f.account" ] && cat "$_b/$_f.account" > "$ROOT/$_f"
+    done
+    mv "$_b" "$_b.undone"
+    log "the settings from before the reset are back ($_b.undone)"
+    do_reboot
+}
+
+status() {
+    pin_on && echo "reset pin: on (held 10 s: reset the settings; pressed 5 times: Android)" || echo "reset pin: off"
+    [ -s "$FACTORY/settings.tar.gz" ] && echo "release settings: yes" || echo "release settings: none in this image"
+    _b=$(last_reset "$(store)")
+    [ -n "$_b" ] && echo "last reset: $_b (mu300-reset undo)" || echo "last reset: none"
+}
+
+YES=0 NOREBOOT=0
+cmd=${1:-}; [ $# -gt 0 ] && shift
+for a in "$@"; do
+    case $a in --yes) YES=1 ;; --no-reboot) NOREBOOT=1 ;; esac
+done
+case $cmd in
+    settings) [ "$(id -u)" = 0 ] || [ -n "$ROOT" ] || die "run as root"; settings ;;
+    undo) [ "$(id -u)" = 0 ] || [ -n "$ROOT" ] || die "run as root"; undo ;;
+    status) status ;;
+    pin)
+        case ${1:-} in
+            '') pin_on && echo on || echo off ;;
+            on) rm -f "$PINCONF"; echo on ;;
+            off) mkdir -p "$(dirname "$PINCONF")" && echo off > "$PINCONF" && echo off ;;
+            *) die "usage: mu300-reset pin [on|off]" ;;
+        esac ;;
+    pin-on) pin_on ;;   # exit status only (mu300-buttons)
+    pack) [ $# -ge 2 ] || die "usage: mu300-reset pack ROOT OS"; pack "$1" "$2" ;;
+    *) sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 2 ;;
+esac

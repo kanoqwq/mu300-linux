@@ -82,6 +82,12 @@ msgstr "Configurações"
 msgid "Logs"
 msgstr "Logs"
 
+msgid "Security"
+msgstr "Segurança"
+
+msgid "Login protection"
+msgstr "Proteção de login"
+
 msgid "Packages after an update"
 msgstr "Pacotes após uma atualização"
 
@@ -150,6 +156,15 @@ msgstr "OK"
 
 msgid "Cancel"
 msgstr "Cancelar"
+
+msgid "Hotspot country"
+msgstr "País do hotspot"
+
+msgid "The country sets which channels and widths the hotspot may use. Its channel goes back to automatic; a country with no 5 GHz channel outside DFS moves it to 2.4 GHz. Devices on the hotspot are disconnected for a moment."
+msgstr "O país define quais canais e larguras o hotspot pode usar. O canal volta ao automático; um país sem canal de 5 GHz fora do DFS o passa para 2,4 GHz. Os dispositivos conectados são desconectados por um momento."
+
+msgid "Apply"
+msgstr "Aplicar"
 
 msgid "%d s"
 msgstr "%d s"
@@ -649,11 +664,26 @@ msgstr "Permanente"
 msgid "Enable selected protocol"
 msgstr "Ativar protocolo selecionado"
 
+msgid "Name on a Linux computer"
+msgstr "Nome em um computador Linux"
+
+msgid "usb0 (the default)"
+msgstr "usb0 (padrão)"
+
+msgid "eth0, as with Android"
+msgstr "eth0, como no Android"
+
 msgid "Save; apply after reboot"
 msgstr "Salvar; aplicar após reiniciar"
 
 msgid "NCM is the default. Windows does not natively support ECM; RNDIS changes enumeration. With Enable selected protocol off, only your choice is saved. Next reboot only applies once, then returns to NCM."
 msgstr "NCM é o padrão. O Windows não suporta ECM nativamente; RNDIS altera a enumeração. Com Ativar protocolo selecionado desligado, apenas sua escolha é salva. Somente na próxima reinicialização aplica uma vez e depois volta ao NCM."
+
+msgid "NCM + RNDIS: one cable that works on old and new Windows, macOS and Linux. Newer Windows and Linux show two network adapters. A kernel without RNDIS makes NCM alone."
+msgstr "NCM + RNDIS: um único cabo que funciona com Windows antigo e novo, macOS e Linux. Windows mais recente e Linux mostram dois adaptadores de rede. Um kernel sem RNDIS cria só NCM."
+
+msgid "eth0: the computer gets an address from the maker's range, as Android gives it, and Linux names the link eth0 rather than usb0. Windows and macOS are not affected."
+msgstr "eth0: o computador recebe um endereço da faixa do fabricante, como o Android faz, e o Linux chama a conexão de eth0 em vez de usb0. Windows e macOS não são afetados."
 
 msgid "USB adapters"
 msgstr "Adaptadores USB"
@@ -675,9 +705,6 @@ msgstr "Fila padrão"
 
 msgid "TCP congestion control"
 msgstr "Controle de congestionamento TCP"
-
-msgid "Apply"
-msgstr "Aplicar"
 
 msgid "Mainly affects new TCP connections made by this device. Forwarded hotspot and USB client connections do not automatically use BBR."
 msgstr "Afeta principalmente novas conexões TCP deste dispositivo. Conexões encaminhadas de clientes do hotspot e USB não usam BBR automaticamente."
@@ -835,8 +862,8 @@ msgstr "Formulário (codificado em URL)"
 msgid "Plain text"
 msgstr "Texto simples"
 
-msgid "Also {sim} (SIM 1 or SIM 2) and {kind} (sms, test or power)."
-msgstr "Também {sim} (SIM 1 ou SIM 2) e {kind} (sms, test ou power)."
+msgid "Also {sim} (SIM 1 or SIM 2) and {kind} (sms, test, power or call)."
+msgstr "Também {sim} (SIM 1 ou SIM 2) e {kind} (sms, test, power ou call)."
 
 msgid "Received messages are sent on as they reach the SMS pool. A failed delivery is retried after 30 s, then after twice as long each time (an hour at most), ten times in all."
 msgstr "As mensagens recebidas são encaminhadas assim que chegam ao pool de SMS. Uma entrega com falha é repetida após 30 s e depois, a cada vez, após o dobro do tempo (no máximo uma hora), dez vezes ao todo."
@@ -873,6 +900,15 @@ msgstr "Avisos de bateria e carregador"
 
 msgid "A message to every target when the battery passes 5, 20, 40, 60, 80 or 100 % and when the charger is plugged in or out."
 msgstr "Uma mensagem a cada destino quando a bateria passa de 5, 20, 40, 60, 80 ou 100 % e quando o carregador é ligado ou desligado."
+
+msgid "Calls"
+msgstr "Chamadas"
+
+msgid "Call notices"
+msgstr "Avisos de chamada"
+
+msgid "A message to every target when a call comes in, when it is missed and when an answered call ends. {sender} is the caller's number; the sender filters apply to it. The device checks for calls every 3 seconds while this is on."
+msgstr "Uma mensagem para cada destino quando chega uma chamada, quando ela é perdida e quando uma chamada atendida termina. {sender} é o número de quem liga; os filtros de remetente valem para ele. Enquanto isto estiver ligado, o dispositivo verifica chamadas a cada 3 segundos."
 
 msgid "Webhook"
 msgstr "Webhook"
@@ -931,9 +967,6 @@ msgstr "Servidor de e-mail"
 msgid "Port"
 msgstr "Porta"
 
-msgid "Security"
-msgstr "Segurança"
-
 msgid "User name"
 msgstr "Nome de usuário"
 
@@ -981,6 +1014,9 @@ msgstr "Limpar"
 
 msgid "Test"
 msgstr "Teste"
+
+msgid "Call"
+msgstr "Chamada"
 
 msgid "Delivery log"
 msgstr "Registro de entregas"
@@ -1057,17 +1093,32 @@ msgstr "Gravável"
 msgid "This boot image cannot change the boot"
 msgstr "Esta imagem de boot não pode alterar a inicialização"
 
+msgid "Remaining this year"
+msgstr "Restante este ano"
+
+msgid "Remaining this cycle"
+msgstr "Restante neste ciclo"
+
 msgid "%s of %s"
 msgstr "%s de %s"
+
+msgid "The yearly cap is reached"
+msgstr "O limite anual foi atingido"
 
 msgid "The monthly cap is reached"
 msgstr "O limite mensal foi atingido"
 
+msgid "%d%% of the yearly cap is used"
+msgstr "%d%% do limite anual usado"
+
 msgid "%d%% of the monthly cap is used"
 msgstr "%d%% do limite mensal usado"
 
-msgid "This billing cycle"
-msgstr "Este ciclo de cobrança"
+msgid "Used this year"
+msgstr "Usado neste ano"
+
+msgid "Used this cycle"
+msgstr "Usado neste ciclo"
 
 msgid "Link & traffic"
 msgstr "Link e tráfego"
@@ -1084,8 +1135,8 @@ msgstr "Total recebido"
 msgid "Total sent"
 msgstr "Total enviado"
 
-msgid "Used today"
-msgstr "Usado hoje"
+msgid "Today"
+msgstr "Hoje"
 
 msgid "SIM source"
 msgstr "Origem do SIM"
@@ -1345,6 +1396,9 @@ msgstr "em uso"
 msgid "Uptime %s"
 msgstr "Tempo ativo %s"
 
+msgid "No SIM card"
+msgstr "Sem chip SIM"
+
 msgid "Radio off"
 msgstr "Rádio desligado"
 
@@ -1398,6 +1452,12 @@ msgstr "Permitido"
 
 msgid "Off"
 msgstr "Desligado"
+
+msgid "Roaming now"
+msgstr "Em roaming agora"
+
+msgid "Home network"
+msgstr "Rede local"
 
 msgid "LTE anchor"
 msgstr "Âncora LTE"
@@ -1789,6 +1849,30 @@ msgstr "Isto remove o encaminhamento DNS de um pacote que não está mais instal
 msgid "Repair DNS"
 msgstr "Reparar o DNS"
 
+msgid "Unsigned packages"
+msgstr "Pacotes não assinados"
+
+msgid "OpenWrt installs only packages signed by a key the device trusts. Allowing unsigned packages lets System > Software install a package file you upload, or one from a feed without a signature; only do this for packages from a source you trust."
+msgstr "O OpenWrt instala apenas pacotes assinados por uma chave em que o dispositivo confia. Permitir pacotes não assinados deixa Sistema > Software instalar um arquivo de pacote enviado por você ou um pacote de uma fonte sem assinatura; faça isso só para pacotes de uma fonte confiável."
+
+msgid "Unsigned packages are allowed"
+msgstr "Pacotes não assinados são permitidos"
+
+msgid "Only signed packages (default)"
+msgstr "Somente pacotes assinados (padrão)"
+
+msgid "Allow signed packages only"
+msgstr "Permitir somente pacotes assinados"
+
+msgid "Allow unsigned packages"
+msgstr "Permitir pacotes não assinados"
+
+msgid "Allow unsigned packages?"
+msgstr "Permitir pacotes não assinados?"
+
+msgid "A package without a valid signature can contain anything, and it runs as root. Allow it only while you install a package you trust, and switch it off again afterwards."
+msgstr "Um pacote sem assinatura válida pode conter qualquer coisa e roda como root. Permita apenas enquanto instala um pacote confiável e desative depois."
+
 msgid "Packages installed on the device are not part of a release image. An update writes them down, and the new system installs them again at its first boot, once it is online. Until a package is back its settings are set aside."
 msgstr "Pacotes instalados no dispositivo não fazem parte da imagem da versão. Uma atualização os anota, e o novo sistema os reinstala na primeira inicialização, assim que estiver online. Até um pacote voltar, suas configurações ficam guardadas à parte."
 
@@ -2028,6 +2112,105 @@ msgstr "LEDs em repouso"
 
 msgid "Ignored lines in power.conf: %s"
 msgstr "Linhas ignoradas em power.conf: %s"
+
+msgid "Hold a phone to the device now (within a minute)."
+msgstr "Aproxime agora um telefone do dispositivo (em até um minuto)."
+
+msgid "Enabled."
+msgstr "Ativado."
+
+msgid "Not enabled: no tap was seen."
+msgstr "Não ativado: nenhum toque foi detectado."
+
+msgid "Add this to your authenticator app (Google Authenticator, Microsoft Authenticator, Aegis, 1Password, ...): open the link on the phone, or type the key by hand. Keep it secret: anyone who has it can make the codes."
+msgstr "Adicione isto ao seu aplicativo autenticador (Google Authenticator, Microsoft Authenticator, Aegis, 1Password, ...): abra o link no telefone ou digite a chave manualmente. Mantenha em segredo: quem a tiver pode gerar os códigos."
+
+msgid "Open in the authenticator app"
+msgstr "Abrir no aplicativo autenticador"
+
+msgid "Authenticator app (2FA code)"
+msgstr "Aplicativo autenticador (código 2FA)"
+
+msgid "NFC tap"
+msgstr "Toque NFC"
+
+msgid "NFC code"
+msgstr "Código NFC"
+
+msgid "After the password, a login can also ask for a phone held to the device (NFC tap), for a one-time code the phone reads from the NFC tag, or for the code of an authenticator app. Off by default. The serial console and adb never ask."
+msgstr "Depois da senha, um login também pode pedir um telefone aproximado do dispositivo (toque NFC), um código de uso único que o telefone lê da etiqueta NFC ou o código de um aplicativo autenticador. Desativado por padrão. O console serial e o adb nunca pedem."
+
+msgid "This device has no NFC tag: only the authenticator app."
+msgstr "Este dispositivo não tem etiqueta NFC: apenas o aplicativo autenticador."
+
+msgid "Method"
+msgstr "Método"
+
+msgid "To change the method, turn the SSH and LuCI logins off first."
+msgstr "Para mudar o método, desative primeiro os logins SSH e LuCI."
+
+msgid "on the internet (kaandikec.com)"
+msgstr "na internet (kaandikec.com)"
+
+msgid "on this device (no internet needed)"
+msgstr "neste dispositivo (sem internet)"
+
+msgid "The phone shows the code"
+msgstr "O telefone mostra o código"
+
+msgid "Show the 2FA key"
+msgstr "Mostrar a chave 2FA"
+
+msgid "Create the 2FA key"
+msgstr "Criar a chave 2FA"
+
+msgid "New 2FA key"
+msgstr "Nova chave 2FA"
+
+msgid "Make a new 2FA key?"
+msgstr "Criar uma nova chave 2FA?"
+
+msgid "The app then needs the new key; codes of the old one stop working."
+msgstr "O aplicativo precisará da nova chave; os códigos da antiga deixam de funcionar."
+
+msgid "Turn off"
+msgstr "Desligar"
+
+msgid "Turn on"
+msgstr "Ligar"
+
+msgid "Type a current code of your authenticator app first."
+msgstr "Digite primeiro um código atual do seu aplicativo autenticador."
+
+msgid "on"
+msgstr "ativado"
+
+msgid "off"
+msgstr "desativado"
+
+msgid "Where it applies"
+msgstr "Onde se aplica"
+
+msgid "Code of the app, to turn on"
+msgstr "Código do aplicativo, para ativar"
+
+msgid "SSH logins"
+msgstr "Logins SSH"
+
+msgid "LuCI logins"
+msgstr "Logins LuCI"
+
+msgid "LuCI logins are on but not in force (a package upgrade replaced LuCI or rpcd files); it is put back within two minutes."
+msgstr "Os logins do LuCI estão ativados mas não em vigor (uma atualização de pacotes substituiu arquivos do LuCI ou do rpcd); é restaurado em até dois minutos."
+
+msgid "Reset pin"
+msgstr "Botão de reset"
+
+msgid "Held 10 seconds with a pin: the settings go back to the release's (network, Wi-Fi, LuCI, the login protection; the password too), then the device restarts. Yours are kept aside: mu300-reset undo brings them back. Pressed 5 times: the device restarts into Android. Files, installed packages and the VPN settings stay."
+msgstr "Pressionado por 10 segundos com um alfinete: as configurações voltam às da versão (rede, Wi-Fi, LuCI, a proteção de login; a senha também) e o dispositivo reinicia. As suas ficam guardadas: mu300-reset undo as traz de volta. Pressionado 5 vezes: o dispositivo reinicia no Android. Arquivos, pacotes instalados e as configurações da VPN permanecem."
+
+msgid "Anyone holding the device can use the pin to get past the password and the login protection. Turn it off if that matters more than a way back in."
+msgstr "Qualquer pessoa com o dispositivo em mãos pode usar o botão para passar pela senha e pela proteção de login. Desative-o se isso importar mais do que um caminho de volta."
 
 msgid "Configure how this plugin connects to the current Unisoc OpenWrt platform. Changes do not require editing the dashboard, AT, locks or SMS pages."
 msgstr "Configure como este plugin se conecta à plataforma OpenWrt Unisoc atual. As alterações não exigem editar as páginas de painel, AT, bloqueios ou SMS."
@@ -2390,8 +2573,17 @@ msgstr "Esta página foi aberta por HTTPS, e o terminal é servido por HTTP na L
 msgid "The data usage could not be read"
 msgstr "Não foi possível ler o uso de dados"
 
-msgid "Today"
-msgstr "Hoje"
+msgid "Year"
+msgstr "Ano"
+
+msgid "Month"
+msgstr "Mês"
+
+msgid "Used"
+msgstr "Usado"
+
+msgid "Days left this year"
+msgstr "Dias restantes este ano"
 
 msgid "Days left in this cycle"
 msgstr "Dias restantes neste ciclo"
@@ -2411,11 +2603,17 @@ msgstr "Limite mensal"
 msgid "%s, warning at %d%%"
 msgstr "%s, aviso em %d%%"
 
+msgid "Yearly cap"
+msgstr "Limite anual"
+
 msgid "Daily quota"
 msgstr "Cota diária"
 
 msgid "The monthly cap is reached: mobile data was turned off. It comes back on when the next cycle starts."
 msgstr "O limite mensal foi atingido: os dados móveis foram desligados. Eles voltam quando o próximo ciclo começar."
+
+msgid "The yearly cap is reached: mobile data was turned off. It comes back on when the next year starts."
+msgstr "O limite anual foi atingido: os dados móveis foram desligados. Eles voltam quando o próximo ano começar."
 
 msgid "The daily quota is reached: mobile data was turned off. It comes back on at midnight."
 msgstr "A cota diária foi atingida: os dados móveis foram desligados. Voltam à meia-noite."
@@ -2483,6 +2681,15 @@ msgstr "Desligar os dados móveis na cota diária"
 msgid "When today reaches the daily quota, mobile data is turned off until midnight, the quota is raised or this is turned off again. Turning mobile data back on by hand keeps it on until the next reboot."
 msgstr "Quando o uso de hoje atinge a cota diária, os dados móveis são desligados até a meia-noite, até a cota ser aumentada ou até isto ser desligado de novo. Religar os dados móveis manualmente os mantém ligados até a próxima reinicialização."
 
+msgid "What the operator shows as left is used: the count is corrected to the cap minus it."
+msgstr "O que a operadora mostra como restante conta como usado: a contagem é corrigida para o limite menos esse valor."
+
+msgid "Turn mobile data off at the yearly cap"
+msgstr "Desligar os dados móveis no limite anual"
+
+msgid "When this year reaches the yearly cap, mobile data is turned off: no internet through the operator until the next year starts, the yearly cap is raised or this is turned off again. Turning mobile data back on by hand keeps it on until the next reboot."
+msgstr "Quando este ano atingir o limite anual, os dados móveis são desligados: sem internet pela operadora até o próximo ano começar, o limite anual ser aumentado ou esta opção ser desligada. Religar os dados móveis manualmente os mantém ligados até a próxima reinicialização."
+
 msgid "Both ways"
 msgstr "Nos dois sentidos"
 
@@ -2501,9 +2708,6 @@ msgstr "Limpar a contagem"
 msgid "Every day and billing cycle counted so far is forgotten. Counting goes on from now."
 msgstr "Todos os dias e ciclos contados até agora são esquecidos. A contagem continua a partir de agora."
 
-msgid "Billing cycle and cap"
-msgstr "Ciclo de cobrança e limite"
-
 msgid "A billing cycle starts on day"
 msgstr "Um ciclo de cobrança começa no dia"
 
@@ -2513,11 +2717,20 @@ msgstr "31: no último dia de cada mês"
 msgid "Monthly cap (GB, 0: none)"
 msgstr "Limite mensal (GB, 0: nenhum)"
 
-msgid "Warning at this percentage of the cap"
-msgstr "Avisar nesta porcentagem do limite"
+msgid "Warning at this percentage of the cap and the yearly cap"
+msgstr "Avisar nesta porcentagem do limite e do limite anual"
 
 msgid "Daily quota (GB, 0: none)"
 msgstr "Cota diária (GB, 0: nenhuma)"
+
+msgid "Yearly cap (GB, 0: none)"
+msgstr "Limite anual (GB, 0: nenhum)"
+
+msgid "A billing year starts on (MM-DD)"
+msgstr "Um ano de cobrança começa em (MM-DD)"
+
+msgid "For example 01-01; 02-29 is 02-28 in a common year."
+msgstr "Por exemplo 01-01; o 02-29 é o 02-28 em anos não bissextos."
 
 msgid "The cap and the daily quota count"
 msgstr "O que o limite e a cota diária contam"
@@ -2530,6 +2743,18 @@ msgstr "Usado até agora neste ciclo (GB)"
 
 msgid "What the operator shows for this cycle (for example when counting started in the middle of it); the count is corrected to it."
 msgstr "O que a operadora mostra para este ciclo (por exemplo, se a contagem começou no meio dele); a contagem é corrigida para esse valor."
+
+msgid "Used so far this year (GB)"
+msgstr "Usado até agora neste ano (GB)"
+
+msgid "Left in this cycle as the operator shows it (GB)"
+msgstr "Restante neste ciclo conforme a operadora (GB)"
+
+msgid "Left this year as the operator shows it (GB)"
+msgstr "Restante este ano conforme a operadora (GB)"
+
+msgid "Billing cycle and cap"
+msgstr "Ciclo de cobrança e limite"
 
 msgid "Current setting"
 msgstr "Configuração atual"
@@ -2560,9 +2785,6 @@ msgstr "Definir %d"
 
 msgid "Enter a number from 1 to 255"
 msgstr "Digite um número de 1 a 255"
-
-msgid "Turn off"
-msgstr "Desligar"
 
 msgid "64 makes every packet leave like the device's own traffic"
 msgstr "Com 64 cada pacote sai como o tráfego do próprio dispositivo"
@@ -3083,9 +3305,6 @@ msgstr "Ligar o kill switch?"
 msgid "Turn the kill switch off?"
 msgstr "Desligar o kill switch?"
 
-msgid "Turn on"
-msgstr "Ligar"
-
 msgid "unknown"
 msgstr "desconhecido"
 
@@ -3540,6 +3759,9 @@ msgstr "Falha nas informações do painel"
 msgid "The modem is restarting (network locks or a SIM switch): no live signal right now"
 msgstr "The modem is restarting (network locks or a SIM switch): no live signal right now"
 
+msgid "The modem channels are busy with other readings; the live signal follows shortly"
+msgstr "Os canais do modem estão ocupados com outras leituras; o sinal ao vivo chega em instantes"
+
 msgid "Live signal read failed"
 msgstr "Falha ao ler o sinal ao vivo"
 
@@ -3667,6 +3889,9 @@ msgstr "Modo de rede USB inválido"
 msgid "Invalid USB network scope"
 msgstr "Escopo de rede USB inválido"
 
+msgid "Invalid USB network name"
+msgstr "Nome de rede USB inválido"
+
 msgid "Unknown USB setting"
 msgstr "Configuração USB desconhecida"
 
@@ -3768,6 +3993,21 @@ msgstr "O adaptador de pacotes não deu uma resposta válida"
 
 msgid "Invalid packages operation"
 msgstr "Operação de pacotes inválida"
+
+msgid "Login protection is not available on this system"
+msgstr "A proteção de login não está disponível neste sistema"
+
+msgid "Invalid request"
+msgstr "Solicitação inválida"
+
+msgid "The setting could not be saved"
+msgstr "Não foi possível salvar a configuração"
+
+msgid "Not enabled: not a current code of the app"
+msgstr "Não ativado: não é um código atual do aplicativo"
+
+msgid "The 2FA secret could not be made or read"
+msgstr "Não foi possível criar ou ler a chave 2FA"
 
 msgid "The sizes parameter must be 0 or 1"
 msgstr "O parâmetro sizes deve ser 0 ou 1"
@@ -3955,9 +4195,6 @@ msgstr "O mu300-extra não está neste sistema"
 msgid "Unknown VPN setting"
 msgstr "Configuração de VPN desconhecida"
 
-msgid "The setting could not be saved"
-msgstr "Não foi possível salvar a configuração"
-
 msgid "The number of lines is 1 to 1000"
 msgstr "O número de linhas é de 1 a 1000"
 
@@ -3976,6 +4213,9 @@ msgstr "O rádio não seguiu a configuração"
 
 msgid "The data roaming setting could not be saved"
 msgstr "Não foi possível salvar a configuração de roaming de dados"
+
+msgid "The hotspot country could not be set"
+msgstr "Não foi possível definir o país do hotspot"
 
 msgid "The hotspot setting is saved, but the wireless reload failed"
 msgstr "A configuração do hotspot foi salva, mas a recarga do Wi-Fi falhou"
@@ -4333,33 +4573,3 @@ msgstr "Este arquivo é mais antigo que o que está instalado: isso precisa de c
 
 msgid "The release source was not changed"
 msgstr "A origem da versão não foi alterada"
-
-msgid "No SIM card"
-msgstr "Sem chip SIM"
-
-msgid "Roaming now"
-msgstr "Em roaming agora"
-
-msgid "Home network"
-msgstr "Rede local"
-
-msgid "The modem channels are busy with other readings; the live signal follows shortly"
-msgstr "Os canais do modem estão ocupados com outras leituras; o sinal ao vivo chega em instantes"
-
-msgid "Name on a Linux computer"
-msgstr "Nome em um computador Linux"
-
-msgid "usb0 (the default)"
-msgstr "usb0 (padrão)"
-
-msgid "eth0, as with Android"
-msgstr "eth0, como no Android"
-
-msgid "NCM + RNDIS: one cable that works on old and new Windows, macOS and Linux. Newer Windows and Linux show two network adapters. A kernel without RNDIS makes NCM alone."
-msgstr "NCM + RNDIS: um único cabo que funciona com Windows antigo e novo, macOS e Linux. Windows mais recente e Linux mostram dois adaptadores de rede. Um kernel sem RNDIS cria só NCM."
-
-msgid "eth0: the computer gets an address from the maker's range, as Android gives it, and Linux names the link eth0 rather than usb0. Windows and macOS are not affected."
-msgstr "eth0: o computador recebe um endereço da faixa do fabricante, como o Android faz, e o Linux chama a conexão de eth0 em vez de usb0. Windows e macOS não são afetados."
-
-msgid "Invalid USB network name"
-msgstr "Nome de rede USB inválido"

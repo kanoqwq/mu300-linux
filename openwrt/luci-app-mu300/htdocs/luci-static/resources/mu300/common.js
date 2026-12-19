@@ -61,7 +61,7 @@ var callFwdSet = rpc.declare({ object: 'mu300dash', method: 'forward_set', param
 	'deny', 'keywords', 'clear', 'webhook', 'webhook_url', 'webhook_format', 'webhook_headers', 'telegram',
 	'telegram_token', 'telegram_chat', 'email', 'email_host', 'email_port', 'email_tls', 'email_user', 'email_password',
 	'email_from', 'email_to', 'sms', 'sms_number', 'webhook_body', 'webhook_expect', 'webhook_secret', 'timeout',
-	'power' ], expect: { '': {} }, nobatch: true });
+	'power', 'calls' ], expect: { '': {} }, nobatch: true });
 var callFwdTest = rpc.declare({ object: 'mu300dash', method: 'forward_test', expect: { '': {} }, nobatch: true });
 var callFwdLogClear = rpc.declare({ object: 'mu300dash', method: 'forward_log_clear', expect: { '': {} }, nobatch: true });
 var callCpuGet = rpc.declare({ object: 'mu300dash', method: 'cpu_get', expect: { '': {} }, nobatch: true });
@@ -74,6 +74,9 @@ var callCpuVoltageSet = rpc.declare({ object: 'mu300dash', method: 'cpu_voltage_
 	params: [ 'op', 'offsets', 'confirm', 'minutes' ], expect: { '': {} }, nobatch: true });
 var callPackagesGet = rpc.declare({ object: 'mu300dash', method: 'packages_get', expect: { '': {} }, nobatch: true });
 var callPackagesAct = rpc.declare({ object: 'mu300dash', method: 'packages_act', params: [ 'op' ], expect: { '': {} }, nobatch: true });
+var callSecurityGet = rpc.declare({ object: 'mu300dash', method: 'security_get', expect: { '': {} }, nobatch: true });
+var callSecuritySet = rpc.declare({ object: 'mu300dash', method: 'security_set', params: [ 'key', 'value' ], expect: { '': {} }, nobatch: true });
+var callSecurityAct = rpc.declare({ object: 'mu300dash', method: 'security_act', params: [ 'op', 'code' ], expect: { '': {} }, nobatch: true });
 /* System > Update: what is installed and offered, the one update task, and every action (each parameter a fixed word,
  * a release tag, a size or a SHA-256; the backend checks them again) */
 var callUpdateGet = rpc.declare({ object: 'mu300dash', method: 'update_get', params: [ 'sizes' ], expect: { '': {} }, nobatch: true });
@@ -445,9 +448,15 @@ function injectCss() {
 /* cellIdentity(snapshot): the serving cell's TAC and cell ID in decimal, or null. AT+C5GREG's while registered on 5G SA
  * (stat 1 or 5 there), else AT+CEREG's; both give them as hex strings: a TAC of up to 6 digits, a cell ID of up to 9
  * (NR's 36-bit NCI). Anything else (no registration, a value that is not plain hex) gives null. */
+/* servingReg(r): r is a registration that names the serving cell: stat 1, 5 or 10, or the stat 8 some firmware gives
+ * while registered on 5G SA with the cell's TAC and ID in the same answer (issue #471). */
+function servingReg(r) {
+	return !!r && (r.stat == 1 || r.stat == 5 || r.stat == 10 ||
+		(r.stat == 8 && typeof r.tac == 'string' && r.tac !== '' && typeof r.cid == 'string' && r.cid !== ''));
+}
 function cellIdentity(c) {
-	var r = c && c.reg5g && (c.reg5g.stat == 1 || c.reg5g.stat == 5) ? c.reg5g : null, nr = !!r;
-	if (!r) r = c && c.reg && (c.reg.stat == 1 || c.reg.stat == 5) ? c.reg : null;
+	var r = c && servingReg(c.reg5g) ? c.reg5g : null, nr = !!r;
+	if (!r) r = c && servingReg(c.reg) ? c.reg : null;
 	if (!r || typeof r.tac != 'string' || typeof r.cid != 'string' ||
 	    !/^[0-9A-Fa-f]{1,6}$/.test(r.tac) || !/^[0-9A-Fa-f]{1,9}$/.test(r.cid)) return null;
 	return { tac: parseInt(r.tac, 16), cid: parseInt(r.cid, 16), nr: nr };
@@ -620,6 +629,38 @@ function dialog(opts) {
 		(withCancel && opts.danger ? btns[0] : btns[btns.length - 1]).focus();
 	});
 }
+/* The hotspot's regulatory country: M.countryBox(current) -> Promise(the two letters chosen, or null). The names come
+ * from the browser (Intl.DisplayNames, in the page's language), the codes are ISO 3166 alpha-2. */
+var COUNTRIES = 'AD AE AF AG AI AL AM AO AR AS AT AU AW AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BR BS BT BW BY BZ CA CD CF CG CH CI CK CL CM CN CO CR CU CV CW CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FM FO FR GA GB GD GE GF GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IQ IR IS IT JM JO JP KE KG KH KI KM KN KP KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MH MK ML MM MN MO MP MQ MR MS MT MU MV MW MX MY MZ NA NC NE NG NI NL NO NP NR NZ OM PA PE PF PG PH PK PL PM PR PS PT PW PY QA RE RO RS RU RW SA SB SC SD SE SG SI SK SL SM SN SO SR SS ST SV SX SY SZ TC TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW'.split(' ');
+function countryBox(current) {
+	var names = null;
+	try { names = new Intl.DisplayNames([document.documentElement.lang || 'en'], { type: 'region' }); } catch (e) {}
+	var label = function(c) { var n = null; try { n = names && names.of(c); } catch (e) {} return n && n !== c ? n + ' (' + c + ')' : c; };
+	var list = COUNTRIES.slice().sort(function(a, b) { return label(a).localeCompare(label(b)); });
+	return new Promise(function(resolve) {
+		var wrap = document.createElement('div');
+		wrap.className = 'mud-dlg-wrap';
+		wrap.innerHTML = '<div class="mud-dlg" role="dialog" aria-modal="true"><h4></h4><div class="mud-dlg-msg"></div>' +
+			'<select style="width:100%;margin:.6em 0"></select><div class="mud-dlg-btns">' +
+			'<button type="button" class="mud-btn" data-r="0"></button><button type="button" class="mud-btn" data-r="1"></button></div></div>';
+		wrap.querySelector('h4').textContent = _('Hotspot country');
+		wrap.querySelector('.mud-dlg-msg').textContent = _('The country sets which channels and widths the hotspot may use. Its channel goes back to automatic; a country with no 5 GHz channel outside DFS moves it to 2.4 GHz. Devices on the hotspot are disconnected for a moment.');
+		var sel = wrap.querySelector('select');
+		list.forEach(function(c) { var o = document.createElement('option'); o.value = c; o.textContent = label(c); if (c === current) o.selected = true; sel.appendChild(o); });
+		var b = wrap.querySelectorAll('.mud-btn');
+		b[0].textContent = _('Cancel'); b[1].textContent = _('Apply');
+		var done = function(r) { document.removeEventListener('keydown', onKey, true); wrap.remove(); resolve(r); };
+		var onKey = function(ev) { if (ev.key == 'Escape') { ev.preventDefault(); done(null); } };
+		wrap.addEventListener('click', function(ev) {
+			var t = ev.target.closest('button');
+			if (t) done(t.getAttribute('data-r') == '1' && sel.value !== current ? sel.value : null);
+			else if (ev.target === wrap) done(null);
+		});
+		document.addEventListener('keydown', onKey, true);
+		document.body.appendChild(wrap);
+		sel.focus();
+	});
+}
 /* A phone-notification style banner: a title (the sender) and a two-line preview, 6 s by default */
 function notify(title, message, opts) {
 	opts = opts || {};
@@ -778,13 +819,14 @@ return baseclass.extend({
 	callFwdGet: callFwdGet, callFwdSet: callFwdSet, callFwdTest: callFwdTest, callFwdLogClear: callFwdLogClear,
 	callCpuGet: callCpuGet, callCpuSet: callCpuSet, callCpuTune: callCpuTune, callCpuVoltageGet: callCpuVoltageGet, callCpuVoltageSet: callCpuVoltageSet,
 	callPackagesGet: callPackagesGet, callPackagesAct: callPackagesAct,
+	callSecurityGet: callSecurityGet, callSecuritySet: callSecuritySet, callSecurityAct: callSecurityAct,
 	callUpdateGet: callUpdateGet, callUpdateJob: callUpdateJob, callUpdateAct: callUpdateAct,
 	callBackupExport: callBackupExport, callBackupImport: callBackupImport, callBackupJob: callBackupJob,
 	callTrafficGet: callTrafficGet, callTrafficSet: callTrafficSet, callNetDev: callNetDev, netDev: netDev,
 	callTermToken: callTermToken,
 	carrierName: carrierName, qLevel: qLevel, qLevelLabel: qLevelLabel, qLabel: qLabel, qCol: qCol, qScore: qScore,
 	esc: esc, fmtBytes: fmtBytes, fmtRate: fmtRate, fmtUptime: fmtUptime, PLMN_CN: PLMN_CN,
-	injectCss: injectCss, v: v, set: set, cellIdentity: cellIdentity, spark: spark, neighborRows: neighborRows,
-	errText: errText, toast: toast, busy: busy, confirmBox: confirmBox, alertBox: alertBox, choiceBox: choiceBox,
+	injectCss: injectCss, v: v, set: set, cellIdentity: cellIdentity, servingReg: servingReg, spark: spark, neighborRows: neighborRows,
+	errText: errText, toast: toast, busy: busy, confirmBox: confirmBox, alertBox: alertBox, choiceBox: choiceBox, countryBox: countryBox,
 	notify: notify, watchSms: watchSms
 });

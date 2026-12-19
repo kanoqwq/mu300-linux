@@ -34,7 +34,8 @@ DEFAULT = {
     'platform': 'ums9620',       # ro.board.platform (the V50 is told apart by it too)
     'adb_state': 'device',       # device | unauthorized | offline | none (nothing attached)
     'extra_devices': [],         # more lines of `adb devices -l`
-    'root': True,                # su works
+    'root': True,                # su works (false: Magisk refuses adb's shell, or no su at all with su_path None)
+    'su_path': 'su',             # 'su' on adb shell's PATH; '/debug_ramdisk/su' (Android 13 Magisk): only there; None
     'su_version': '27.0:MAGISKSU',
     'magisk': '27.0:MAGISK',
     'build': 'MU300_ZYV1.0.0B09',
@@ -466,12 +467,23 @@ def main(argv):
         return 1
     if cmd == 'shell':
         line = ' '.join(rest)
-        m = re.fullmatch(r"su -c '(.*)'", line, re.S)
+        if line.startswith('command -v su ') and '/debug_ramdisk/su' in line:
+            # the installers' su probe (tools/linux-mode.sh find_su, FindSu): the su on PATH, else the one found
+            log('read', argv, line)
+            if st['su_path']:
+                out.write(st['su_path'] + '\n')
+            return 0
+        m = re.fullmatch(r"(su|/\S+/su) -c '(.*)'", line, re.S)
         if m:
+            name, m = m.group(1), re.fullmatch(r"\S+ -c '(.*)'", line, re.S)
+            if name != st['su_path']:
+                log('read', argv, m.group(1))
+                sys.stderr.write('/system/bin/sh: %s: inaccessible or not found\n' % name)
+                return 127
             if not st['root']:
                 log('read', argv, m.group(1))
-                sys.stderr.write('/system/bin/sh: su: inaccessible or not found\n')
-                return 127
+                sys.stderr.write('Permission denied\n')
+                return 1
             text, kind = su(st, m.group(1), argv)
             log(kind, argv, m.group(1))
             if text:
@@ -502,9 +514,9 @@ def main(argv):
             if 'mu300-device --json' in line:
                 out.write(st.get('linux_json', '') + '\n')
             return 0
-        if line == 'su -v':
+        if re.fullmatch(r'(su|/\S+/su) -v', line):
             log('read', argv, line)
-            if not st['root']:
+            if not st['root'] or line.split()[0] != st['su_path']:
                 return 127
             out.write(st['su_version'] + '\n')
             return 0

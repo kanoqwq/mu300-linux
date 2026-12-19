@@ -333,6 +333,42 @@ class OpenWrt(ShellTest):
             self.assertIn('no 5 GHz channel without DFS in country 00', r.stderr)
             self.assertEqual(self.batch(), '')
 
+    def test_wifi_country(self):
+        """mu300-wifi-country: the country into UCI, then mu300-wifi-band redoes the band for it; a country with no
+        5 GHz channel without DFS moves the hotspot to 2.4 GHz; anything but two letters is refused."""
+        self.stub('mu300-wifi-band', 'echo "$*" >> "$STUBLOG/band.log"; echo "hotspot: $1 GHz"')
+        log = self.tmp / 'band.log'
+        for shell in self.each_shell():
+            for cc, band, want_band in (('de', '5g', '5'), ('JP', '2g', '2.4'), ('AM', '5g', '2.4')):
+                self.state(f'wireless.radio0.band={band}\nwireless.radio0.country=TR\n')
+                log.unlink(missing_ok=True)
+                r = self.script(shell, BIN / 'mu300-wifi-country', cc, MU300_SYSROOT=self.root, MU300_BIN=self.stubs)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertIn(f"set wireless.radio0.country='{cc.upper()}'\n", self.batch())
+                self.assertIn('commit wireless', self.batch())
+                self.assertEqual(log.read_text(), want_band + '\n', cc)
+                self.assertIn(f'hotspot country: {cc.upper()} ({want_band} GHz)', r.stdout)
+            self.assertIn('no 5 GHz channel without DFS in country AM', r.stderr)
+            for args in (['TUR'], ['T'], ['1A'], ['T;'], ['DE', 'x']):
+                self.state('wireless.radio0.band=5g\nwireless.radio0.country=TR\n')
+                r = self.script(shell, BIN / 'mu300-wifi-country', *args, MU300_SYSROOT=self.root, MU300_BIN=self.stubs)
+                self.assertEqual((r.returncode, self.batch()), (2, ''), args)
+            self.state('wireless.radio0.country=DE\n')
+            r = self.script(shell, BIN / 'mu300-wifi-country', MU300_SYSROOT=self.root)
+            self.assertEqual(r.stdout, 'DE\n')
+
+    def test_wifi_country_on_ubuntu(self):
+        conf = self.tmp / 'hotspot.conf'
+        for shell in self.each_shell():
+            conf.write_text('SSID=x\nPSK=12345678\nBAND=5\nCHANNEL=149\nCOUNTRY=TR\n')
+            r = self.script(shell, BIN / 'mu300-wifi-country', 'us', MU300_HOTSPOT_CONF=conf)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(conf.read_text(), 'SSID=x\nPSK=12345678\nBAND=5\nCHANNEL=auto\nCOUNTRY=US\n')
+            self.assertEqual(self.script(shell, BIN / 'mu300-wifi-country', MU300_HOTSPOT_CONF=conf).stdout, 'US\n')
+            conf.write_text('SSID=x\nPSK=12345678\nBAND=5\n')
+            self.script(shell, BIN / 'mu300-wifi-country', 'AM', MU300_HOTSPOT_CONF=conf)
+            self.assertEqual(conf.read_text(), 'SSID=x\nPSK=12345678\nBAND=2.4\nCOUNTRY=AM\nCHANNEL=auto\n')
+
 
 class WifiScriptsPatch(unittest.TestCase):
     def test_build_applies_it(self):

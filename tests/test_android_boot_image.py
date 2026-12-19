@@ -1,6 +1,7 @@
 """tools/android-boot-image.sh: the parts of the Linux boot image only the device can make - its misc blocks, its
 Android files, the device ramdisk segment - checked against boot/build-boot-image.py on the same inputs."""
 import importlib.util
+import io
 import os
 import re
 import shutil
@@ -479,6 +480,53 @@ class HostOverlay(unittest.TestCase):
                 if not p.is_symlink():
                     p.chmod(0o777)
         self.check(self.pack('ubuntu', s, g, fw), 'usr/lib/firmware')
+
+    def test_a_subset_from_windows_lists_every_parent_directory(self):
+        # extract_subset.py on Windows keeps the device files in windows-source.tar.gz, and the device archive
+        # lists files without their directories. Packed as they are, an update could not place the unchanged
+        # apex files: their directories were never made (issue #564). Each parent comes before its first file.
+        s, g, fw = self.subset()
+        side = io.BytesIO()
+        with tarfile.open(fileobj=side, mode='w:gz') as t:
+            for name, mode in (('apex/com.android.runtime/bin/linker64', 0o755),
+                               ('apex/com.android.runtime/lib64/bionic/libm.so', 0o644),
+                               ('dev/__properties__/property_info', 0o444),
+                               ('system/bin/', None), ('vendor/etc/modem_cp_info.xml', 0o644),
+                               ('vendor/etc/', 0o711)):
+                ti = tarfile.TarInfo(name.rstrip('/'))
+                if mode is None or name.endswith('/'):
+                    ti.type, ti.mode = tarfile.DIRTYPE, mode or 0o755
+                else:
+                    ti.size, ti.mode = 4, mode
+                t.addfile(ti, io.BytesIO(b'data') if ti.isreg() else None)
+        (s / 'windows-source.tar.gz').write_bytes(side.getvalue())
+        out = self.tmp / 'v-win.tar.gz'
+        r = subprocess.run([sys.executable, str(TOP / 'tools' / 'vendor-overlay.py'), '--os', 'openwrt-luci',
+                            '--android-subset', str(s), '--out', str(out)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        with tarfile.open(out) as t:
+            members = t.getmembers()
+        names = [m.name for m in members]
+        by = {m.name: m for m in members}
+        self.assertEqual(len(names), len(set(names)))
+        for name in names:
+            parts = name.split('/')
+            for i in range(4, len(parts)):
+                d = '/'.join(parts[:i])
+                self.assertIn(d, by, f'{name}: no entry for {d}')
+                self.assertTrue(by[d].isdir(), d)
+                self.assertLess(names.index(d), names.index(name), f'{d} after {name}')
+        # opt/mu300/android and above are the system's own: no entry for them
+        self.assertFalse({'opt', 'opt/mu300', 'opt/mu300/android'} & set(names))
+        # a directory the archive has keeps its own mode, even listed after its files; a made one is 0755 root
+        self.assertEqual(by['opt/mu300/android/vendor/etc'].mode & 0o7777, 0o711)
+        self.assertEqual(by['opt/mu300/android/apex/com.android.runtime/lib64/bionic'].mode & 0o7777, 0o755)
+        for m in members:
+            self.assertEqual((m.uid, m.gid, m.uname, m.gname), (0, 0, 'root', 'root'), m.name)
+        # the property area still moves out of dev/, and nothing else of dev/ goes in
+        self.assertIn('opt/mu300/android/dev-properties/property_info', by)
+        self.assertTrue(by['opt/mu300/android/dev-properties'].isdir())
+        self.assertFalse([n for n in names if n.startswith('opt/mu300/android/dev/')])
 
     def test_the_same_rule_as_the_device(self):
         # android-vendor-start's modes block sets these at boot; a tarball this tool packs must already be so,

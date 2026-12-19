@@ -327,6 +327,78 @@ for (const neigh of [null, [null], {}, [null, {rat:'nr', band:41, pci:315, arfcn
             value = json.loads(r.stdout)
             self.assertIn(value, [None, []])
 
+    def _cell_functions(self):
+        # sp_fragment and nr_neighbours as the collector defines them, with lib.sh's JSON_ESC
+        s = (TOP / 'openwrt/luci-app-mu300/root/usr/libexec/unisoc-modem/cell').read_text()
+        out = []
+        for name in ('sp_fragment', 'nr_neighbours'):
+            start = s.index('\n' + name + '() {') + 1
+            out.append(s[start:s.index('\n}\n', start) + 3])
+        return '. "$LIB"\n' + ''.join(out)
+
+    def test_lte_neighbours_in_comma_blocks_and_in_slots(self):
+        # the modem writes each neighbour as one comma block between dashes (kanoqwq/mu300-linux@373e191);
+        # the eight 12-field slots read before are still understood
+        lib = TOP / 'openwrt/luci-app-mu300/root/usr/share/unisoc-modem/lib.sh'
+        csv = '1650,211,-9500,-800,0,0-1300,57,-10250,-1150,0,0'
+        slots = '-'.join(['1650', '211', '-9500', '-800'] + ['0'] * 8 + ['0'] * 12 * 7)
+        for shell in self.each_shell():
+            for line, want in [(csv, [(1650, 211, -95.0, -8.0), (1300, 57, -102.5, -11.5)]),
+                               (slots, [(1650, 211, -95.0, -8.0)])]:
+                r = self.sh(shell, self._cell_functions() + 'sp_fragment ltenb "$L"', LIB=lib, L=line)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                got = json.loads('[' + r.stdout.strip() + ']')
+                self.assertEqual([(c['arfcn'], c['pci'], c['rsrp'], c['rsrq']) for c in got], want, line)
+            r = self.sh(shell, self._cell_functions() + 'sp_fragment ltenb ""', LIB=lib)
+            self.assertEqual(r.stdout.strip(), '')
+
+    def test_nr_neighbours_from_spengmd_carry_the_band(self):
+        lib = TOP / 'openwrt/luci-app-mu300/root/usr/share/unisoc-modem/lib.sh'
+        line = '78,41-627264,504990-100,315--9500,-8800--1100,-1200-1500,-300'
+        for shell in self.each_shell():
+            r = self.sh(shell, self._cell_functions() + 'nr_neighbours "$L" spengmd', LIB=lib, L=line)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            got = json.loads('[' + r.stdout.strip() + ']')
+            self.assertEqual([(c['band'], c['arfcn'], c['pci'], c['rsrp'], c['rsrq'], c['sinr']) for c in got],
+                             [(78, 627264, 100, -95.0, -11.0, 15.0), (41, 504990, 315, -88.0, -12.0, -3.0)])
+
+    def test_lte_timing_advance_from_cced(self):
+        # AT+CCED=0,1: eight fields, the TA last (DeeJayMX/mu300-linux@330b4f9d); the first is the F50's own answer
+        s = (TOP / 'openwrt/luci-app-mu300/root/usr/libexec/unisoc-modem/cell').read_text()
+        start = s.index('\ncced_ta() {') + 1
+        fn = s[start:s.index('\n}\n', start) + 3]
+        cases = [('+CCED: 286,03,43417,88103723,0,1279,37,18\r\nOK\r\n', '18'),
+                 ('AT+CCED=0,1\n+CCED: 208,01,792,26228230,0,6400,81,27\nOK\n', '27'),
+                 ('+CCED: 208,01,790,25478145,0,3000,24,0\nOK\n', '0'),
+                 ('+CCED: 208,01,790,25478145,0,3000,24,1282\n', '1282'),
+                 ('+CCED: 208,01,790,25478145,0,3000,24,65535\nOK\n', ''),
+                 ('+CCED: 208,01,790,25478145,0,3000,24,-1\n', ''),
+                 ('+CCED: 81,27\nOK\n', ''),
+                 ('ERROR\n', ''), ('', '')]
+        for shell in self.each_shell():
+            for reply, want in cases:
+                r = self.sh(shell, fn + 'printf "%s" "$R" | cced_ta', R=reply)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertEqual(r.stdout.strip(), want, reply)
+        # asked only on a full round with an LTE serving cell, and published as lte_ta (null without a reading)
+        self.assertIn('[ "$LTE" = null ] || TA=$(at \'AT+CCED=0,1\' 2 | cced_ta)', s)
+        self.assertLess(s.index('[ "$MODE" = fast ] && exit 0'), s.index("TA=$(at 'AT+CCED"))
+        self.assertIn('"lte_ta":%s}', s)
+
+    def test_home_shows_the_timing_advance_as_a_distance(self):
+        node = shutil.which('node')
+        if not node: self.skipTest('node unavailable')
+        js = (TOP / 'openwrt/luci-app-mu300/htdocs/luci-static/resources/view/mu300/home.js').read_text()
+        start = js.index('function ltaText(')
+        body = js[start:js.index('\n}', start) + 2]
+        code = body + '''
+const want = [[18, ' · TA 18 (~1.4 km)'], [0, ' · TA 0 (~0 m)'], [12, ' · TA 12 (~938 m)'],
+              [null, ''], [undefined, ''], [1283, ''], ['18', '']];
+for (const [ta, w] of want) if (ltaText(ta) !== w) throw Error(String(ta) + ': ' + ltaText(ta));
+'''
+        r = subprocess.run([node, '-e', code], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+
     def test_profile_fields_survive_changing_selector(self):
         # LuCI removes hidden options unless retain is set: changing slots must not erase an APN.
         s = (TOP / 'openwrt/overlay/www/luci-static/resources/protocol/mu300cell.js').read_text()

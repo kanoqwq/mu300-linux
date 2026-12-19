@@ -699,6 +699,7 @@ wait_registered() {
         fi
         # the card went away meanwhile (its +ECIND, checked by mu300-sim-state): no point waiting
         [ "$(sim_state get)" != absent ] || return 1
+        down_asked && return 1
         size=$(fsize "$URCLOG")
         [ "$size" -lt "$seen" ] && seen=0   # mu300-atd started the log over at its size cap
         if [ "$size" -gt "$seen" ] && tail -c +"$((seen + 1))" "$URCLOG" 2>/dev/null | is_registered urc; then
@@ -823,19 +824,84 @@ roam_gate() {
     esac
 }
 
+# IPv6-only bearers (#495: carriers that give IPv4 through 464XLAT only). Such a context answers +CGCONTRDP with no
+# IPv4 at all: the address field is the IPv6 address and its mask as 32 dotted numbers (in colon notation with
+# +CGPIAF), and the carrier may fill in only the interface identifier (0.0.0.0.0.0.0.0.128.0.0.0.0.0.0.0.<mask>: the
+# /64 comes by RA). Its DNS servers come in the same dotted IPv6 form (16 numbers).
+# v6_field FIELD: 0 when +CGCONTRDP's address field FIELD is an IPv6 one (32 dotted numbers, or colon notation)
+v6_field() {
+    case $1 in *:*) return 0 ;; esac
+    [ "$(echo "$1" | awk -F. '{ print NF }')" = 32 ]
+}
+# v6_iid_of FIELD: the interface identifier (a:b:c:d, as v6_iid prints it) of an IPv6 address field; nothing for an
+# IPv4 field or an identifier of zero
+v6_iid_of() {
+    echo "$1" | awk -F. '
+        NF == 32 { printf "%x:%x:%x:%x\n", $9 * 256 + $10, $11 * 256 + $12, $13 * 256 + $14, $15 * 256 + $16; exit }
+        NF == 1 && $0 ~ /:/ {
+            s = $0; sub(/[ \/].*/, "", s)
+            if (s ~ /::/) {   # expand "::" to the zero groups it stands for
+                h = s; sub(/::.*/, "", h); t = s; sub(/.*::/, "", t)
+                nh = (h == "") ? 0 : split(h, x, ":"); nt = (t == "") ? 0 : split(t, y, ":")
+                s = h; for (j = 0; j < 8 - nh - nt; j++) s = s (s == "" ? "" : ":") "0"
+                if (t != "") s = s ":" t
+            }
+            if (split(s, g, ":") == 8) print g[5] ":" g[6] ":" g[7] ":" g[8]
+        }' | grep -v '^[0:]*$' || true
+}
+# v6only_addr FIELD: 0 when FIELD is an IPv6 address whose interface identifier is not zero (the bearer's link-local
+# address is built from it)
+v6only_addr() {
+    v6_field "$1" && [ -n "$(v6_iid_of "$1")" ]
+}
+# dotted_to_v6 FIELD: a DNS server of an IPv6-only answer (16 dotted numbers) in colon notation; one in colon notation
+# as it is; nothing for an empty or all-zero one
+dotted_to_v6() {
+    case $1 in *:*) echo "$1"; return ;; esac
+    echo "$1" | awk -F. 'NF == 16 { s = 0; for (i = 1; i <= 16; i++) s += $i; if (s == 0) exit
+        printf "%x:%x:%x:%x:%x:%x:%x:%x\n", $1*256+$2, $3*256+$4, $5*256+$6, $7*256+$8, $9*256+$10, $11*256+$12, $13*256+$14, $15*256+$16 }'
+}
+# v6only_alive: the watchdog's "the bearer is there" for an IPv6-only bearer, which never has IPv4 on its interface:
+# the interface is up and the context has an IPv6 address and still no IPv4 one. A context that has IPv4 (a dual-stack
+# one whose interface lost its address, or an IPv6-only one that got IPv4 back) is not alive here: redialled as before.
+v6only_alive() {
+    ip link show "$IFACE" 2>/dev/null | grep -E '[<,]UP[,>]' >/dev/null || return 1   # not -q (pipefail)
+    { at "AT+CGPADDR=$CID" 4 2>/dev/null || true; } | awk -F'[ ,"]+' '/^\+CGPADDR:/ {
+        for (i = 3; i <= NF; i++) {
+            n = split($i, o, ".")
+            if (n == 4 && $i != "0.0.0.0") v4 = 1
+            if (n == 16) for (j = 1; j <= 16; j++) if (o[j] + 0 != 0) v6 = 1
+            if ($i ~ /:/ && $i !~ /^[0:]*$/) v6 = 1
+        }
+    } END { exit !(v6 && !v4) }'
+}
+
 # The context's address, within SECONDS real seconds (8 by default): an active context is not an address yet -
 # the fork measured "CGACT up, no address for 40 s" on NR. Leaves the +CGCONTRDP line in rdp. No query starts after
 # the budget and no pause runs past it; only the query in flight can overrun it (by its AT round, at most T + 2 s).
+# A dual-stack context may answer with one line per address family: a line with IPv4 wins, wherever it is; an IPv6
+# line alone is an IPv6-only bearer (#495, below) and counts as the address too.
 fetch_addr() {
-    local end=$((SECONDS + ${1:-8})) line am
+    local end=$((SECONDS + ${1:-8})) lines line am v6line
     rdp=
     while [ "$SECONDS" -lt "$end" ]; do
-        line=$(at "AT+CGCONTRDP=$CID" 4 2>/dev/null | grep '^+CGCONTRDP:' | head -n 1 || true)
-        am=$(echo "$line" | cut -d, -f4 | tr -d '"')
-        case $am in
-            ''|0.0.0.0*) ;;
-            *.*.*.*) rdp=$line; return 0 ;;
-        esac
+        down_asked && return 1
+        lines=$(at "AT+CGCONTRDP=$CID" 4 2>/dev/null | grep '^+CGCONTRDP:' || true)
+        v6line=
+        while IFS= read -r line; do
+            am=$(echo "$line" | cut -d, -f4 | tr -d '"\r')
+            if v6_field "$am"; then
+                if [ -z "$v6line" ] && v6only_addr "$am"; then v6line=$line; fi
+                continue
+            fi
+            case $am in
+                ''|0.0.0.0*) ;;
+                *.*.*.*) rdp=$line; return 0 ;;
+            esac
+        done <<EOF
+$lines
+EOF
+        if [ -n "$v6line" ]; then rdp=$v6line; return 0; fi
         [ $((SECONDS + 2)) -lt "$end" ] || break   # the next query would start after the budget
         sleep 2
     done
@@ -1071,6 +1137,19 @@ data_route_back() {
 # R35): the old directory with a pid file had the same empty-pid moment, in which a waiter removed a lock that had
 # just been taken. A new name for the same reason as RADIOLOCK's.
 UPLOCK=/run/mu300-mobile-data-up.owner
+
+# A "mobile-data down" while a bring-up runs (netifd's teardown, the user, mu300-power) only sets the flag: the
+# bring-up owns the AT channel, so down leaves the context alone. The bring-up looks at the flag at every wait and
+# before every step that changes something, and stops there; a context it already activated it deactivates itself.
+# It used to go on to the end and put the bearer back up after the down (kanoqwq/mu300-linux@25f8d0c). up_locked
+# removes the flag when it starts, so only a down asked for after that counts.
+down_asked() { [ -e /run/mu300-mobile-data-down ]; }
+cancel_up() {  # cancel_up STAGE [active]: end this bring-up because a down was asked for
+    radio_say "bring-up cancelled at $1: mobile-data down was asked for"
+    [ "${2:-}" != active ] || at "AT+CGACT=0,$CID" 5 >/dev/null 2>&1 || true
+    echo "the bring-up was cancelled by mobile-data down" >&2
+    exit 1
+}
 up() {
     # mu300-power holds the modem down (suspend off): no dial, not even netifd's, until resume (which sets _resuming)
     if [ "$(cat "$SUSPEND" 2>/dev/null || true)" = off ] && [ -z "${_resuming:-}" ]; then
@@ -1144,6 +1223,7 @@ up_locked() {
         return 0
     fi
     rm -f "$SIM_HELD"
+    down_asked && cancel_up radio-on
     # K58: the IMS bearer SMS uses, which Android's RIL switches on, and VoNR when the user chose it (voice_replay,
     # FINDINGS 184). Idempotent, and nothing here waits for IMS.
     voice_replay
@@ -1153,6 +1233,7 @@ up_locked() {
     # on from inside this wait could also cut across the LuCI plugin's lock replay, which takes the radio down on
     # purpose.
     if ! wait_registered; then
+        down_asked && cancel_up registration
         radio_say "not registered after ${MU300_REGISTER_WAIT:-60} s"
         led error
         echo "not registered on the network" >&2
@@ -1214,6 +1295,7 @@ up_locked() {
     # CGACT=1 on an active context (a reconnect) changes nothing. mu300-at exits 0 on any final result code,
     # ERROR included, so only a channel that does not answer (a timeout) ends the bring-up here; an ERROR shows up
     # as the missing address below.
+    down_asked && cancel_up activation
     at "AT+CGACT=1,$CID" 20 >/dev/null
     mark dial-pdp-active
     # An active context is not an address yet. Reassert CGACT=1 once - idempotent, it nudges the context without
@@ -1221,21 +1303,32 @@ up_locked() {
     # silenced the AT channel and left the WAN pending for minutes. Both waits are bounded: 16 s of budget by
     # default; with each phase's last query overrunning (fetch_addr) and the reassert's own 8 s, about 36 s at worst.
     if ! fetch_addr "${MU300_ADDR_WAIT_FIRST:-8}"; then
+        down_asked && cancel_up address active
         radio_say "context active but no address after ${MU300_ADDR_WAIT_FIRST:-8} s; reasserting AT+CGACT=1 once"
         at "AT+CGACT=1,$CID" 8 >/dev/null || true
         if ! fetch_addr "${MU300_ADDR_WAIT_RETRY:-8}"; then
+            down_asked && cancel_up address active
             radio_say "still no address after the reassert"
             echo "no IPv4 address from AT+CGCONTRDP" >&2
             exit 1
         fi
     fi
     # +CGCONTRDP: cid,bearer,apn,"a.b.c.d.m.m.m.m",gw,dns1,dns2,...
-    addrmask=$(echo "$rdp" | cut -d, -f4 | tr -d '"')
+    addrmask=$(echo "$rdp" | cut -d, -f4 | tr -d '"\r')
     ip4=$(echo "$addrmask" | cut -d. -f1-4)
     mask=$(echo "$addrmask" | cut -d. -f5-8)
-    dns1=$(echo "$rdp" | cut -d, -f6 | tr -d '"')
-    dns2=$(echo "$rdp" | cut -d, -f7 | tr -d '"')
-    [ -n "$ip4" ] || { echo "no IPv4 address from AT+CGCONTRDP" >&2; exit 1; }
+    dns1=$(echo "$rdp" | cut -d, -f6 | tr -d '"\r')
+    dns2=$(echo "$rdp" | cut -d, -f7 | tr -d '"\r')
+    # An IPv6-only bearer (#495): no IPv4 address, no IPv4 route, DNS servers in IPv6; IPv6 is set up as for a
+    # dual-stack one (the link-local address from the interface identifier, the /64 by RA). IPv4 for such a carrier
+    # needs a CLAT (464XLAT), which this system does not have yet: until then the bearer carries IPv6 only.
+    V6ONLY=0
+    if v6only_addr "$addrmask"; then
+        V6ONLY=1; ip4=; mask=
+        dns1=$(dotted_to_v6 "$dns1"); dns2=$(dotted_to_v6 "$dns2")
+        radio_say "IPv6-only bearer (no IPv4 from the network): IPv6 only"
+    fi
+    [ -n "$ip4" ] || [ "$V6ONLY" = 1 ] || { echo "no IPv4 address from AT+CGCONTRDP" >&2; exit 1; }
     mark dial-addr-ok
     # AT+CGDATA takes its time on this modem: measured, it answers "^ORIG: <cid>,<n>" and then CONNECT about
     # ten to twenty seconds later. With the old eight-second budget the reply arrived after we had given up, so
@@ -1255,8 +1348,15 @@ up_locked() {
     # The U30 Air's first card again, after its dual-SIM path gave the data route to the second one in an earlier
     # boot (the mark: lib/sim-config.sh). Without the mark nothing is asked and nothing is sent.
     if [ "$SIM_SLOT" = 0 ] && [ -e "$ROUTE_MARK" ]; then data_route_back || true; fi
+    # the last point before the interface, the routes and the NAT (or netifd) are set up
+    down_asked && cancel_up data active
     prefix=$(mask2prefix "$mask")
     iid=$(v6_iid)
+    if [ "$V6ONLY" = 1 ]; then
+        prefix=
+        # +CGPADDR normally has the same address; if not, the identifier +CGCONTRDP gave (never empty here)
+        [ -n "$iid" ] || iid=$(v6_iid_of "$addrmask")
+    fi
     # Without an IPv6 address from the network, switch IPv6 off on this interface, as Android does: otherwise it
     # carries a link-local address and sends router solicitations and multicast into a bearer that is IPv4 only
     # (FINDINGS 13f). With one, v6_up below (systemd) or the proto handler (OpenWrt) sets it up.
@@ -1266,7 +1366,9 @@ up_locked() {
     "${MU300_TTL_CMD:-/opt/mu300/bin/mu300-ttl}" apply >/dev/null 2>&1 || true
     if [ "${MU300_NETIFD:-0}" = 1 ]; then
         # OpenWrt: netifd (proto mu300cell) configures the address, routes, DNS and firewall itself
-        printf 'IFACE=%s\nIP=%s\nPREFIX=%s\nDNS1=%s\nDNS2=%s\nIID6=%s\n' "$IFACE" "$ip4" "$prefix" "$dns1" "$dns2" "$iid"
+        # (V6ONLY=1: an IPv6-only bearer, IP and PREFIX empty)
+        printf 'IFACE=%s\nIP=%s\nPREFIX=%s\nDNS1=%s\nDNS2=%s\nIID6=%s\nV6ONLY=%s\n' "$IFACE" "$ip4" "$prefix" \
+            "$dns1" "$dns2" "$iid" "$V6ONLY"
         operator_log
         return 0
     fi
@@ -1274,8 +1376,10 @@ up_locked() {
     # the sipa driver hands up wrong hardware checksums ("hw csum failure" warnings): verify them in software
     ethtool -K "$IFACE" rx off 2>/dev/null || true
     ip addr flush dev "$IFACE"
-    ip addr add "$ip4/$prefix" dev "$IFACE"
-    ip route replace default dev "$IFACE" metric 100
+    if [ "$V6ONLY" != 1 ]; then
+        ip addr add "$ip4/$prefix" dev "$IFACE"
+        ip route replace default dev "$IFACE" metric 100
+    fi
     if command -v resolvectl >/dev/null; then
         resolvectl dns "$IFACE" $dns1 $dns2 || true
         resolvectl domain "$IFACE" '~.' || true
@@ -1298,7 +1402,7 @@ table ip mu300_nat {
 NFT
     [ -n "$iid" ] && v6_up "$iid"
     led_up
-    echo "mobile data up on $IFACE ($ip4/$prefix)"
+    echo "mobile data up on $IFACE ($(addr_shown))"
     operator_log
     # a VPN that started before this bearer was up is started again (FINDINGS 176; OpenWrt: its ifup hotplug)
     ( "${MU300_VPN_UPLINK:-/opt/mu300/bin/mu300-vpn-uplink}" "$IFACE" ) </dev/null >/dev/null 2>&1 &
@@ -1307,8 +1411,12 @@ NFT
 # The operator's name is one more AT round trip (about 2 s measured) and decides nothing: it goes to radio.log in
 # the background. Its output must not hold the caller's pipe - netifd reads up's output to its end.
 operator_log() {
-    ( radio_say "up on $IFACE ($ip4/$prefix), operator $(at 'AT+COPS?' 4 2>/dev/null |
+    ( radio_say "up on $IFACE ($(addr_shown)), operator $(at 'AT+COPS?' 4 2>/dev/null |
         sed -n 's/^+COPS: [0-9],[0-9],"\([^"]*\)".*/\1/p' || true)" ) </dev/null >/dev/null 2>&1 &
+}
+# the bearer's address for the log lines: "a.b.c.d/n", or "IPv6 only"
+addr_shown() {
+    if [ "${V6ONLY:-0}" = 1 ]; then echo "IPv6 only"; else echo "$ip4/$prefix"; fi
 }
 
 down() {
@@ -1780,7 +1888,8 @@ watch() {
         else
             unknown=0
         fi
-        if [ "$state" = active ] && ip -4 addr show "$IFACE" 2>/dev/null | grep -q inet; then
+        # (an IPv6-only bearer, #495, never has IPv4 on the interface: v6only_alive; it was redialled every minute)
+        if [ "$state" = active ] && { ip -4 addr show "$IFACE" 2>/dev/null | grep -q inet || v6only_alive; }; then
             # An active context is not enough: after the radio or the network dropped the bearer, an LTE modem
             # attaches again by itself and the context comes back with a new address, while the interface keeps
             # the old one - it sends with it and nothing ever comes back (measured: rx 0, the modem on

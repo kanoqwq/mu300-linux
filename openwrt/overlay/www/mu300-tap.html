@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<!-- mu300-tap-login's code page on the device itself (CODE_SITE=local, or the choice on LuCI's code page): for a phone
+     without the internet. The same page as the project site's /login/ (site/login/index.html): it shows the code to
+     type into that login. The page knows no code: it shows the one in its own address (?code=, or #NNNNNN, which never
+     reaches the server). A code works once, for one login, for the seconds that login waits. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<title>Login code</title>
+<style>
+  :root { color-scheme: light dark; }
+  body { margin: 0; min-height: 100vh; display: flex; align-items: center; justify-content: center;
+         font-family: -apple-system, system-ui, sans-serif; background: Canvas; color: CanvasText; }
+  main { text-align: center; padding: 24px; }
+  #code { font: 700 18vw/1.1 ui-monospace, Menlo, monospace; letter-spacing: .08em; margin: 16px 0; }
+  @media (min-width: 600px) { #code { font-size: 96px; } }
+  p { opacity: .75; margin: 6px 0; }
+</style>
+</head>
+<body>
+<main>
+  <p id="t1">Your login code</p>
+  <div id="code">------</div>
+  <p id="t2">Type it where the login asks for it. It works once, for this login only.</p>
+</main>
+<script>
+(function () {
+  var q = (location.search.match(/[?&]code=([0-9]{6})(?:&|$)/) || [])[1];
+  var c = q || (location.hash || '').replace(/[^0-9]/g, '');
+  var tr = /^tr\b/i.test(navigator.language || ''), zh = /^zh\b/i.test(navigator.language || '');
+  if (tr) { document.getElementById('t1').textContent = 'Giriş kodunuz';
+            document.getElementById('t2').textContent = 'Girişin istediği yere yazın. Yalnızca bu giriş için, bir kez geçerli.'; }
+  if (zh) { document.getElementById('t1').textContent = '\u767b\u5f55\u7801';
+            document.getElementById('t2').textContent = '\u8bf7\u5728\u767b\u5f55\u63d0\u793a\u5904\u8f93\u5165\u3002\u4ec5\u672c\u6b21\u767b\u5f55\u6709\u6548\uff0c\u53ea\u80fd\u4f7f\u7528\u4e00\u6b21\u3002'; }
+  if (c.length === 6) document.getElementById('code').textContent = c.slice(0, 3) + ' ' + c.slice(3);
+  // the code stays out of the history and of any page opened from here
+  if (history.replaceState) history.replaceState(null, '', location.pathname);
+  if (c.length !== 6) document.getElementById('t2').textContent = tr ? 'Bu adreste kod yok: cihaza telefonla yeniden dokunun.'
+      : zh ? '\u6b64\u5730\u5740\u4e2d\u6ca1\u6709\u767b\u5f55\u7801\uff1a\u8bf7\u518d\u6b21\u7528\u624b\u673a\u78b0\u89e6\u8bbe\u5907\u3002' : 'There is no code in this address: hold the phone to the device again.';
+})();
+</script>
+</body>
+</html>

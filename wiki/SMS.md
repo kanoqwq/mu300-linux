@@ -92,13 +92,21 @@ From the next release (ported from kanoqwq's fork):
 * **Webhook secret.** PushPlus wants its token in the body, but the body is shown again in the panel. Put
   `{secret}` in the body and the token under "Secret for {secret}". It is stored and shown like the address (never
   again). It belongs to the address it was saved with: a new address drops it unless you enter it again.
-* **More placeholders.** `{sim}` is the SIM this boot runs on (`SIM 1` or `SIM 2`) and `{kind}` is `sms`, `test`
-  or `power`.
+* **More placeholders.** `{sim}` is the SIM this boot runs on (`SIM 1` or `SIM 2`) and `{kind}` is `sms`, `test`,
+  `power` or `call`.
 * **Request timeout.** 1-120 seconds (15 by default), for the webhook and Telegram.
 * **Battery and charger notices** (off by default; only on a board with a battery, so not the F50).
   - A message goes to every target that is on when the battery passes 5, 20, 40, 60, 80 or 100 %, and when the
     charger is plugged in or out.
   - Each notice is tried once and not queued. The log shows it as "Battery", with no text.
+* **Call notices** (OpenWrt; off by default; shangjie1998's idea).
+  - A message goes to every target that is on when a call comes in ("Incoming call"), when it stops ringing
+    unanswered ("Missed call") and when an answered call ends ("Call ended").
+  - `{sender}` is the caller's number (`unknown` when the network hides it). The sender filters apply to it; the
+    keyword filter does not.
+  - While this is on, the device asks the modem for its call list (`AT+CLCC`) every 3 seconds. While it is off, it
+    asks nothing. The router never answers or rejects a call.
+  - Each notice is tried once and not queued. The log shows it as "Call", without the number.
 * **SIM storage.** The SMS page shows how full the SIM storage was after the last sync. That is what the sync's own
   `AT+CPMS` reported, less what moved off the SIM; the page itself asks the modem nothing.
 

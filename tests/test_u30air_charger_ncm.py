@@ -134,25 +134,6 @@ class Charger3A(unittest.TestCase):
         self.assertNotIn('BQ2560X_CHG_ICHG_MAX_uA\t\t', removed(self.text))
 
 
-class NcmRetry(unittest.TestCase):
-    def setUp(self):
-        self.text = patch('0026')
-        self.plus = added(self.text)
-
-    def test_off_by_default_and_switchable(self):
-        self.assertIn('\nstatic bool tx_busy_retry;\n', self.plus)
-        self.assertIn('module_param(tx_busy_retry, bool, 0644);', self.plus)
-
-    def test_retry_only_when_busy_and_asked_for_with_the_deadline_moved_first(self):
-        body = self.plus[self.plus.index('/* A timer flush has no qdisc'):]
-        self.assertIn('== NETDEV_TX_BUSY &&\n\t\t    READ_ONCE(tx_busy_retry)) {', body)
-        self.assertLess(body.index('hrtimer_forward_now(data, TX_TIMEOUT_NSECS);'), body.index('return HRTIMER_RESTART;'))
-        self.assertIn('return HRTIMER_NORESTART;', self.text)                     # every other path as before
-
-    def test_the_source(self):
-        self.assertIn('20260817192638.437798-1-cosmin-gabriel.tanislav.xa@renesas.com', self.text)
-
-
 class BatteryBoardIsolation(unittest.TestCase):
     """0030 (kanoqwq f59a2968, his 0019; FINDINGS 232): on a board without the U30 Air's charger policy service (the
     F50, the V50) the UMP9620 fuel gauge and ZTE's charger node end their probe before any register access."""

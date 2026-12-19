@@ -142,27 +142,50 @@ def add_tree(tar, src: Path, dest: str, seen: set, rename=None):
 
 def add_members(tar, src: Path, dest: str, seen: set, rename=None):
     """the same, for a subset whose tree is not complete on this host: everything comes out of
-    src/windows-source.tar.gz, with the names, modes and links the file system could not keep"""
+    src/windows-source.tar.gz, with the names, modes and links the file system could not keep.
+
+    That archive stores the subset's files but not every directory they are in (extract_subset.py keeps only what
+    it took from the device). Each missing parent below DEST goes in before its first member, as add_tree stores
+    the tree's directories: an update unpacks only the files that changed, and mu300-carry tarlink places the
+    others into the directories the unpack made (issue #564)."""
     side = src / WINDOWS_TAR
     if not side.is_file():
         return 0
     n = 0
     with tarfile.open(side, 'r:*') as stored:
+        members = []
         for m in stored.getmembers():
             rel = m.name.lstrip('./')
             if rename:
                 rel = rename(rel)
                 if rel is None:
                     continue
-            arc = f'{dest}/{rel}'
-            if arc in seen:
-                continue
+            members.append((f'{dest}/{rel}', m))
+        # a directory the archive does have keeps its own entry (and mode), even when it comes after its files
+        stored_dirs = {arc: m for arc, m in members if m.isdir()}
+
+        def put(arc, m):
             seen.add(arc)
             info = copy.copy(m)
             info.name = arc
             info.uid = info.gid = 0
             info.uname = info.gname = 'root'
             tar.addfile(info, stored.extractfile(m) if m.isreg() else None)
+
+        for arc, m in members:
+            if arc in seen:
+                continue
+            parts = arc.split('/')
+            for i in range(len(dest.split('/')) + 1, len(parts)):
+                d = '/'.join(parts[:i])
+                if d in seen:
+                    continue
+                if d in stored_dirs:
+                    put(d, stored_dirs[d])
+                    n += 1
+                else:
+                    add_dir(tar, d, seen, keep=i - 1)
+            put(arc, m)
             n += 1
     return n
 

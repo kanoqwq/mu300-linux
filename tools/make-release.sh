@@ -16,7 +16,7 @@
 # The assets must never contain proprietary files or anything from a particular device: the audit below fails the
 # build if firmware, Android userspace, host keys or local settings end up in an image.
 set -eu
-USAGE='usage: tools/make-release.sh TAG [--publish [--prerelease]] [--any-date] | --next-tag | --check-tag TAG [--any-date]'
+USAGE='usage: tools/make-release.sh TAG [--publish [--prerelease]] [--any-date] | --next-tag | --check-tag TAG [--any-date] | --check-changes TAG'
 TOP=$(cd "$(dirname "$0")/.." && pwd)
 REPO=${MU300_REPO:-dikeckaan/mu300-linux}
 # tag_ok, tag_key, newer: the release tags (the same block as mu300-update's)
@@ -47,6 +47,19 @@ check_tag() {
     [ -n "$ANY_DATE" ] || [ "${1%.*}" = "v$(today)" ] ||
         { echo "$1 is not of today (v$(today)): a release is named after the day it is built (--any-date takes it anyway)" >&2; return 1; }
 }
+# The rule: every release says what changed. Its notes and its Telegram messages carry the "What's new" list
+# (tools/release-changes.sh: the pull requests merged since the release before); a release whose list comes out empty
+# (nothing merged, or GitHub could not tell) is not published. Checked before the build (the Release workflow, and
+# --publish here), not after hours of it. MU300_NO_CHANGES_OK=1 publishes one anyway (a rebuild of the same sources).
+check_changes() {  # check_changes TAG COMMIT: the list on stdout, 1 when it is empty
+    _c=$(sh "$TOP/tools/release-changes.sh" "$1" "$2" 2>/dev/null) || _c=
+    if [ -z "$_c" ]; then
+        [ "${MU300_NO_CHANGES_OK:-}" = 1 ] && { echo "no What's new list for $1 (MU300_NO_CHANGES_OK=1: published anyway)" >&2; return 0; }
+        echo "no What's new list for $1: no pull request merged since the release before, or GitHub could not tell (every release says what changed; MU300_NO_CHANGES_OK=1 publishes one without)" >&2
+        return 1
+    fi
+    printf '%s\n' "$_c"
+}
 ARG= PUBLISH="" PRERELEASE="" ANY_DATE="" MODE=build
 for a in "$@"; do
     case $a in
@@ -55,6 +68,7 @@ for a in "$@"; do
         --any-date) ANY_DATE=1 ;;
         --next-tag) MODE=next ;;
         --check-tag) MODE=check ;;
+        --check-changes) MODE=changes ;;
         -*) echo "unknown option $a ($USAGE)" >&2; exit 1 ;;
         *) [ -z "$ARG" ] || { echo "$USAGE" >&2; exit 1; }; ARG=$a ;;
     esac
@@ -62,10 +76,12 @@ done
 case $MODE in
     next) [ -z "$ARG" ] || { echo "$USAGE" >&2; exit 1; }; next_tag; exit ;;
     check) [ -n "$ARG" ] || { echo "$USAGE" >&2; exit 1; }; check_tag "$ARG" || exit 1; echo "$ARG"; exit 0 ;;
+    changes) [ -n "$ARG" ] || { echo "$USAGE" >&2; exit 1; }; check_changes "$ARG" "$(git -C "$TOP" rev-parse HEAD)"; exit ;;
 esac
 TAG=$ARG
 [ -n "$TAG" ] || { echo "$USAGE" >&2; exit 1; }
 check_tag "$TAG" || exit 1
+[ "$PUBLISH" != --publish ] || check_changes "$TAG" "$(git -C "$TOP" rev-parse HEAD)" >/dev/null || exit 1
 KOUT=${MU300_KERNEL_OUT:-$TOP/out}
 D=$TOP/release/$TAG
 IN=$D/inputs
@@ -83,8 +99,8 @@ echo "==> helper binaries"
 cp -R "$KOUT/modules" "$IN/out/modules"
 cp "$KOUT/modules.builtin" "$KOUT/modules.builtin.modinfo" "$IN/out/"
 docker build -q -t mu300-kbuild "$TOP/kernel" >/dev/null
-docker build -q -t mu300-ubuntu:24.04 "$TOP/rootfs" >/dev/null
-docker build -q --build-arg BASE=ubuntu:26.04 -t mu300-ubuntu:26.04 "$TOP/rootfs" >/dev/null
+docker build -q --pull -t mu300-ubuntu:24.04 "$TOP/rootfs" >/dev/null
+docker build -q --pull --build-arg BASE=ubuntu:26.04 -t mu300-ubuntu:26.04 "$TOP/rootfs" >/dev/null
 docker run --rm mu300-ubuntu:24.04 cat /bin/busybox > "$IN/busybox"; chmod +x "$IN/busybox"
 docker run --rm -v "$TOP/tools":/src:ro -v "$IN/tools":/o mu300-kbuild sh -c '
   gcc -O2 -static -o /o/logdw/logdw /src/logdw/logdw.c &&
@@ -140,6 +156,27 @@ for kv in 6.18:out 7.3:out-7.3; do
     rel=$(strings "$o/Image" | sed -n 's/^Linux version \([^ ]*\) .*/\1/p' | head -1)
     case $rel in "$v".*) ;; *) echo "$o holds $rel, not $v" >&2; exit 1 ;; esac
     MU300_UPSTREAM_OUT=$o sh "$TOP/upstream/make-bundle.sh" "$D/mu300-kernel-$v.tar.gz" "$D/mu300-kernel.tar.gz"
+done
+
+echo "==> module build kits"
+# One per kernel, published beside its bundle: what an out-of-tree module needs to be built against exactly that kernel
+# (headers, Module.symvers, .config; kernel/make-kit.sh, upstream/make-kit.sh, which the Release workflow runs right
+# after each kernel's build and which build a test module against the kit before they pack it). Every release has
+# all three, each the kernel of its bundle (tools/check-kernel-kit.py: release, config, and on 5.4 the modules'
+# CRCs): a module built for a release's kernel loads into that release's kernel. MU300_NO_KERNEL_KITS=1 builds a
+# release without them, never one that is published.
+for kv in 5.4:$KOUT:mu300-kernel 6.18:$TOP/upstream/out:mu300-kernel-6.18 7.3:$TOP/upstream/out-7.3:mu300-kernel-7.3; do
+    k=${kv%%:*}; rest=${kv#*:}; o=${rest%:*}; b=${rest##*:}
+    kit=$o/mu300-kernel-kit-$k.tar.xz
+    if [ ! -f "$kit" ]; then
+        if [ "${MU300_NO_KERNEL_KITS:-}" = 1 ] && [ "$PUBLISH" != --publish ]; then
+            echo "no $kit (MU300_NO_KERNEL_KITS=1: this release is not to be published)"; continue
+        fi
+        echo "$kit missing (kernel/make-kit.sh, upstream/make-kit.sh after the kernel's build)" >&2; exit 1
+    fi
+    python3 "$TOP/tools/check-kernel-kit.py" "$kit" "$D/$b.tar.gz" "$k" ||
+        { echo "$kit is not the kernel of $b.tar.gz: make it again after that kernel's build" >&2; exit 1; }
+    cp "$kit" "$D/"
 done
 
 # 24.04 keeps the name it always had (older installers and mu300-update ask for it); 26.04 has its own
@@ -327,7 +364,10 @@ cp "$TOP/rootfs/overlay/opt/mu300/bin/mu300-update" "$D/mu300-update"
 # mu300-release: the tag, as a file, so that SHA256SUMS - and with it the signature - says which release these
 # checksums are of (mu300-update's tag_sha: a signed SHA256SUMS cannot be handed out as another release's)
 echo "$TAG" > "$D/mu300-release"
-(cd "$D" && { shasum -a 256 *.tar.gz *.manifest.gz mu300-update mu300-release 2>/dev/null || sha256sum *.tar.gz *.manifest.gz mu300-update mu300-release; } > SHA256SUMS)
+# (the kits, *.tar.xz, only when there are: a release built with MU300_NO_KERNEL_KITS=1 has none)
+xz=$(cd "$D" && ls mu300-kernel-kit-*.tar.xz 2>/dev/null || true)
+# shellcheck disable=SC2086
+(cd "$D" && { shasum -a 256 *.tar.gz $xz *.manifest.gz mu300-update mu300-release 2>/dev/null || sha256sum *.tar.gz $xz *.manifest.gz mu300-update mu300-release; } > SHA256SUMS)
 # The signature of SHA256SUMS (tools/sign-release.sh; mu300-update checks it where the system has the public key,
 # docs/FINDINGS.md 86): made when the release key is here - MU300_RELEASE_KEY, which the Release workflow takes from the
 # repository secret of that name, or MU300_RELEASE_KEY_FILE. The images of this release carry the public key when it
@@ -354,15 +394,39 @@ commit=$(git -C "$TOP" rev-parse HEAD)
 kernel_rev=$(sed -n 's/^KERNEL_REV=//p' "$TOP/kernel/build-all.sh")
 modules_rev=$(sed -n 's/^MODULES_REV=//p' "$TOP/kernel/build-all.sh")
 notes=$(mktemp "${TMPDIR:-/tmp}/mu300-notes.XXXXXX")
-cat > "$notes" <<EOF
+# what changed since the release before (the pull requests merged since; empty when GitHub cannot tell): at the top of
+# the notes, and in the Telegram message (tools/telegram-announce.sh)
+changes=$(check_changes "$TAG" "$commit") || exit 1
+[ -z "$changes" ] || printf '%s\n\n' "$changes" > "$notes"
+cat >> "$notes" <<EOF
 Prebuilt images for \`./install.sh\` (ZTE F50 / MU300 and ZTE U30 Air; the installer recognises which). Check your device
 first with \`./install.sh --check\`.
+
+> [!IMPORTANT]
+> **Reset pin (the hole on the device), in Linux.** Held **10 s** with a pin: the settings go back to the release's
+> and the device restarts; **the password is the default again: OpenWrt \`root\` has none (empty), Ubuntu
+> \`ubuntu\` is \`ubuntu\`**; the hotspot has the Wi-Fi name and password of the device's label again, as with Android's reset (\`1234567890\` if there was none); \`mu300-reset undo\` brings the old
+> settings back. Pressed **5 times**: the device restarts into **Android**. Off: \`mu300-reset pin off\` or LuCI →
+> Security. (README: "The reset pin".)
+
+> [!WARNING]
+> **Installed v2026.12.07.1, v2026.12.08.1, .2 or .3? Run one command before updating.** Those images shipped their
+> files as uid 1001, the build machine's user: \`mu300-update\` does not trust the release key and refuses every
+> update, and \`mu300-usb adb auth open\` refuses to open adb. Over SSH, as root (on Ubuntu with \`sudo\`), give the
+> system's files back to root (users' files in \`/home\` are not touched):
+> \`\`\`
+> find /etc /opt /usr /lib /bin /sbin /www /root \( -user 1001 -o -group 1001 \) -exec chown -h 0:0 {} +
+> \`\`\`
+> then \`MU300_RELEASE=$TAG mu300-update apply\` (or pick $TAG in the panel): while this release is a pre-release, a
+> plain \`mu300-update apply\` takes the latest one, which may still be an affected release. On Ubuntu, add no new
+> user before that: the first one gets uid 1001 and would own system files. (#558)
 
 | file | contents |
 |---|---|
 | mu300-kernel.tar.gz | Linux 5.4.254 \`Image\` and modules (with the U30 Air's own in \`modules-u30air/\`), with the patches of \`kernel/patches\` (among them: no panic when a network namespace goes away, #103, and the Wi-Fi driver's routine lines no longer at error level, #140), static busybox, logdw and e2fsck for the boot image, the installers' static password checker \`mu300-pwcheck\`, and the generic boot ramdisk segment \`mu300-update\` uses |
 | mu300-kernel-6.18.tar.gz | mainline Linux 6.18 (longterm) for \`mu300-update kernel 6.18\`: \`Image\`, modules, generic boot ramdisk segment; with BTF and the BPF JIT (so the VPN module's dae engine runs), FunctionFS (for adb) and card detect for the F50's SD slot (an empty slot is no longer polled, #181) |
 | mu300-kernel-7.3.tar.gz | mainline Linux 7.3 (stable) for \`mu300-update kernel 7.3\`: the same parts. Linux 7.2 is retired (its last release was 7.2.15) and has no bundle any more: a device that ran it gets 7.3 with its next \`mu300-update apply\` |
+| mu300-kernel-kit-5.4.tar.xz, -6.18, -7.3 | the module build kit of each kernel: its headers, \`Module.symvers\` and \`.config\` (with the modem stack's exports on mainline), to build a module out of tree that loads into this release's kernel (\`make -C kit-KEY/build M=DIR modules\`; on 5.4 with \`LLVM=1 LLVM_IAS=1 CC=clang LD=ld.lld\`). Each is checked against its kernel bundle before the release is published |
 | mu300-ubuntu-rootfs.tar.gz | Ubuntu 24.04 LTS root filesystem |
 | mu300-ubuntu-26.04-rootfs.tar.gz | Ubuntu 26.04 LTS root filesystem |
 | mu300-openwrt-rootfs.tar.gz | OpenWrt 25.12.6 root filesystem |
@@ -392,10 +456,10 @@ News and releases: the Telegram channel https://t.me/mu300project
 EOF
 if gh release view "$TAG" -R "$REPO" >/dev/null 2>&1; then
     # shellcheck disable=SC2086
-    gh release upload "$TAG" -R "$REPO" --clobber "$D"/*.tar.gz "$D"/*.manifest.gz "$D/mu300-update" "$D/mu300-release" "$D/SHA256SUMS" $SIG
+    gh release upload "$TAG" -R "$REPO" --clobber "$D"/*.tar.gz "$D"/mu300-kernel-kit-*.tar.xz "$D"/*.manifest.gz "$D/mu300-update" "$D/mu300-release" "$D/SHA256SUMS" $SIG
 else
     # shellcheck disable=SC2086
     gh release create "$TAG" -R "$REPO" --target "$commit" --title "MU300 Linux $TAG" --notes-file "$notes" $PRERELEASE \
-      "$D"/*.tar.gz "$D"/*.manifest.gz "$D/mu300-update" "$D/mu300-release" "$D/SHA256SUMS" $SIG
+      "$D"/*.tar.gz "$D"/mu300-kernel-kit-*.tar.xz "$D"/*.manifest.gz "$D/mu300-update" "$D/mu300-release" "$D/SHA256SUMS" $SIG
 fi
 rm -f "$notes"

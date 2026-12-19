@@ -32,3 +32,4 @@
 * [README](https://github.com/dikeckaan/mu300-linux#readme)
 * [Releases](https://github.com/dikeckaan/mu300-linux/releases)
 * [Telegram channel](https://t.me/mu300project)
+* [Telegram group](https://t.me/mu300projectchat)

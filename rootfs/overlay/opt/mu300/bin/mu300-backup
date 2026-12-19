@@ -15,8 +15,9 @@
 # Sections: wifi (the hotspot: name, password, band, channel, hidden, on), data (APN, PDP type, authentication, user,
 # password, data roaming), sim (the boot SIM), locks (band, mode, EN-DC and cell locks; OpenWrt with the panel and
 # Ubuntu), vpn (the VPN module's own profiles, subscriptions, settings, the active one, on/off), sms_forward (OpenWrt
-# with the panel and Ubuntu), lan (the device's address), system (host name, time zone, SSH on/off), ssh_keys (the login user's
-# authorized keys), password (with --with-password).
+# with the panel and Ubuntu), traffic (the data usage count: its settings, the daily counts and the corrections; merged on
+# import, see mu300-traffic restore), lan (the device's address), system (host name, time zone, SSH on/off), ssh_keys
+# (the login user's authorized keys), password (with --with-password).
 #
 # The file holds secrets (the hotspot's and the APN's passwords, VPN configurations, tokens): it is written 0600,
 # and --encrypt seals it with a passphrase (openssl enc: AES-256-CBC, PBKDF2-SHA256, 600000 rounds; the SHA-256 of
@@ -40,9 +41,10 @@ umask 077
 FORMAT=mu300-backup
 ITER=${MU300_BACKUP_ITER:-600000}
 MAX_FILE=4194304
-SECTIONS='wifi data sim locks vpn sms_forward lan system ssh_keys password'
+SECTIONS='wifi data sim locks vpn sms_forward traffic lan system ssh_keys password'
 LOCKTOOL=${MU300_LOCK_TOOL:-$R/usr/libexec/unisoc-modem/lock}
 FWDA=${MU300_FWD_ADAPTER:-$R/usr/libexec/unisoc-modem/forward}
+TRAFFIC=$BIN/mu300-traffic
 VPN_STORE=$R/etc/mu300/vpn
 
 say() { printf '%s\n' "$*"; }
@@ -240,11 +242,32 @@ sec_sms_forward() {
          keywords: many("keyword"), webhook: on("webhook"), webhook_url: one("webhook_url"),
          webhook_format: one("webhook_format"), webhook_body: (one("webhook_body") | unesc),
          webhook_expect: one("webhook_expect"), webhook_headers: many("webhook_header"),
-         webhook_secret: one("webhook_secret"), timeout: one("timeout"), power: on("power"), telegram: on("telegram"),
+         webhook_secret: one("webhook_secret"), timeout: one("timeout"), power: on("power"), calls: on("calls"),
+         telegram: on("telegram"),
          telegram_token: one("telegram_token"), telegram_chat: one("telegram_chat"), email: on("email"),
          email_host: one("email_host"), email_port: one("email_port"), email_tls: one("email_tls"),
          email_user: one("email_user"), email_password: one("email_password"), email_from: one("email_from"),
          email_to: one("email_to"), sms: on("sms"), sms_number: one("sms_number")}' "$FWD_CONF"
+}
+# the data usage count (mu300-traffic backup): nothing when nothing was ever counted or set
+sec_traffic() {
+    [ -x "$TRAFFIC" ] || return 1
+    timed 60 "$TRAFFIC" backup 2>/dev/null
+}
+# traffic_lines: the traffic section of the step in $ST as the lines mu300-traffic restore takes (it checks them
+# again), in $WORK/traffic.in; false when jq could not make them (never an empty restore instead)
+traffic_lines() {
+    printf '%s' "$ST" | jq -r > "$WORK/traffic.in" '.data
+        | def b: if . == true then 1 elif . == false then 0 else . end;
+          def corr($k): if .[$k] != null then "\($k) \(.[$k].start) \(.[$k].bytes) \(.[$k].count // "total")" else empty end;
+          (.settings // {}) as $s
+          | ( [["reset_day", "RESET_DAY"], ["cap", "CAP"], ["warn", "WARN"], ["cut", "CUT"], ["daily", "DAILY"],
+               ["daily_cut", "DAILY_CUT"], ["count", "COUNT"], ["plan", "PLAN"], ["yearly", "YEARLY"],
+               ["yearly_start", "YEARLY_START"], ["yearly_cut", "YEARLY_CUT"]][]
+              | .[0] as $k | select($s | has($k)) | "set \(.[1]) \($s[$k] | b | tostring)" ),
+            ( if .since != null then "since \(.since)" else empty end ),
+            ( .days // [] | .[] | "d \(.[0]) \(.[1]) \(.[2])" ),
+            corr("adj"), corr("yadj")'
 }
 sec_lan() {
     if is_openwrt; then _ip=$(uci_q get network.lan.ipaddr)
@@ -371,6 +394,10 @@ def subscription: keysin(["name", "url", "type", "interval", "insecure"]) and (.
     and ((.type // "auto") | IN("auto", "links", "mihomo", "dae"))
     and (.interval == null or (.interval | type == "number" and . >= 0 and . <= 720 and floor == .))
     and (.insecure // false | flags);
+def int($a; $b): type == "number" and floor == . and . >= $a and . <= $b;
+def bytes: int(0; 9007199254740991);
+def corr: keysin(["start", "bytes", "count"]) and (.start | l(10)) and (.bytes | int(-9007199254740991; 9007199254740991))
+    and ((.count // "total") | IN("total", "rx", "tx"));
 def sec($name; cond): if has($name) then (.[$name] | cond) | err("section " + $name) else empty end;
 try (if type != "object" then "not a JSON object"
 elif .format != "mu300-backup" then "not a mu300 backup"
@@ -382,7 +409,7 @@ else
        and (.system | IN("ubuntu", "openwrt", "openwrt-luci")) and (.release | l(64)) and (.hostname | l(64)))
     | err("source") ),
   ( .sections | if type != "object" then "sections" else
-      ( (keysin(["wifi", "data", "sim", "locks", "vpn", "sms_forward", "lan", "system", "ssh_keys", "password"])) | err("unknown section") ),
+      ( (keysin(["wifi", "data", "sim", "locks", "vpn", "sms_forward", "traffic", "lan", "system", "ssh_keys", "password"])) | err("unknown section") ),
       sec("wifi"; keysin(["ssid", "password", "band", "channel", "hidden", "enabled"]) and (.ssid // "" | l(32))
           and (.password // "" | l(63)) and (.band // "5" | IN("2.4", "5")) and (.channel // "auto" | l(4))
           and (.hidden // false | flags) and (.enabled // true | flags)),
@@ -401,8 +428,20 @@ else
       sec("sms_forward"; keysin(["enabled", "template", "allow", "deny", "keywords", "webhook", "webhook_url",
           "webhook_format", "webhook_body", "webhook_expect", "webhook_headers", "telegram", "telegram_token",
           "telegram_chat", "email", "email_host", "email_port", "email_tls", "email_user", "email_password",
-          "email_from", "email_to", "sms", "sms_number", "webhook_secret", "timeout", "power"])
+          "email_from", "email_to", "sms", "sms_number", "webhook_secret", "timeout", "power", "calls"])
           and all(.[]; (type == "boolean") or s(30000))),
+      sec("traffic"; keysin(["settings", "since", "days", "adj", "yadj"])
+          and ((.settings // {}) | keysin(["reset_day", "cap", "warn", "cut", "daily", "daily_cut", "count", "plan",
+                   "yearly", "yearly_start", "yearly_cut"])
+               and (.reset_day // 1 | int(1; 31)) and (.cap // 0 | bytes) and (.warn // 90 | int(1; 100))
+               and (.daily // 0 | bytes) and (.yearly // 0 | bytes) and (.cut // false | flags)
+               and (.daily_cut // false | flags) and (.yearly_cut // false | flags)
+               and (.count // "total" | IN("total", "rx", "tx")) and (.plan // "" | l(96))
+               and (.yearly_start // "01-01" | l(5)))
+          and (.since == null or (.since | int(0; 4102444800)))
+          and ((.days // []) | type == "array" and length <= 1000
+               and all(.[]; type == "array" and length == 3 and (.[0] | l(10)) and (.[1] | bytes) and (.[2] | bytes)))
+          and (.adj == null or (.adj | corr)) and (.yadj == null or (.yadj | corr))),
       sec("lan"; keysin(["ip"]) and (.ip | l(15))),
       sec("system"; keysin(["hostname", "timezone", "ssh"]) and (.hostname // "" | l(63)) and (.timezone // "" | l(64))
           and (.ssh // true | flags)),
@@ -452,6 +491,7 @@ do_show() {
            (.sections | to_entries[] | "  \(.key): " + (
               if .key == "vpn" then "\(.value.profiles // [] | length) profile(s), \(.value.subscriptions // [] | length) subscription(s), \(if .value.enabled then "on" else "off" end)"
               elif .key == "ssh_keys" then "\(.value | length) key(s)"
+              elif .key == "traffic" then "the settings and \(.value.days // [] | length) day(s) of counts"
               elif .key == "password" then "the login password hash"
               elif (.value | type) == "object" then (.value | keys | join(", "))
               else "" end))' "$WORK/doc.json"
@@ -478,6 +518,10 @@ def q: tostring | @json;
        data: ($B.sms_forward + {clear: ([ [ "webhook_url", "webhook_headers", "webhook_secret", "telegram_token", "email_password" ][]
                                         | select(($B.sms_forward[.] // "") == "")] | join(" "))}),
        say: "SMS forwarding: its settings change"} else empty end ),
+  ( if $B.traffic != null and want("traffic") and $B.traffic != ($C.traffic // null) then
+      {sec: "traffic", do: "traffic", data: $B.traffic,
+       say: "data usage: its settings, and \($B.traffic.days // [] | length) day(s) of counts merged with the counts here"}
+    else empty end ),
   ( if $B.vpn != null and want("vpn") then
       ($B.vpn) as $v | ($C.vpn // {}) as $cv
       | ( $v.profiles // [] | .[] as $p
@@ -571,6 +615,7 @@ not_here() {
     case $1 in
         locks) [ -x "$LOCKTOOL" ] || echo "no network locks on this system" ;;
         sms_forward) [ -x "$FWDA" ] || echo "no SMS forwarding on this system" ;;
+        traffic) [ -x "$TRAFFIC" ] || echo "no data usage count on this system" ;;
         vpn) [ -n "$(vpn_cmd)" ] || echo "the VPN module is not installed (mu300-extra install vpn)" ;;
         sim) [ -x "$BIN/mu300-sim" ] || echo "no SIM selection on this system" ;;
     esac
@@ -643,6 +688,9 @@ check_step() {
             _r=$(printf '%s' "$ST" | jq -c .data | MU300_FWD_CHECK=1 timed 30 "$FWDA" set 2>/dev/null)
             [ "$(printf '%s' "$_r" | jq -r .checked 2>/dev/null)" = 1 ] ||
                 { CHK_WHY=$(printf '%s' "$_r" | jq -r '.error // "refused"' 2>/dev/null); return 1; } ;;
+        traffic)
+            { traffic_lines && timed 60 "$TRAFFIC" restore --check < "$WORK/traffic.in" >/dev/null 2>"$WORK/traffic.err"; } ||
+                { CHK_WHY=$(tail -n 1 "$WORK/traffic.err" | sanitize); [ -n "$CHK_WHY" ] || CHK_WHY="refused"; return 1; } ;;
         vpn-add|vpn-edit|vpn-options)
             arg _nm .name && vpn_name_ok "$_nm" || { CHK_WHY="a VPN profile name"; return 1; }
             arg _t .type && allowed "$_t" '[a-z0-9][a-z0-9-]{0,15}' || { CHK_WHY="a VPN profile type"; return 1; }
@@ -730,6 +778,8 @@ apply_step() {
         password) set_password ;;
         forward) _r=$(printf '%s' "$ST" | jq -c .data | timed 30 "$FWDA" set 2>/dev/null)
                  [ "$(printf '%s' "$_r" | jq -r .ok 2>/dev/null)" = 1 ] || { APPLY_WHY=$(printf '%s' "$_r" | jq -r '.error // empty' 2>/dev/null); return 1; } ;;
+        traffic) { traffic_lines && timed 60 "$TRAFFIC" restore < "$WORK/traffic.in" >/dev/null 2>"$WORK/traffic.err"; } ||
+                     { APPLY_WHY=$(tail -n 1 "$WORK/traffic.err" | sanitize); return 1; } ;;
         vpn-add)
             arg _t .type && arg _nm .name || return 1
             _id=$(printf '%s' "$ST" | jq -j .config | timed 60 "$VPN" profile add "$_t" "$_nm" - 2>"$WORK/vpn.err" | tail -n 1)

@@ -20,8 +20,8 @@ jobs:
     runs-on: ubuntu-latest
     name: ubuntu shard ${{ matrix.shard }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4     # the control panel's JavaScript tests
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5     # the control panel's JavaScript tests
         with:
           node-version: 22
       - name: shells and lz4
@@ -56,7 +56,7 @@ jobs:
   windows:
     runs-on: windows-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: install.ps1 functions (Windows PowerShell 5.1)
         shell: powershell
         run: powershell -NoProfile -ExecutionPolicy Bypass -File tests\installer.Tests.ps1
@@ -87,7 +87,7 @@ jobs:
   online-shrink:
     runs-on: ubuntu-24.04-arm
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: the helper in git is the build of its source
         run: |
           sh tools/f2fs-online/build.sh "$RUNNER_TEMP/mu300-f2fs-online"

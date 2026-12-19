@@ -19,6 +19,9 @@ var DEFAULT_POLL_S = 1.5;
 var RATE_WIN = 40;
 var RATE_MS = 1000;
 
+/* the caps' levels, the worse first: the usage kpis show the cap closer to its limit, the year on a tie */
+var LEVEL_RANK = { over: 3, warn: 2, ok: 1, none: 0 };
+
 function pollSeconds(value) {
 	var seconds = Number(value);
 	return Number.isFinite(seconds) && seconds >= 0.5 && seconds <= 60 ? seconds : DEFAULT_POLL_S;
@@ -81,6 +84,14 @@ function modulation(mcs, rat, uplink) {
 		if (mcs <= 28) return '64QAM';
 	}
 	return '--';
+}
+
+/* The LTE Timing Advance (AT+CCED, slow tier) and the distance it stands for: each step is 78.125 m of the way to
+ * the cell's antenna (3GPP 36.213 4.2.3), so it is a rough range, not a position (DeeJayMX/mu300-linux@330b4f9d) */
+function ltaText(ta) {
+	if (typeof ta !== 'number' || ta < 0 || ta > 1282) return '';
+	var m = ta * 78.125;
+	return ' · TA ' + ta + ' (~' + (m >= 1000 ? (m / 1000).toFixed(1) + ' km' : Math.round(m) + ' m') + ')';
 }
 
 function radioMetricRows(label, rat, cell) {
@@ -211,23 +222,37 @@ return view.extend({
 		M.spark(M.v('spark-ul'), this.ulHist, 0, peak, RATE_WIN);
 	},
 
-	/* Today's and this billing cycle's mobile data (mu300-traffic's summary in the status snapshot), against the cap */
+	/* Today's mobile data and one cap's numbers (mu300-traffic's summary in the status snapshot): what is left of the
+	 * more urgent period first, then what is used of that same period. The monthly and the yearly cap are never shown
+	 * side by side; the year wins a tie, as the longer commitment. An older snapshot has no remaining and no yearly. */
 	paintUsage: function(u) {
 		var box = M.v('usage');
 		if (!box) return;
 		box.style.display = u ? '' : 'none';
 		if (!u) return;
 		M.set('usage-today', M.fmtBytes(u.today));
-		var cap = u.cap > 0 ? u.cap : 0, pct = cap ? Math.min(100, Math.round(u.used * 100 / cap)) : null;
-		M.set('usage-cycle', cap ? _('%s of %s').format(M.fmtBytes(u.used), M.fmtBytes(cap)) : M.fmtBytes(u.used));
-		var col = u.level === 'over' ? 'var(--danger,#E25555)' : u.level === 'warn' ? 'var(--warning,#f59e0b)' : '';
+		var cap = u.cap > 0 ? u.cap : 0;
+		var y = u.yearly, yB = y && y.bytes > 0 ? y.bytes : 0;
+		/* an older snapshot has no remaining: cap - used; no cap, nothing left to show */
+		var leftM = Math.max(0, u.remaining != null ? u.remaining : cap - u.used);
+		var leftY = yB ? Math.max(0, y.remaining != null ? y.remaining : yB - y.used) : 0;
+		var year = yB > 0 && (!cap || (LEVEL_RANK[y.level] || 0) >= (LEVEL_RANK[u.level] || 0));
+		var used = year ? y.used : u.used, sel = year ? yB : cap;
+		var left = year ? leftY : leftM, level = year ? y.level : u.level;
+		var pct = sel ? Math.min(100, Math.round(used * 100 / sel)) : null;
+		var col = level === 'over' ? 'var(--danger,#E25555)' : level === 'warn' ? 'var(--warning,#f59e0b)' : '';
+		M.v('usage-rem-kpi').style.display = sel ? '' : 'none';
+		M.set('usage-remaining', M.fmtBytes(left), col);
+		M.set('usage-rem-label', year ? _('Remaining this year') : _('Remaining this cycle'));
+		M.set('usage-cycle', sel ? _('%s of %s').format(M.fmtBytes(used), M.fmtBytes(sel)) : M.fmtBytes(used));
 		M.v('usage-cycle').style.color = col;
 		var bar = M.v('usage-bar');
-		M.v('usage-meter').style.display = cap ? '' : 'none';
+		M.v('usage-meter').style.display = sel ? '' : 'none';
 		bar.style.width = (pct || 0) + '%';
 		bar.style.background = col || 'var(--brand,var(--primary,#3b82f6))';
-		M.set('usage-note', u.level === 'over' ? _('The monthly cap is reached') :
-			u.level === 'warn' ? _('%d%% of the monthly cap is used').format(pct) : _('This billing cycle'));
+		M.set('usage-note', level === 'over' ? (year ? _('The yearly cap is reached') : _('The monthly cap is reached')) :
+			level === 'warn' ? (year ? _('%d%% of the yearly cap is used') : _('%d%% of the monthly cap is used')).format(pct) :
+			(year ? _('Used this year') : _('Used this cycle')));
 	},
 
 	html: function() {
@@ -269,8 +294,9 @@ return view.extend({
     <div class="mud-kpi"><b id="mud-tx">--</b><span>${_('Total sent')}</span></div>
   </div>
   <a class="mud-kpis" id="mud-usage" href="${L.url('admin/modem/traffic')}" style="display:none;color:inherit;text-decoration:none">
-    <div class="mud-kpi"><b id="mud-usage-today">--</b><span>${_('Used today')}</span></div>
-    <div class="mud-kpi"><b id="mud-usage-cycle">--</b><span id="mud-usage-note">${_('This billing cycle')}</span><div class="mud-meter" id="mud-usage-meter"><i id="mud-usage-bar"></i></div></div>
+    <div class="mud-kpi"><b id="mud-usage-today">--</b><span>${_('Today')}</span></div>
+    <div class="mud-kpi" id="mud-usage-rem-kpi" style="display:none"><b id="mud-usage-remaining">--</b><span id="mud-usage-rem-label">${_('Remaining this cycle')}</span></div>
+    <div class="mud-kpi"><b id="mud-usage-cycle">--</b><span id="mud-usage-note">${_('Used this cycle')}</span><div class="mud-meter" id="mud-usage-meter"><i id="mud-usage-bar"></i></div></div>
   </a>
   <div class="mud-cols">
     <div>
@@ -357,6 +383,7 @@ return view.extend({
     <button class="mud-btn" id="mud-btn-radio">${_('Cellular radio')}</button>
     <button class="mud-btn" id="mud-btn-roam">${_('Data roaming')}</button>
     <button class="mud-btn" id="mud-btn-wifi">${_('Wi-Fi hotspot')}</button>
+    <button class="mud-btn" id="mud-btn-wcountry">${_('Hotspot country')}</button>
     <button class="mud-btn warn" id="mud-btn-modem">${_('Restart modem')}</button>
     <button class="mud-btn warn" id="mud-btn-reboot">${_('Power off or restart')}</button>
     <button class="mud-btn warn" id="mud-btn-android">${_('Switch to Android')}</button>
@@ -429,6 +456,11 @@ return view.extend({
 		q('btn-wifi').onclick = function() {
 			var on = self.lastInfo && self.lastInfo.wifi && self.lastInfo.wifi.up;
 			act('wifi', on ? 'off' : 'on', null, this);
+		};
+		/* the hotspot's regulatory country (mu300-wifi-country through unisoc-modem/action) */
+		q('btn-wcountry').onclick = function() {
+			var btn = this, wf = (self.lastInfo && self.lastInfo.wifi) || {};
+			M.countryBox(wf.country || '').then(function(cc) { if (cc) act('wifi-country', cc, null, btn); });
 		};
 		q('btn-modem').onclick = function() {
 			var btn = this;
@@ -811,9 +843,11 @@ return view.extend({
 		var regmap = { 0: _('Not registered'), 1: _('Registered'), 2: _('Searching'), 3: _('Registration denied'), 4: _('Unknown'), 5: _('Registered (roaming)'), 7: _('Emergency only'), 8: _('Emergency only'), 10: _('Registered') };
 		var reg = simAbsent ? _('No SIM card') : '--';
 		if (c && c.reg) {
-			reg = regmap[c.reg.stat] || _('Status %s').format(c.reg.stat);
+			/* a stat 8 that names the serving cell is a registration on this firmware (issue #471) */
+			var rs = function(r) { return r.stat == 8 && M.servingReg(r) ? 1 : r.stat; };
+			reg = regmap[rs(c.reg)] || _('Status %s').format(c.reg.stat);
 			if (c.reg.tac) reg += ' · TAC ' + c.reg.tac;
-			if (c.reg5g && (c.reg5g.stat == 1 || c.reg5g.stat == 5)) reg += ' · 5G ' + regmap[c.reg5g.stat];
+			if (M.servingReg(c.reg5g)) reg += ' · 5G ' + regmap[rs(c.reg5g)];
 		} else if (c && c.error) reg = M.errText(c);
 		M.set('reg', reg);
 		/* the setting (and the hold), then whether the card is roaming now (kanoqwq's c84da8ba): from the 5G and the
@@ -828,7 +862,7 @@ return view.extend({
 			'<div class="mud-r"><span class="mud-k">' + (c.nr && c.nr.band ? _('LTE anchor') : _('LTE link')) + '</span><span class="mud-v">B' + M.esc(anchor.band) +
 			' · RSRP ' + (anchor.rsrp != null ? anchor.rsrp.toFixed(1) : '--') +
 			(anchor.sinr != null ? ' · SINR ' + anchor.sinr.toFixed(1) : '') +
-			(anchor.ca ? ' · ' + M.esc(anchor.ca) : '') + '</span></div>' : '';
+			(anchor.ca ? ' · ' + M.esc(anchor.ca) : '') + ltaText(c.lte_ta) + '</span></div>' : '';
 
 		/* -- slow-tier sections */
 		if (slowChanged) {

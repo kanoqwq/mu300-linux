@@ -82,6 +82,12 @@ msgstr "Instellingen"
 msgid "Logs"
 msgstr "Logboek"
 
+msgid "Security"
+msgstr "Beveiliging"
+
+msgid "Login protection"
+msgstr "Inlogbeveiliging"
+
 msgid "Packages after an update"
 msgstr "Pakketten na een update"
 
@@ -150,6 +156,15 @@ msgstr "OK"
 
 msgid "Cancel"
 msgstr "Annuleren"
+
+msgid "Hotspot country"
+msgstr "Hotspotland"
+
+msgid "The country sets which channels and widths the hotspot may use. Its channel goes back to automatic; a country with no 5 GHz channel outside DFS moves it to 2.4 GHz. Devices on the hotspot are disconnected for a moment."
+msgstr "Het land bepaalt welke kanalen en breedtes de hotspot mag gebruiken. Het kanaal gaat terug naar automatisch; een land zonder 5 GHz-kanaal buiten DFS zet hem op 2,4 GHz. Apparaten op de hotspot worden even losgekoppeld."
+
+msgid "Apply"
+msgstr "Toepassen"
 
 msgid "%d s"
 msgstr "%d s"
@@ -649,11 +664,26 @@ msgstr "Permanent"
 msgid "Enable selected protocol"
 msgstr "Geselecteerd protocol inschakelen"
 
+msgid "Name on a Linux computer"
+msgstr "Naam op een Linux-computer"
+
+msgid "usb0 (the default)"
+msgstr "usb0 (standaard)"
+
+msgid "eth0, as with Android"
+msgstr "eth0, zoals bij Android"
+
 msgid "Save; apply after reboot"
 msgstr "Opslaan; toepassen na herstart"
 
 msgid "NCM is the default. Windows does not natively support ECM; RNDIS changes enumeration. With Enable selected protocol off, only your choice is saved. Next reboot only applies once, then returns to NCM."
 msgstr "NCM is de standaard. Windows ondersteunt ECM niet standaard; RNDIS wijzigt de enumeratie. Met „Geselecteerd protocol inschakelen” uit wordt alleen uw keuze opgeslagen. „Alleen volgende herstart” geldt één keer en keert daarna terug naar NCM."
+
+msgid "NCM + RNDIS: one cable that works on old and new Windows, macOS and Linux. Newer Windows and Linux show two network adapters. A kernel without RNDIS makes NCM alone."
+msgstr "NCM + RNDIS: één kabel die werkt met oude en nieuwe Windows, macOS en Linux. Nieuwere Windows en Linux tonen twee netwerkadapters. Een kernel zonder RNDIS maakt alleen NCM."
+
+msgid "eth0: the computer gets an address from the maker's range, as Android gives it, and Linux names the link eth0 rather than usb0. Windows and macOS are not affected."
+msgstr "eth0: de computer krijgt een adres uit het bereik van de fabrikant, zoals Android het geeft, en Linux noemt de verbinding eth0 in plaats van usb0. Windows en macOS merken er niets van."
 
 msgid "USB adapters"
 msgstr "USB-adapters"
@@ -675,9 +705,6 @@ msgstr "Standaardwachtrij"
 
 msgid "TCP congestion control"
 msgstr "TCP-congestiecontrole"
-
-msgid "Apply"
-msgstr "Toepassen"
 
 msgid "Mainly affects new TCP connections made by this device. Forwarded hotspot and USB client connections do not automatically use BBR."
 msgstr "Geldt vooral voor nieuwe TCP-verbindingen van dit apparaat. Doorgestuurde verbindingen van hotspot- en USB-clients gebruiken niet automatisch BBR."
@@ -835,8 +862,8 @@ msgstr "Formulier (URL-gecodeerd)"
 msgid "Plain text"
 msgstr "Platte tekst"
 
-msgid "Also {sim} (SIM 1 or SIM 2) and {kind} (sms, test or power)."
-msgstr "Ook {sim} (SIM 1 of SIM 2) en {kind} (sms, test of power)."
+msgid "Also {sim} (SIM 1 or SIM 2) and {kind} (sms, test, power or call)."
+msgstr "Ook {sim} (SIM 1 of SIM 2) en {kind} (sms, test, power of call)."
 
 msgid "Received messages are sent on as they reach the SMS pool. A failed delivery is retried after 30 s, then after twice as long each time (an hour at most), ten times in all."
 msgstr "Ontvangen berichten worden doorgestuurd zodra ze in de SMS-pool aankomen. Een mislukte levering wordt na 30 s opnieuw geprobeerd, daarna telkens na twee keer zo lang (hooguit een uur), in totaal tien keer."
@@ -873,6 +900,15 @@ msgstr "Meldingen over accu en lader"
 
 msgid "A message to every target when the battery passes 5, 20, 40, 60, 80 or 100 % and when the charger is plugged in or out."
 msgstr "Een bericht naar elk doel wanneer de accu 5, 20, 40, 60, 80 of 100 % passeert en wanneer de lader wordt aangesloten of losgekoppeld."
+
+msgid "Calls"
+msgstr "Oproepen"
+
+msgid "Call notices"
+msgstr "Oproepmeldingen"
+
+msgid "A message to every target when a call comes in, when it is missed and when an answered call ends. {sender} is the caller's number; the sender filters apply to it. The device checks for calls every 3 seconds while this is on."
+msgstr "Een bericht naar elk doel wanneer er een oproep binnenkomt, wanneer die gemist wordt en wanneer een beantwoorde oproep eindigt. {sender} is het nummer van de beller; de afzenderfilters gelden ervoor. Zolang dit aan staat, controleert het apparaat elke 3 seconden op oproepen."
 
 msgid "Webhook"
 msgstr "Webhook"
@@ -931,9 +967,6 @@ msgstr "Mailserver"
 msgid "Port"
 msgstr "Poort"
 
-msgid "Security"
-msgstr "Beveiliging"
-
 msgid "User name"
 msgstr "Gebruikersnaam"
 
@@ -981,6 +1014,9 @@ msgstr "Wissen"
 
 msgid "Test"
 msgstr "Test"
+
+msgid "Call"
+msgstr "Oproep"
 
 msgid "Delivery log"
 msgstr "Afleverlog"
@@ -1057,17 +1093,32 @@ msgstr "Beschrijfbaar"
 msgid "This boot image cannot change the boot"
 msgstr "Deze boot-image kan het opstarten niet wijzigen"
 
+msgid "Remaining this year"
+msgstr "Resterend dit jaar"
+
+msgid "Remaining this cycle"
+msgstr "Resterend in deze periode"
+
 msgid "%s of %s"
 msgstr "%s van %s"
+
+msgid "The yearly cap is reached"
+msgstr "De jaarlimiet is bereikt"
 
 msgid "The monthly cap is reached"
 msgstr "De maandlimiet is bereikt"
 
+msgid "%d%% of the yearly cap is used"
+msgstr "%d%% van de jaarlimiet gebruikt"
+
 msgid "%d%% of the monthly cap is used"
 msgstr "%d%% van de maandlimiet gebruikt"
 
-msgid "This billing cycle"
-msgstr "Deze factuurperiode"
+msgid "Used this year"
+msgstr "Gebruikt dit jaar"
+
+msgid "Used this cycle"
+msgstr "Gebruikt in deze periode"
 
 msgid "Link & traffic"
 msgstr "Verbinding & verkeer"
@@ -1084,8 +1135,8 @@ msgstr "Totaal ontvangen"
 msgid "Total sent"
 msgstr "Totaal verzonden"
 
-msgid "Used today"
-msgstr "Vandaag gebruikt"
+msgid "Today"
+msgstr "Vandaag"
 
 msgid "SIM source"
 msgstr "SIM-bron"
@@ -1345,6 +1396,9 @@ msgstr "in gebruik"
 msgid "Uptime %s"
 msgstr "Uptime %s"
 
+msgid "No SIM card"
+msgstr "Geen simkaart"
+
 msgid "Radio off"
 msgstr "Radio uit"
 
@@ -1398,6 +1452,12 @@ msgstr "Toegestaan"
 
 msgid "Off"
 msgstr "Uit"
+
+msgid "Roaming now"
+msgstr "Nu roaming"
+
+msgid "Home network"
+msgstr "Thuisnetwerk"
 
 msgid "LTE anchor"
 msgstr "LTE-anker"
@@ -1789,6 +1849,30 @@ msgstr "Dit verwijdert de DNS-doorverwijzing van een pakket dat niet meer geïns
 msgid "Repair DNS"
 msgstr "DNS herstellen"
 
+msgid "Unsigned packages"
+msgstr "Niet-ondertekende pakketten"
+
+msgid "OpenWrt installs only packages signed by a key the device trusts. Allowing unsigned packages lets System > Software install a package file you upload, or one from a feed without a signature; only do this for packages from a source you trust."
+msgstr "OpenWrt installeert alleen pakketten die zijn ondertekend met een sleutel die het apparaat vertrouwt. Sta je niet-ondertekende pakketten toe, dan kan Systeem > Software een geüpload pakketbestand of een pakket uit een bron zonder handtekening installeren; doe dit alleen voor pakketten uit een bron die je vertrouwt."
+
+msgid "Unsigned packages are allowed"
+msgstr "Niet-ondertekende pakketten zijn toegestaan"
+
+msgid "Only signed packages (default)"
+msgstr "Alleen ondertekende pakketten (standaard)"
+
+msgid "Allow signed packages only"
+msgstr "Alleen ondertekende pakketten toestaan"
+
+msgid "Allow unsigned packages"
+msgstr "Niet-ondertekende pakketten toestaan"
+
+msgid "Allow unsigned packages?"
+msgstr "Niet-ondertekende pakketten toestaan?"
+
+msgid "A package without a valid signature can contain anything, and it runs as root. Allow it only while you install a package you trust, and switch it off again afterwards."
+msgstr "Een pakket zonder geldige handtekening kan alles bevatten en draait als root. Sta het alleen toe terwijl je een vertrouwd pakket installeert en zet het daarna weer uit."
+
 msgid "Packages installed on the device are not part of a release image. An update writes them down, and the new system installs them again at its first boot, once it is online. Until a package is back its settings are set aside."
 msgstr "Pakketten die op het apparaat zijn geïnstalleerd, horen niet bij de release-image. Een update noteert ze en het nieuwe systeem installeert ze bij de eerste start opnieuw, zodra het online is. Tot een pakket terug is, worden de instellingen apart gezet."
 
@@ -2028,6 +2112,105 @@ msgstr "LED's bij inactiviteit"
 
 msgid "Ignored lines in power.conf: %s"
 msgstr "Genegeerde regels in power.conf: %s"
+
+msgid "Hold a phone to the device now (within a minute)."
+msgstr "Houd nu een telefoon tegen het apparaat (binnen een minuut)."
+
+msgid "Enabled."
+msgstr "Ingeschakeld."
+
+msgid "Not enabled: no tap was seen."
+msgstr "Niet ingeschakeld: geen tik gezien."
+
+msgid "Add this to your authenticator app (Google Authenticator, Microsoft Authenticator, Aegis, 1Password, ...): open the link on the phone, or type the key by hand. Keep it secret: anyone who has it can make the codes."
+msgstr "Voeg dit toe aan je authenticator-app (Google Authenticator, Microsoft Authenticator, Aegis, 1Password, ...): open de link op de telefoon of typ de sleutel met de hand. Houd hem geheim: iedereen die hem heeft, kan de codes maken."
+
+msgid "Open in the authenticator app"
+msgstr "Openen in de authenticator-app"
+
+msgid "Authenticator app (2FA code)"
+msgstr "Authenticator-app (2FA-code)"
+
+msgid "NFC tap"
+msgstr "NFC-tik"
+
+msgid "NFC code"
+msgstr "NFC-code"
+
+msgid "After the password, a login can also ask for a phone held to the device (NFC tap), for a one-time code the phone reads from the NFC tag, or for the code of an authenticator app. Off by default. The serial console and adb never ask."
+msgstr "Na het wachtwoord kan een inlog ook vragen om een telefoon tegen het apparaat (NFC-tik), om een eenmalige code die de telefoon van de NFC-tag leest, of om de code van een authenticator-app. Standaard uit. De seriële console en adb vragen nooit."
+
+msgid "This device has no NFC tag: only the authenticator app."
+msgstr "Dit apparaat heeft geen NFC-tag: alleen de authenticator-app."
+
+msgid "Method"
+msgstr "Methode"
+
+msgid "To change the method, turn the SSH and LuCI logins off first."
+msgstr "Schakel eerst de SSH- en LuCI-inlogs uit om de methode te wijzigen."
+
+msgid "on the internet (kaandikec.com)"
+msgstr "op internet (kaandikec.com)"
+
+msgid "on this device (no internet needed)"
+msgstr "op dit apparaat (geen internet nodig)"
+
+msgid "The phone shows the code"
+msgstr "De telefoon toont de code"
+
+msgid "Show the 2FA key"
+msgstr "2FA-sleutel tonen"
+
+msgid "Create the 2FA key"
+msgstr "2FA-sleutel maken"
+
+msgid "New 2FA key"
+msgstr "Nieuwe 2FA-sleutel"
+
+msgid "Make a new 2FA key?"
+msgstr "Een nieuwe 2FA-sleutel maken?"
+
+msgid "The app then needs the new key; codes of the old one stop working."
+msgstr "De app heeft dan de nieuwe sleutel nodig; codes van de oude werken niet meer."
+
+msgid "Turn off"
+msgstr "Uitschakelen"
+
+msgid "Turn on"
+msgstr "Inschakelen"
+
+msgid "Type a current code of your authenticator app first."
+msgstr "Typ eerst een actuele code van je authenticator-app."
+
+msgid "on"
+msgstr "aan"
+
+msgid "off"
+msgstr "uit"
+
+msgid "Where it applies"
+msgstr "Waar het geldt"
+
+msgid "Code of the app, to turn on"
+msgstr "Code van de app, om in te schakelen"
+
+msgid "SSH logins"
+msgstr "SSH-inlogs"
+
+msgid "LuCI logins"
+msgstr "LuCI-inlogs"
+
+msgid "LuCI logins are on but not in force (a package upgrade replaced LuCI or rpcd files); it is put back within two minutes."
+msgstr "LuCI-inlogs staan aan maar zijn niet van kracht (een pakketupgrade heeft LuCI- of rpcd-bestanden vervangen); dit wordt binnen twee minuten hersteld."
+
+msgid "Reset pin"
+msgstr "Resetknop"
+
+msgid "Held 10 seconds with a pin: the settings go back to the release's (network, Wi-Fi, LuCI, the login protection; the password too), then the device restarts. Yours are kept aside: mu300-reset undo brings them back. Pressed 5 times: the device restarts into Android. Files, installed packages and the VPN settings stay."
+msgstr "10 seconden ingedrukt met een speld: de instellingen gaan terug naar die van de versie (netwerk, wifi, LuCI, de inlogbeveiliging; ook het wachtwoord), daarna start het apparaat opnieuw. De uwe worden apart gezet: mu300-reset undo zet ze terug. 5 keer ingedrukt: het apparaat start opnieuw in Android. Bestanden, geïnstalleerde pakketten en de VPN-instellingen blijven."
+
+msgid "Anyone holding the device can use the pin to get past the password and the login protection. Turn it off if that matters more than a way back in."
+msgstr "Wie het apparaat in handen heeft, kan met de knop het wachtwoord en de inlogbeveiliging omzeilen. Zet hem uit als dat zwaarder weegt dan een weg terug."
 
 msgid "Configure how this plugin connects to the current Unisoc OpenWrt platform. Changes do not require editing the dashboard, AT, locks or SMS pages."
 msgstr "Stel in hoe deze plugin verbinding maakt met het huidige Unisoc-OpenWrt-platform. Wijzigingen vereisen geen aanpassing van de pagina's dashboard, AT, vergrendelingen of SMS."
@@ -2390,8 +2573,17 @@ msgstr "Deze pagina is via HTTPS geopend en de terminal wordt via HTTP op het LA
 msgid "The data usage could not be read"
 msgstr "Het dataverbruik kon niet worden gelezen"
 
-msgid "Today"
-msgstr "Vandaag"
+msgid "Year"
+msgstr "Jaar"
+
+msgid "Month"
+msgstr "Maand"
+
+msgid "Used"
+msgstr "Gebruikt"
+
+msgid "Days left this year"
+msgstr "Resterende dagen dit jaar"
 
 msgid "Days left in this cycle"
 msgstr "Resterende dagen in deze periode"
@@ -2411,11 +2603,17 @@ msgstr "Maandlimiet"
 msgid "%s, warning at %d%%"
 msgstr "%s, waarschuwing bij %d%%"
 
+msgid "Yearly cap"
+msgstr "Jaarlimiet"
+
 msgid "Daily quota"
 msgstr "Daglimiet"
 
 msgid "The monthly cap is reached: mobile data was turned off. It comes back on when the next cycle starts."
 msgstr "De maandlimiet is bereikt: mobiele data is uitgeschakeld. Die gaat weer aan als de volgende periode begint."
+
+msgid "The yearly cap is reached: mobile data was turned off. It comes back on when the next year starts."
+msgstr "De jaarlimiet is bereikt: mobiele data is uitgeschakeld. Die gaat weer aan als het volgende jaar begint."
 
 msgid "The daily quota is reached: mobile data was turned off. It comes back on at midnight."
 msgstr "De daglimiet is bereikt: mobiele data is uitgezet. Om middernacht gaat het weer aan."
@@ -2483,6 +2681,15 @@ msgstr "Mobiele data uitzetten bij de daglimiet"
 msgid "When today reaches the daily quota, mobile data is turned off until midnight, the quota is raised or this is turned off again. Turning mobile data back on by hand keeps it on until the next reboot."
 msgstr "Wanneer het verbruik van vandaag de daglimiet bereikt, gaat mobiele data uit tot middernacht, tot de limiet is verhoogd of tot dit weer wordt uitgezet. Zet u mobiele data handmatig weer aan, dan blijft het aan tot de volgende herstart."
 
+msgid "What the operator shows as left is used: the count is corrected to the cap minus it."
+msgstr "Wat de provider als resterend toont, geldt als gebruikt: de telling wordt gecorrigeerd naar de limiet min dat bedrag."
+
+msgid "Turn mobile data off at the yearly cap"
+msgstr "Mobiele data uitschakelen bij de jaarlimiet"
+
+msgid "When this year reaches the yearly cap, mobile data is turned off: no internet through the operator until the next year starts, the yearly cap is raised or this is turned off again. Turning mobile data back on by hand keeps it on until the next reboot."
+msgstr "Bereikt dit jaar de jaarlimiet, dan wordt mobiele data uitgeschakeld: geen internet via de provider tot het volgende jaar begint, de jaarlimiet verhoogd wordt of dit weer wordt uitgezet. Wordt mobiele data met de hand weer aangezet, dan blijft die aan tot de volgende herstart."
+
 msgid "Both ways"
 msgstr "Beide richtingen"
 
@@ -2501,9 +2708,6 @@ msgstr "Telling wissen"
 msgid "Every day and billing cycle counted so far is forgotten. Counting goes on from now."
 msgstr "Alle tot nu toe getelde dagen en factuurperiodes worden vergeten. Het tellen gaat vanaf nu verder."
 
-msgid "Billing cycle and cap"
-msgstr "Factuurperiode en limiet"
-
 msgid "A billing cycle starts on day"
 msgstr "Een factuurperiode begint op dag"
 
@@ -2513,11 +2717,20 @@ msgstr "31: op de laatste dag van elke maand"
 msgid "Monthly cap (GB, 0: none)"
 msgstr "Maandlimiet (GB, 0: geen)"
 
-msgid "Warning at this percentage of the cap"
-msgstr "Waarschuwen bij dit percentage van de limiet"
+msgid "Warning at this percentage of the cap and the yearly cap"
+msgstr "Waarschuwen bij dit percentage van de limiet en de jaarlimiet"
 
 msgid "Daily quota (GB, 0: none)"
 msgstr "Daglimiet (GB, 0: geen)"
+
+msgid "Yearly cap (GB, 0: none)"
+msgstr "Jaarlimiet (GB, 0: geen)"
+
+msgid "A billing year starts on (MM-DD)"
+msgstr "Een factuurjaar begint op (MM-DD)"
+
+msgid "For example 01-01; 02-29 is 02-28 in a common year."
+msgstr "Bijvoorbeeld 01-01; 02-29 is 02-28 in een gewoon jaar."
 
 msgid "The cap and the daily quota count"
 msgstr "Wat de limiet en de daglimiet tellen"
@@ -2530,6 +2743,18 @@ msgstr "Tot nu toe gebruikt in deze periode (GB)"
 
 msgid "What the operator shows for this cycle (for example when counting started in the middle of it); the count is corrected to it."
 msgstr "Wat de provider voor deze periode toont (bijvoorbeeld als het tellen halverwege begon); de telling wordt daarop gecorrigeerd."
+
+msgid "Used so far this year (GB)"
+msgstr "Tot nu toe dit jaar gebruikt (GB)"
+
+msgid "Left in this cycle as the operator shows it (GB)"
+msgstr "Resterend in deze periode zoals de provider het toont (GB)"
+
+msgid "Left this year as the operator shows it (GB)"
+msgstr "Resterend dit jaar zoals de provider het toont (GB)"
+
+msgid "Billing cycle and cap"
+msgstr "Factuurperiode en limiet"
 
 msgid "Current setting"
 msgstr "Huidige instelling"
@@ -2560,9 +2785,6 @@ msgstr "%d instellen"
 
 msgid "Enter a number from 1 to 255"
 msgstr "Voer een getal van 1 tot 255 in"
-
-msgid "Turn off"
-msgstr "Uitschakelen"
 
 msgid "64 makes every packet leave like the device's own traffic"
 msgstr "Met 64 vertrekt elk pakket zoals het eigen verkeer van het apparaat"
@@ -3083,9 +3305,6 @@ msgstr "Kill switch inschakelen?"
 msgid "Turn the kill switch off?"
 msgstr "Kill switch uitschakelen?"
 
-msgid "Turn on"
-msgstr "Inschakelen"
-
 msgid "unknown"
 msgstr "onbekend"
 
@@ -3540,6 +3759,9 @@ msgstr "Dashboardinformatie mislukt"
 msgid "The modem is restarting (network locks or a SIM switch): no live signal right now"
 msgstr "The modem is restarting (network locks or a SIM switch): no live signal right now"
 
+msgid "The modem channels are busy with other readings; the live signal follows shortly"
+msgstr "De modemkanalen zijn bezet met andere metingen; het live-signaal volgt zo"
+
 msgid "Live signal read failed"
 msgstr "Live signaal lezen mislukt"
 
@@ -3667,6 +3889,9 @@ msgstr "Ongeldige USB-netwerkmodus"
 msgid "Invalid USB network scope"
 msgstr "Ongeldig bereik voor USB-netwerk"
 
+msgid "Invalid USB network name"
+msgstr "Ongeldige USB-netwerknaam"
+
 msgid "Unknown USB setting"
 msgstr "Onbekende USB-instelling"
 
@@ -3768,6 +3993,21 @@ msgstr "De pakketadapter gaf geen geldig antwoord"
 
 msgid "Invalid packages operation"
 msgstr "Ongeldige pakketbewerking"
+
+msgid "Login protection is not available on this system"
+msgstr "Inlogbeveiliging is niet beschikbaar op dit systeem"
+
+msgid "Invalid request"
+msgstr "Ongeldig verzoek"
+
+msgid "The setting could not be saved"
+msgstr "De instelling kon niet worden opgeslagen"
+
+msgid "Not enabled: not a current code of the app"
+msgstr "Niet ingeschakeld: geen actuele code van de app"
+
+msgid "The 2FA secret could not be made or read"
+msgstr "De 2FA-sleutel kon niet worden gemaakt of gelezen"
 
 msgid "The sizes parameter must be 0 or 1"
 msgstr "De parameter sizes moet 0 of 1 zijn"
@@ -3955,9 +4195,6 @@ msgstr "mu300-extra is niet aanwezig op dit systeem"
 msgid "Unknown VPN setting"
 msgstr "Onbekende VPN-instelling"
 
-msgid "The setting could not be saved"
-msgstr "De instelling kon niet worden opgeslagen"
-
 msgid "The number of lines is 1 to 1000"
 msgstr "Het aantal regels is 1 tot 1000"
 
@@ -3976,6 +4213,9 @@ msgstr "De radio volgde zijn instelling niet"
 
 msgid "The data roaming setting could not be saved"
 msgstr "De instelling voor dataroaming kon niet worden opgeslagen"
+
+msgid "The hotspot country could not be set"
+msgstr "Het hotspotland kon niet worden ingesteld"
 
 msgid "The hotspot setting is saved, but the wireless reload failed"
 msgstr "De hotspotinstelling is opgeslagen, maar het herladen van wifi is mislukt"
@@ -4333,33 +4573,3 @@ msgstr "Dit bestand is ouder dan wat is geïnstalleerd: dat moet worden bevestig
 
 msgid "The release source was not changed"
 msgstr "De releasebron is niet gewijzigd"
-
-msgid "No SIM card"
-msgstr "Geen simkaart"
-
-msgid "Roaming now"
-msgstr "Nu roaming"
-
-msgid "Home network"
-msgstr "Thuisnetwerk"
-
-msgid "The modem channels are busy with other readings; the live signal follows shortly"
-msgstr "De modemkanalen zijn bezet met andere metingen; het live-signaal volgt zo"
-
-msgid "Name on a Linux computer"
-msgstr "Naam op een Linux-computer"
-
-msgid "usb0 (the default)"
-msgstr "usb0 (standaard)"
-
-msgid "eth0, as with Android"
-msgstr "eth0, zoals bij Android"
-
-msgid "NCM + RNDIS: one cable that works on old and new Windows, macOS and Linux. Newer Windows and Linux show two network adapters. A kernel without RNDIS makes NCM alone."
-msgstr "NCM + RNDIS: één kabel die werkt met oude en nieuwe Windows, macOS en Linux. Nieuwere Windows en Linux tonen twee netwerkadapters. Een kernel zonder RNDIS maakt alleen NCM."
-
-msgid "eth0: the computer gets an address from the maker's range, as Android gives it, and Linux names the link eth0 rather than usb0. Windows and macOS are not affected."
-msgstr "eth0: de computer krijgt een adres uit het bereik van de fabrikant, zoals Android het geeft, en Linux noemt de verbinding eth0 in plaats van usb0. Windows en macOS merken er niets van."
-
-msgid "Invalid USB network name"
-msgstr "Ongeldige USB-netwerknaam"

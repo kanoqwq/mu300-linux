@@ -82,6 +82,12 @@ msgstr "הגדרות"
 msgid "Logs"
 msgstr "יומנים"
 
+msgid "Security"
+msgstr "אבטחה"
+
+msgid "Login protection"
+msgstr "הגנת התחברות"
+
 msgid "Packages after an update"
 msgstr "חבילות אחרי עדכון"
 
@@ -150,6 +156,15 @@ msgstr "אישור"
 
 msgid "Cancel"
 msgstr "ביטול"
+
+msgid "Hotspot country"
+msgstr "מדינת הנקודה החמה"
+
+msgid "The country sets which channels and widths the hotspot may use. Its channel goes back to automatic; a country with no 5 GHz channel outside DFS moves it to 2.4 GHz. Devices on the hotspot are disconnected for a moment."
+msgstr "המדינה קובעת באילו ערוצים ורוחבי פס הנקודה החמה רשאית להשתמש. הערוץ חוזר לאוטומטי; מדינה ללא ערוץ 5 GHz מחוץ ל-DFS מעבירה אותה ל-2.4 GHz. המכשירים המחוברים מתנתקים לרגע."
+
+msgid "Apply"
+msgstr "החלה"
 
 msgid "%d s"
 msgstr "%d שנ׳"
@@ -649,11 +664,26 @@ msgstr "קבוע"
 msgid "Enable selected protocol"
 msgstr "הפעלת הפרוטוקול הנבחר"
 
+msgid "Name on a Linux computer"
+msgstr "השם במחשב Linux"
+
+msgid "usb0 (the default)"
+msgstr "usb0 (ברירת מחדל)"
+
+msgid "eth0, as with Android"
+msgstr "eth0, כמו ב-Android"
+
 msgid "Save; apply after reboot"
 msgstr "שמירה; החלה לאחר אתחול מחדש"
 
 msgid "NCM is the default. Windows does not natively support ECM; RNDIS changes enumeration. With Enable selected protocol off, only your choice is saved. Next reboot only applies once, then returns to NCM."
 msgstr "NCM הוא ברירת המחדל. Windows אינו תומך ב-ECM באופן מובנה; RNDIS משנה את אופן הזיהוי. כאשר “הפעלת הפרוטוקול הנבחר” כבויה, רק הבחירה נשמרת. “באתחול הבא בלבד” מוחל פעם אחת ולאחר מכן חוזר ל-NCM."
+
+msgid "NCM + RNDIS: one cable that works on old and new Windows, macOS and Linux. Newer Windows and Linux show two network adapters. A kernel without RNDIS makes NCM alone."
+msgstr "NCM + RNDIS: כבל אחד שעובד עם Windows ישן וחדש, macOS ו-Linux. Windows חדש ו-Linux מציגים שני מתאמי רשת. ליבה ללא RNDIS יוצרת NCM בלבד."
+
+msgid "eth0: the computer gets an address from the maker's range, as Android gives it, and Linux names the link eth0 rather than usb0. Windows and macOS are not affected."
+msgstr "eth0: המחשב מקבל כתובת מטווח היצרן, כפי ש-Android נותן, ו-Linux קורא לחיבור eth0 במקום usb0. אין השפעה על Windows ו-macOS."
 
 msgid "USB adapters"
 msgstr "מתאמי USB"
@@ -675,9 +705,6 @@ msgstr "תור ברירת מחדל"
 
 msgid "TCP congestion control"
 msgstr "בקרת עומס TCP"
-
-msgid "Apply"
-msgstr "החלה"
 
 msgid "Mainly affects new TCP connections made by this device. Forwarded hotspot and USB client connections do not automatically use BBR."
 msgstr "משפיע בעיקר על חיבורי TCP חדשים שהמכשיר הזה יוצר. חיבורים מועברים של לקוחות נקודה חמה ו-USB אינם משתמשים ב-BBR אוטומטית."
@@ -835,8 +862,8 @@ msgstr "טופס (קידוד URL)"
 msgid "Plain text"
 msgstr "טקסט פשוט"
 
-msgid "Also {sim} (SIM 1 or SIM 2) and {kind} (sms, test or power)."
-msgstr "וגם {sim} (SIM 1 או SIM 2) ו-{kind} (sms,‏ test או power)."
+msgid "Also {sim} (SIM 1 or SIM 2) and {kind} (sms, test, power or call)."
+msgstr "וגם {sim} (SIM 1 או SIM 2) ו-{kind} (sms,‏ test או power או call)."
 
 msgid "Received messages are sent on as they reach the SMS pool. A failed delivery is retried after 30 s, then after twice as long each time (an hour at most), ten times in all."
 msgstr "הודעות שהתקבלו מועברות ברגע שהן מגיעות למאגר ה-SMS. מסירה שנכשלה מנוסה שוב אחרי 30 שניות, ואז בכל פעם אחרי זמן כפול (שעה לכל היותר), עשר פעמים בסך הכול."
@@ -873,6 +900,15 @@ msgstr "התראות סוללה ומטען"
 
 msgid "A message to every target when the battery passes 5, 20, 40, 60, 80 or 100 % and when the charger is plugged in or out."
 msgstr "הודעה לכל יעד כשהסוללה עוברת 5, 20, 40, 60, 80 או 100 % וכשהמטען מחובר או מנותק."
+
+msgid "Calls"
+msgstr "שיחות"
+
+msgid "Call notices"
+msgstr "התראות שיחה"
+
+msgid "A message to every target when a call comes in, when it is missed and when an answered call ends. {sender} is the caller's number; the sender filters apply to it. The device checks for calls every 3 seconds while this is on."
+msgstr "הודעה לכל יעד כשמגיעה שיחה, כשהיא לא נענית וכששיחה שנענתה מסתיימת. {sender} הוא מספר המתקשר; מסנני השולח חלים עליו. כל עוד זה פעיל, המכשיר בודק שיחות כל 3 שניות."
 
 msgid "Webhook"
 msgstr "Webhook"
@@ -931,9 +967,6 @@ msgstr "שרת דואר"
 msgid "Port"
 msgstr "פורט"
 
-msgid "Security"
-msgstr "אבטחה"
-
 msgid "User name"
 msgstr "שם משתמש"
 
@@ -981,6 +1014,9 @@ msgstr "ניקוי"
 
 msgid "Test"
 msgstr "בדיקה"
+
+msgid "Call"
+msgstr "שיחה"
 
 msgid "Delivery log"
 msgstr "יומן מסירה"
@@ -1057,17 +1093,32 @@ msgstr "ניתן לכתיבה"
 msgid "This boot image cannot change the boot"
 msgstr "תמונת האתחול הזו אינה יכולה לשנות את האתחול"
 
+msgid "Remaining this year"
+msgstr "נותר השנה"
+
+msgid "Remaining this cycle"
+msgstr "נותר במחזור זה"
+
 msgid "%s of %s"
 msgstr "%s מתוך %s"
+
+msgid "The yearly cap is reached"
+msgstr "המכסה השנתית הושגה"
 
 msgid "The monthly cap is reached"
 msgstr "המכסה החודשית הושגה"
 
+msgid "%d%% of the yearly cap is used"
+msgstr "נוצלו %d%% מהמכסה השנתית"
+
 msgid "%d%% of the monthly cap is used"
 msgstr "נוצלו %d%% מהמכסה החודשית"
 
-msgid "This billing cycle"
-msgstr "מחזור החיוב הנוכחי"
+msgid "Used this year"
+msgstr "נוצל השנה"
+
+msgid "Used this cycle"
+msgstr "נוצל במחזור זה"
 
 msgid "Link & traffic"
 msgstr "קישור ותעבורה"
@@ -1084,8 +1135,8 @@ msgstr "סה״כ התקבל"
 msgid "Total sent"
 msgstr "סה״כ נשלח"
 
-msgid "Used today"
-msgstr "נוצל היום"
+msgid "Today"
+msgstr "היום"
 
 msgid "SIM source"
 msgstr "מקור ה-SIM"
@@ -1345,6 +1396,9 @@ msgstr "בשימוש"
 msgid "Uptime %s"
 msgstr "זמן פעולה %s"
 
+msgid "No SIM card"
+msgstr "אין כרטיס SIM"
+
 msgid "Radio off"
 msgstr "הרדיו כבוי"
 
@@ -1398,6 +1452,12 @@ msgstr "מותר"
 
 msgid "Off"
 msgstr "כבוי"
+
+msgid "Roaming now"
+msgstr "בנדידה כעת"
+
+msgid "Home network"
+msgstr "רשת ביתית"
 
 msgid "LTE anchor"
 msgstr "עוגן LTE"
@@ -1789,6 +1849,30 @@ msgstr "פעולה זו מסירה את העברת ה-DNS של חבילה שכב
 msgid "Repair DNS"
 msgstr "תיקון DNS"
 
+msgid "Unsigned packages"
+msgstr "חבילות לא חתומות"
+
+msgid "OpenWrt installs only packages signed by a key the device trusts. Allowing unsigned packages lets System > Software install a package file you upload, or one from a feed without a signature; only do this for packages from a source you trust."
+msgstr "OpenWrt מתקין רק חבילות שנחתמו במפתח שהמכשיר סומך עליו. התרת חבילות לא חתומות מאפשרת למערכת > תוכנה להתקין קובץ חבילה שהעלית או חבילה ממקור ללא חתימה; עשה זאת רק עבור חבילות ממקור שאתה סומך עליו."
+
+msgid "Unsigned packages are allowed"
+msgstr "חבילות לא חתומות מותרות"
+
+msgid "Only signed packages (default)"
+msgstr "רק חבילות חתומות (ברירת מחדל)"
+
+msgid "Allow signed packages only"
+msgstr "התר רק חבילות חתומות"
+
+msgid "Allow unsigned packages"
+msgstr "התר חבילות לא חתומות"
+
+msgid "Allow unsigned packages?"
+msgstr "להתיר חבילות לא חתומות?"
+
+msgid "A package without a valid signature can contain anything, and it runs as root. Allow it only while you install a package you trust, and switch it off again afterwards."
+msgstr "חבילה ללא חתימה תקפה יכולה להכיל כל דבר והיא רצה כ-root. התר זאת רק בזמן התקנת חבילה שאתה סומך עליה, וכבה שוב אחר כך."
+
 msgid "Packages installed on the device are not part of a release image. An update writes them down, and the new system installs them again at its first boot, once it is online. Until a package is back its settings are set aside."
 msgstr "חבילות שהותקנו במכשיר אינן חלק מתמונת הגרסה. העדכון רושם אותן, והמערכת החדשה מתקינה אותן מחדש באתחול הראשון, ברגע שהיא מחוברת. עד שחבילה חוזרת, ההגדרות שלה נשמרות בצד."
 
@@ -2028,6 +2112,105 @@ msgstr "נורות LED במנוחה"
 
 msgid "Ignored lines in power.conf: %s"
 msgstr "שורות שהתעלמו מהן ב-power.conf: %s"
+
+msgid "Hold a phone to the device now (within a minute)."
+msgstr "קרבו עכשיו טלפון למכשיר (תוך דקה)."
+
+msgid "Enabled."
+msgstr "הופעל."
+
+msgid "Not enabled: no tap was seen."
+msgstr "לא הופעל: לא זוהתה נגיעה."
+
+msgid "Add this to your authenticator app (Google Authenticator, Microsoft Authenticator, Aegis, 1Password, ...): open the link on the phone, or type the key by hand. Keep it secret: anyone who has it can make the codes."
+msgstr "הוסיפו זאת לאפליקציית האימות (Google Authenticator, Microsoft Authenticator, Aegis, 1Password, ...): פתחו את הקישור בטלפון או הקלידו את המפתח ידנית. שמרו אותו בסוד: כל מי שמחזיק בו יכול ליצור את הקודים."
+
+msgid "Open in the authenticator app"
+msgstr "פתיחה באפליקציית האימות"
+
+msgid "Authenticator app (2FA code)"
+msgstr "אפליקציית אימות (קוד 2FA)"
+
+msgid "NFC tap"
+msgstr "נגיעת NFC"
+
+msgid "NFC code"
+msgstr "קוד NFC"
+
+msgid "After the password, a login can also ask for a phone held to the device (NFC tap), for a one-time code the phone reads from the NFC tag, or for the code of an authenticator app. Off by default. The serial console and adb never ask."
+msgstr "אחרי הסיסמה, התחברות יכולה לבקש גם טלפון שמקורב למכשיר (נגיעת NFC), קוד חד־פעמי שהטלפון קורא מתג ה־NFC, או קוד של אפליקציית אימות. כבוי כברירת מחדל. הקונסולה הטורית ו־adb לעולם אינן מבקשות."
+
+msgid "This device has no NFC tag: only the authenticator app."
+msgstr "למכשיר זה אין תג NFC: רק אפליקציית האימות."
+
+msgid "Method"
+msgstr "שיטה"
+
+msgid "To change the method, turn the SSH and LuCI logins off first."
+msgstr "כדי לשנות את השיטה, כבו קודם את ההתחברויות של SSH ו־LuCI."
+
+msgid "on the internet (kaandikec.com)"
+msgstr "באינטרנט (kaandikec.com)"
+
+msgid "on this device (no internet needed)"
+msgstr "במכשיר זה (אין צורך באינטרנט)"
+
+msgid "The phone shows the code"
+msgstr "הטלפון מציג את הקוד"
+
+msgid "Show the 2FA key"
+msgstr "הצגת מפתח 2FA"
+
+msgid "Create the 2FA key"
+msgstr "יצירת מפתח 2FA"
+
+msgid "New 2FA key"
+msgstr "מפתח 2FA חדש"
+
+msgid "Make a new 2FA key?"
+msgstr "ליצור מפתח 2FA חדש?"
+
+msgid "The app then needs the new key; codes of the old one stop working."
+msgstr "האפליקציה תצטרך אז את המפתח החדש; הקודים של הישן יפסיקו לעבוד."
+
+msgid "Turn off"
+msgstr "כבה"
+
+msgid "Turn on"
+msgstr "הפעלה"
+
+msgid "Type a current code of your authenticator app first."
+msgstr "הקלידו קודם קוד נוכחי מאפליקציית האימות."
+
+msgid "on"
+msgstr "פועל"
+
+msgid "off"
+msgstr "כבוי"
+
+msgid "Where it applies"
+msgstr "היכן זה חל"
+
+msgid "Code of the app, to turn on"
+msgstr "קוד האפליקציה, להפעלה"
+
+msgid "SSH logins"
+msgstr "התחברויות SSH"
+
+msgid "LuCI logins"
+msgstr "התחברויות LuCI"
+
+msgid "LuCI logins are on but not in force (a package upgrade replaced LuCI or rpcd files); it is put back within two minutes."
+msgstr "התחברויות LuCI מופעלות אך אינן בתוקף (שדרוג חבילה החליף קבצי LuCI או rpcd); זה יוחזר תוך שתי דקות."
+
+msgid "Reset pin"
+msgstr "כפתור איפוס"
+
+msgid "Held 10 seconds with a pin: the settings go back to the release's (network, Wi-Fi, LuCI, the login protection; the password too), then the device restarts. Yours are kept aside: mu300-reset undo brings them back. Pressed 5 times: the device restarts into Android. Files, installed packages and the VPN settings stay."
+msgstr "לחיצה ממושכת של 10 שניות עם סיכה: ההגדרות חוזרות להגדרות הגרסה (רשת, Wi-Fi, LuCI, הגנת הכניסה; גם הסיסמה), ואז המכשיר מופעל מחדש. שלך נשמרות בצד: mu300-reset undo מחזיר אותן. לחיצה 5 פעמים: המכשיר מופעל מחדש ב-Android. קבצים, חבילות מותקנות והגדרות ה-VPN נשארים."
+
+msgid "Anyone holding the device can use the pin to get past the password and the login protection. Turn it off if that matters more than a way back in."
+msgstr "כל מי שמחזיק את המכשיר יכול לעקוף בכפתור את הסיסמה ואת הגנת הכניסה. כבו אותו אם זה חשוב יותר מדרך חזרה."
 
 msgid "Configure how this plugin connects to the current Unisoc OpenWrt platform. Changes do not require editing the dashboard, AT, locks or SMS pages."
 msgstr "הגדרת אופן החיבור של תוסף זה לפלטפורמת Unisoc OpenWrt הנוכחית. השינויים אינם דורשים עריכה של דפי לוח המצב, AT, הנעילות או SMS."
@@ -2390,8 +2573,17 @@ msgstr "הדף הזה נפתח ב-HTTPS, והמסוף מוגש ב-HTTP ברשת 
 msgid "The data usage could not be read"
 msgstr "לא ניתן לקרוא את השימוש בנתונים"
 
-msgid "Today"
-msgstr "היום"
+msgid "Year"
+msgstr "שנה"
+
+msgid "Month"
+msgstr "חודש"
+
+msgid "Used"
+msgstr "נוצל"
+
+msgid "Days left this year"
+msgstr "ימים שנותרו השנה"
 
 msgid "Days left in this cycle"
 msgstr "ימים שנותרו במחזור"
@@ -2411,11 +2603,17 @@ msgstr "מכסה חודשית"
 msgid "%s, warning at %d%%"
 msgstr "%s, אזהרה ב-%d%%"
 
+msgid "Yearly cap"
+msgstr "מכסה שנתית"
+
 msgid "Daily quota"
 msgstr "מכסה יומית"
 
 msgid "The monthly cap is reached: mobile data was turned off. It comes back on when the next cycle starts."
 msgstr "המכסה החודשית הושגה: הנתונים הסלולריים כובו. הם יחזרו כשהמחזור הבא יתחיל."
+
+msgid "The yearly cap is reached: mobile data was turned off. It comes back on when the next year starts."
+msgstr "המכסה השנתית הושגה: הנתונים הסלולריים כובו. הם יחזרו כשהשנה הבאה תתחיל."
 
 msgid "The daily quota is reached: mobile data was turned off. It comes back on at midnight."
 msgstr "המכסה היומית מוצתה: נתוני הסלולר כובו. הם יחזרו בחצות."
@@ -2483,6 +2681,15 @@ msgstr "כיבוי נתוני סלולר במכסה היומית"
 msgid "When today reaches the daily quota, mobile data is turned off until midnight, the quota is raised or this is turned off again. Turning mobile data back on by hand keeps it on until the next reboot."
 msgstr "כשהשימוש היום מגיע למכסה היומית, נתוני הסלולר נכבים עד חצות, עד שהמכסה מוגדלת או עד שאפשרות זו מכובה. הפעלה ידנית של נתוני הסלולר משאירה אותם פעילים עד האתחול הבא."
 
+msgid "What the operator shows as left is used: the count is corrected to the cap minus it."
+msgstr "מה שהמפעיל מציג כנותר נחשב כנוצל: הספירה מתוקנת למכסה פחות הערך הזה."
+
+msgid "Turn mobile data off at the yearly cap"
+msgstr "כיבוי נתונים סלולריים במכסה השנתית"
+
+msgid "When this year reaches the yearly cap, mobile data is turned off: no internet through the operator until the next year starts, the yearly cap is raised or this is turned off again. Turning mobile data back on by hand keeps it on until the next reboot."
+msgstr "כשהשנה הזו מגיעה למכסה השנתית, הנתונים הסלולריים כבים: אין אינטרנט דרך המפעיל עד שהשנה הבאה מתחילה, המכסה השנתית מוגדלת או שאפשרות זו מכובה שוב. הדלקה ידנית של הנתונים הסלולריים משאירה אותם דולקים עד ההפעלה מחדש הבאה."
+
 msgid "Both ways"
 msgstr "בשני הכיוונים"
 
@@ -2501,9 +2708,6 @@ msgstr "ניקוי הספירה"
 msgid "Every day and billing cycle counted so far is forgotten. Counting goes on from now."
 msgstr "כל הימים ומחזורי החיוב שנספרו עד כה יישכחו. הספירה ממשיכה מעכשיו."
 
-msgid "Billing cycle and cap"
-msgstr "מחזור חיוב ומכסה"
-
 msgid "A billing cycle starts on day"
 msgstr "מחזור חיוב מתחיל ביום"
 
@@ -2513,11 +2717,20 @@ msgstr "31: ביום האחרון של כל חודש"
 msgid "Monthly cap (GB, 0: none)"
 msgstr "מכסה חודשית (GB, 0: אין)"
 
-msgid "Warning at this percentage of the cap"
-msgstr "אזהרה באחוז זה מהמכסה"
+msgid "Warning at this percentage of the cap and the yearly cap"
+msgstr "אזהרה באחוז זה מהמכסה ומהמכסה השנתית"
 
 msgid "Daily quota (GB, 0: none)"
 msgstr "מכסה יומית (GB, 0: אין)"
+
+msgid "Yearly cap (GB, 0: none)"
+msgstr "מכסה שנתית (GB, 0: אין)"
+
+msgid "A billing year starts on (MM-DD)"
+msgstr "שנת חיוב מתחילה ביום (MM-DD)"
+
+msgid "For example 01-01; 02-29 is 02-28 in a common year."
+msgstr "לדוגמה 01-01; 02-29 הוא 02-28 בשנה רגילה."
 
 msgid "The cap and the daily quota count"
 msgstr "מה המכסה והמכסה היומית סופרות"
@@ -2530,6 +2743,18 @@ msgstr "נוצל עד כה במחזור הזה (GB)"
 
 msgid "What the operator shows for this cycle (for example when counting started in the middle of it); the count is corrected to it."
 msgstr "מה שהמפעיל מציג עבור המחזור הזה (למשל כשהספירה התחילה באמצעו); הספירה מתוקנת לפיו."
+
+msgid "Used so far this year (GB)"
+msgstr "נוצל עד כה השנה (GB)"
+
+msgid "Left in this cycle as the operator shows it (GB)"
+msgstr "נותר במחזור זה כפי שהמפעיל מציג (GB)"
+
+msgid "Left this year as the operator shows it (GB)"
+msgstr "נותר השנה כפי שהמפעיל מציג (GB)"
+
+msgid "Billing cycle and cap"
+msgstr "מחזור חיוב ומכסה"
 
 msgid "Current setting"
 msgstr "הגדרה נוכחית"
@@ -2560,9 +2785,6 @@ msgstr "קבע %d"
 
 msgid "Enter a number from 1 to 255"
 msgstr "הזן מספר בין 1 ל-255"
-
-msgid "Turn off"
-msgstr "כבה"
 
 msgid "64 makes every packet leave like the device's own traffic"
 msgstr "עם 64 כל חבילה יוצאת כמו התעבורה של המכשיר עצמו"
@@ -3083,9 +3305,6 @@ msgstr "להפעיל את ה-kill switch?"
 msgid "Turn the kill switch off?"
 msgstr "לכבות את ה-kill switch?"
 
-msgid "Turn on"
-msgstr "הפעלה"
-
 msgid "unknown"
 msgstr "לא ידוע"
 
@@ -3540,6 +3759,9 @@ msgstr "קבלת נתוני לוח המצב נכשלה"
 msgid "The modem is restarting (network locks or a SIM switch): no live signal right now"
 msgstr "The modem is restarting (network locks or a SIM switch): no live signal right now"
 
+msgid "The modem channels are busy with other readings; the live signal follows shortly"
+msgstr "ערוצי המודם תפוסים בקריאות אחרות; האות החי יגיע בקרוב"
+
 msgid "Live signal read failed"
 msgstr "קריאת האות החי נכשלה"
 
@@ -3667,6 +3889,9 @@ msgstr "מצב רשת USB לא חוקי"
 msgid "Invalid USB network scope"
 msgstr "טווח החלה לא חוקי לרשת USB"
 
+msgid "Invalid USB network name"
+msgstr "שם רשת USB לא תקין"
+
 msgid "Unknown USB setting"
 msgstr "הגדרת USB לא ידועה"
 
@@ -3768,6 +3993,21 @@ msgstr "מתאם החבילות לא החזיר תשובה תקינה"
 
 msgid "Invalid packages operation"
 msgstr "פעולת חבילות לא תקינה"
+
+msgid "Login protection is not available on this system"
+msgstr "הגנת התחברות אינה זמינה במערכת זו"
+
+msgid "Invalid request"
+msgstr "בקשה לא תקינה"
+
+msgid "The setting could not be saved"
+msgstr "לא ניתן לשמור את ההגדרה"
+
+msgid "Not enabled: not a current code of the app"
+msgstr "לא הופעל: זה לא קוד נוכחי של האפליקציה"
+
+msgid "The 2FA secret could not be made or read"
+msgstr "לא ניתן ליצור או לקרוא את מפתח ה־2FA"
 
 msgid "The sizes parameter must be 0 or 1"
 msgstr "הפרמטר sizes חייב להיות 0 או 1"
@@ -3955,9 +4195,6 @@ msgstr "mu300-extra אינו קיים במערכת זו"
 msgid "Unknown VPN setting"
 msgstr "הגדרת VPN לא מוכרת"
 
-msgid "The setting could not be saved"
-msgstr "לא ניתן לשמור את ההגדרה"
-
 msgid "The number of lines is 1 to 1000"
 msgstr "מספר השורות הוא 1 עד 1000"
 
@@ -3976,6 +4213,9 @@ msgstr "הרדיו לא פעל לפי ההגדרה שלו"
 
 msgid "The data roaming setting could not be saved"
 msgstr "לא ניתן היה לשמור את הגדרת נדידת הנתונים"
+
+msgid "The hotspot country could not be set"
+msgstr "לא ניתן היה להגדיר את מדינת הנקודה החמה"
 
 msgid "The hotspot setting is saved, but the wireless reload failed"
 msgstr "הגדרת הנקודה החמה נשמרה, אך טעינה מחדש של האלחוט נכשלה"
@@ -4333,33 +4573,3 @@ msgstr "הקובץ הזה ישן יותר ממה שמותקן: נדרש לכך �
 
 msgid "The release source was not changed"
 msgstr "מקור הגרסה לא שונה"
-
-msgid "No SIM card"
-msgstr "אין כרטיס SIM"
-
-msgid "Roaming now"
-msgstr "בנדידה כעת"
-
-msgid "Home network"
-msgstr "רשת ביתית"
-
-msgid "The modem channels are busy with other readings; the live signal follows shortly"
-msgstr "ערוצי המודם תפוסים בקריאות אחרות; האות החי יגיע בקרוב"
-
-msgid "Name on a Linux computer"
-msgstr "השם במחשב Linux"
-
-msgid "usb0 (the default)"
-msgstr "usb0 (ברירת מחדל)"
-
-msgid "eth0, as with Android"
-msgstr "eth0, כמו ב-Android"
-
-msgid "NCM + RNDIS: one cable that works on old and new Windows, macOS and Linux. Newer Windows and Linux show two network adapters. A kernel without RNDIS makes NCM alone."
-msgstr "NCM + RNDIS: כבל אחד שעובד עם Windows ישן וחדש, macOS ו-Linux. Windows חדש ו-Linux מציגים שני מתאמי רשת. ליבה ללא RNDIS יוצרת NCM בלבד."
-
-msgid "eth0: the computer gets an address from the maker's range, as Android gives it, and Linux names the link eth0 rather than usb0. Windows and macOS are not affected."
-msgstr "eth0: המחשב מקבל כתובת מטווח היצרן, כפי ש-Android נותן, ו-Linux קורא לחיבור eth0 במקום usb0. אין השפעה על Windows ו-macOS."
-
-msgid "Invalid USB network name"
-msgstr "שם רשת USB לא תקין"
