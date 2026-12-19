@@ -7,7 +7,8 @@
 # IPv6 is supplied by RA, so address and route netlink notifications are the
 # authoritative source (including lifetime refreshes). IPv4 and peer DNS are
 # supplied by CGCONTRDP; nr0 announces PDP changes with +CGEV, at which point a
-# single read refreshes them. This process is owned by netifd via
+# single read refreshes them. A different IPv4 address ends this process, and
+# netifd sets the bearer up again (#573). This process is owned by netifd via
 # proto_run_command and also implements the standard WAN renew signal (USR1).
 # The bearer half follows the active card and believes only a well-formed
 # answer (docs/FINDINGS.md 91, after kanoqwq's clean-tf-7.2 3cbf37fc).
@@ -26,6 +27,13 @@
 case "${1:-}-${2:-}" in
 	*-dump|dump-*) exit 0 ;;
 esac
+# netifd records a renew that arrives during its teardown or setup (after a hand-back the interface is in setup from
+# the lost link on) and sends the USR1 as soon as setup exits, while this process is still starting. Nothing in this
+# tree asks for one then (mobile-data's watch answers an address mismatch with ifup), but a renew from outside
+# (ubus call network.interface.wan renew) can: without a handler the signal would end this process, and netifd
+# would take that for another lost link (#573). The main loop reads the bearer once for a renew that came this early.
+renew_pending=0
+trap 'renew_pending=1' USR1
 
 . /lib/functions.sh
 . /lib/netifd/netifd-proto.sh
@@ -201,14 +209,22 @@ refresh_bearer() {
 		logger -t "$logtag" "$reason: PDP active address is not available; keeping the last netifd state"
 		return 1
 	fi
+	# One IPv4 address replacing another: the network rebuilt the PDN (#573). Put in place, sipa_eth0 sent and got
+	# nothing back until a reconnect - the context has to be bound again (CGACT, CGDATA), just as mobile-data's
+	# watch reconnects when the context's address and the interface's differ. Nothing is applied: the monitor ends
+	# and netifd sets the bearer up again. A new mask or new DNS for the same address stays an update in place.
+	if [ -n "$old_ip4" ] && [ "$BEARER_IP4" != "$old_ip4" ]; then
+		logger -t "$logtag" "$reason: IPv4 address replaced ($old_ip4 -> $BEARER_IP4); requesting netifd recovery"
+		return 2
+	fi
 	ip4=$BEARER_IP4; prefix4=$BEARER_PREFIX4
 	dns1=$BEARER_DNS1; dns2=$BEARER_DNS2
 	# the kernel can lose the address while the bearer keeps it (after kanoqwq's 3cbf37fc): put it back as well
 	have=$(ip -4 -o addr show dev "$ifname" scope global 2>/dev/null | awk '{print $4}')
 	if [ "$old" != "$ip4/$prefix4 $dns1 $dns2" ] || ! printf '%s\n' "$have" | grep -Fxq "$ip4/$prefix4"; then
-		# Add the replacement before deleting the old address. There is no
-		# ifdown, CGACT cycle or USB event, so an address handover only loses
-		# packets during the carrier's own transition. A step that fails
+		# The same address with a new mask or DNS, or one the kernel lost: add
+		# the replacement before deleting the old one; there is no ifdown,
+		# CGACT cycle or USB event. A step that fails
 		# keeps the previous snapshot, so the next event or renew tries again
 		# instead of finding "unchanged".
 		if ! { ip -4 addr add "$ip4/$prefix4" dev "$ifname" 2>/dev/null ||
@@ -283,9 +299,11 @@ exec 3<>"$events"
 		esac
 	done > "$events" ) & urcmon=$!
 
-renew_pending=0
 cleanup() {
-	trap - INT TERM EXIT USR1
+	local rc=${1:-0}
+	# a renew from outside can still arrive while it exits: ignore it, so the producers are still reaped
+	trap '' USR1
+	trap - INT TERM EXIT
 	kill "$addrmon" "$routemon" "$urcmon" 2>/dev/null
 	# Killing a subshell does not kill the pipeline it feeds; reap the
 	# monitor and tail processes by command line so nothing survives us.
@@ -294,16 +312,18 @@ cleanup() {
 	reap "tail -n 0 -F $urclog"
 	exec 3>&-
 	rm -rf "$events" "$pending"
-	exit 0
+	exit "$rc"
 }
-trap cleanup INT TERM EXIT
-trap 'renew_pending=1' USR1
+# a hand-back ends with 2 (netifd only records it, any end of this task is a lost link to it)
+trap 'cleanup 0' INT TERM
+trap 'cleanup $?' EXIT
 
 last_pdp=0
 while :; do
 	if [ "$renew_pending" = 1 ]; then
 		renew_pending=0
-		refresh_bearer manual-renew || true
+		# 2: hand the bearer back - this process ends, netifd tears it down and sets it up again
+		refresh_bearer manual-renew || { [ "$?" != 2 ] || exit 2; }
 		last_pdp=$(date +%s)
 	fi
 	event=
@@ -333,7 +353,7 @@ while :; do
 			sleep 1
 			# hints from here on queue one more read (the producer's flag)
 			rmdir "$pending" 2>/dev/null
-			refresh_bearer cgev || true
+			refresh_bearer cgev || { [ "$?" != 2 ] || exit 2; }
 			last_pdp=$(date +%s)
 			;;
 	esac
