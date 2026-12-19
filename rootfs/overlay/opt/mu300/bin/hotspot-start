@@ -2,20 +2,35 @@
 # Wi-Fi hotspot on wlan0: hostapd (WPA2) + DHCP/DNS; clients are NATed out through the modem by mobile-data.
 # Settings: /etc/mu300/hotspot.conf (SSID, PSK, CHANNEL, COUNTRY). Imported from Android's SoftAP config by the
 # installer when available; otherwise generated once with a random passphrase.
-# (MU300_HOTSPOT_CONF, MU300_WIFI_CHANNELS, MU300_HOSTAPD_CONF and MU300_HOTSPOT_DRYRUN=1, which stops once the hostapd
-# configuration is written, are for tests/)
+# (MU300_HOTSPOT_CONF, MU300_WIFI_CHANNELS, MU300_HOSTAPD_CONF, MU300_SYS and MU300_HOTSPOT_DRYRUN=1, which stops once
+# the hostapd configuration is written, are for tests/)
 set -euo pipefail
 CONF=${MU300_HOTSPOT_CONF:-/etc/mu300/hotspot.conf}
 HOSTAPD_CONF=${MU300_HOSTAPD_CONF:-/run/mu300-hostapd.conf}
 WIFI_CHANNELS=${MU300_WIFI_CHANNELS:-/opt/mu300/lib/wifi-channels.sh}
 [ -r "$WIFI_CHANNELS" ] || WIFI_CHANNELS=$(dirname "$0")/../lib/wifi-channels.sh
 . "$WIFI_CHANNELS"
+SYS=${MU300_SYS:-/sys}
+# default_ssid: MU300- and the last four digits of wlan0's address, as openwrt-wifi-config names it. wlan0 can be late
+# at boot: it is waited for, and without it this fails rather than name the hotspot "MU300-" (systemd starts it again)
+default_ssid() {
+    local n mac=
+    for n in $(seq 1 60); do
+        mac=$(cat "$SYS/class/net/wlan0/address" 2>/dev/null | tr -d : | tail -c 5) || mac=
+        [ -z "$mac" ] || break
+        sleep 1
+    done
+    [ -n "$mac" ] || { echo "wlan0 is not there: no name for the hotspot yet" >&2; return 1; }
+    echo "MU300-${mac^^}"
+}
 if [ ! -s "$CONF" ]; then
-    mac=$(cat /sys/class/net/wlan0/address 2>/dev/null | tr -d : | tail -c 5)
-    psk=$(tr -dc 'A-HJ-NP-Za-km-z2-9' </dev/urandom | head -c 12)
+    ssid=$(default_ssid)
+    # head takes its 12 characters and closes the pipe, so tr always ends with an error: || true, or pipefail and set -e
+    # end this script here
+    psk=$(tr -dc 'A-HJ-NP-Za-km-z2-9' </dev/urandom 2>/dev/null | head -c 12 || true)
     umask 077
-    mkdir -p /etc/mu300
-    printf 'SSID=MU300-%s\nPSK=%s\nBAND=5\nCHANNEL=auto\nCOUNTRY=TR\n' "${mac^^}" "$psk" > "$CONF"
+    mkdir -p "$(dirname "$CONF")"
+    printf 'SSID=%s\nPSK=%s\nBAND=5\nCHANNEL=auto\nCOUNTRY=TR\n' "$ssid" "$psk" > "$CONF"
     echo "generated $CONF"
 fi
 # read values literally (never source the file: the passphrase may contain shell metacharacters)
