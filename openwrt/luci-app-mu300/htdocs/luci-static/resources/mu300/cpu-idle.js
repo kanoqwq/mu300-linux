@@ -16,7 +16,7 @@ return baseclass.extend({render:function() {
     const head=node('div',null,'mud-cpu-heading');head.append(node('h3','CPU0 深度休眠'),node('span','即时生效','mud-cpu-badge'));
     const label=node('label',null,'mud-cpu-persist'), input=node('input');input.type='checkbox';input.dataset.cpuIdle='';
     label.append(input,node('span','允许 CPU0 深度休眠'));
-    const note=node('p','开启有利于空闲省电；关闭优先低延迟。仅改变 CPU0 深层空闲状态，WFI 和其他核心保持原设置。','mud-note');
+    const note=node('p','开启有利于空闲省电；关闭优先低延迟。只影响 CPU0，其他核心保持原设置。','mud-note');
     const result=node('p','设置即时生效并在开机后保留。','mud-note');result.setAttribute('role','status');
     card.append(head,label,note,result);
     let current=null,busy=false;
