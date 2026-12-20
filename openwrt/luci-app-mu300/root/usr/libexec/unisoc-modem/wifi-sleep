@@ -64,6 +64,7 @@ function configuration() {
     c.foreach('wireless','wifi-iface',r=>push(ifaces,{name:r['.name'],device:r.device,mode:r.mode,disabled:r.disabled}));
     return {c,radios,ifaces,signature:sprintf('%J',[radios,ifaces])};
 }
+// mu300-sysd looks for sleep.json on a key press: a hold of the Wi-Fi key while asleep means on.
 function persist() {
     if (owner) {
         if (!fs.writefile(RUN+'/sleep.json.tmp',sprintf('%J',owner)) || !fs.rename(RUN+'/sleep.json.tmp',RUN+'/sleep.json'))

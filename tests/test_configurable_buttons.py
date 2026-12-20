@@ -285,6 +285,30 @@ else:sys.exit(2)
                     self.assertEqual([list(c.args[0]) for c in call.call_args_list],
                                      [[module.LIB/'hotspot','status'],[module.LIB/'hotspot',target]])
 
+    def test_wifi_toggle_while_auto_sleep_holds_the_hotspot_down_never_switches_off(self):
+        module=self.backend()
+        for enabled,applied in ((True,[]),(False,[[module.LIB/'hotspot','on']])):
+            replies=[json.dumps(dict(available=True,enabled=enabled)),json.dumps(dict(ok=1,pending=1))]
+            with patch.object(module,'call',side_effect=replies) as call:
+                module.execute('u30air','toggle-wifi','',True)
+                self.assertEqual([list(c.args[0]) for c in call.call_args_list],
+                                 [[module.LIB/'hotspot','status'],*applied])
+
+    def test_run_hands_the_sleep_state_to_its_worker(self):
+        module=self.backend()
+        values=dict(self.get(),long='toggle-wifi')
+        for extra in ([],['asleep']):
+            with patch.object(module,'model',return_value='u30air'),patch.object(module,'settings',return_value=values):
+                with patch.object(module.sys,'argv',['buttons.py','run','function','long',*extra]), \
+                        patch.object(module.subprocess,'Popen') as popen:
+                    self.assertEqual(module.main(),0)
+                    self.assertEqual(popen.call_args.args[0][2:],['worker','function','long',*extra])
+                with patch.object(module.sys,'argv',['buttons.py','worker','function','long',*extra]), \
+                        patch.object(module,'execute') as execute:
+                    self.assertEqual(module.main(),0)
+                    self.assertEqual(execute.call_args.args,('u30air','toggle-wifi','',extra==['asleep']))
+        self.assertEqual(self.invoke('run','function','long','awake').returncode,2)
+
     def test_wifi_toggle_rejects_unknown_ap_and_propagates_apply_failure(self):
         module=self.backend()
         for state in ({'available':False},{'available':True},

@@ -131,7 +131,7 @@ def next_data_target(product):
     return str(1 - int(actual))
 
 
-def execute(product, action, command):
+def execute(product, action, command, asleep=False):
     if action == 'custom':
         argv = ['/bin/sh', '-c', command]
     elif action == 'wifi-band':
@@ -140,6 +140,8 @@ def execute(product, action, command):
         state = json.loads(call([LIB / 'hotspot', 'status']))
         if not state.get('available') or type(state.get('enabled')) is not bool:
             raise ValueError('hotspot_unavailable')
+        if asleep and state['enabled']:
+            return  # it was off to the user; the wake sent with this key turns it on again
         result = json.loads(call([LIB / 'hotspot', 'off' if state['enabled'] else 'on']))
         if not result.get('ok'):
             raise ValueError(result.get('error', 'wifi_toggle_failed'))
@@ -170,9 +172,11 @@ def main():
     supported = product in ('u30pro', 'f50pro', 'u30air', 'v50')
     operation = sys.argv[1] if len(sys.argv) > 1 else 'get'
     if operation in ('run', 'worker'):
-        if not supported or len(sys.argv) != 4:
+        # run BUTTON KIND [asleep]: mu300-sysd adds it when Wi-Fi auto-sleep held the hotspot down at the press
+        asleep = sys.argv[4:] == ['asleep']
+        if not supported or len(sys.argv) != 4 + asleep:
             return 2
-        button, kind = sys.argv[2:]
+        button, kind = sys.argv[2:4]
         if button not in ('function', 'power') or kind not in ('short', 'long', 'double'):
             return 2
         if button == 'power' and (kind == 'long' or product not in ('u30pro', 'u30air')):
@@ -194,11 +198,11 @@ def main():
             return 0
         if operation == 'run':
             # A slow command/SIM transaction must not hold up the power key.
-            subprocess.Popen([sys.executable, str(Path(__file__).resolve()), 'worker', button, kind],
+            subprocess.Popen([sys.executable, str(Path(__file__).resolve()), 'worker', button, kind, *sys.argv[4:]],
                              stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
                              stderr=subprocess.DEVNULL, start_new_session=True)
         else:
-            execute(product, action, command)
+            execute(product, action, command, asleep)
         return 0
     if operation not in ('get', 'set'):
         raise ValueError('invalid_button_operation')
