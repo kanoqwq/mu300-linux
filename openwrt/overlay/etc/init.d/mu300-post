@@ -61,7 +61,8 @@ start_service() {
 	procd_set_param respawn 3600 30 0
 	procd_close_instance
 	procd_open_instance bootok
-	procd_set_param command /bin/sh -c "sleep 30; exec /opt/mu300/bin/mu300-next-boot --rearm"
+	# S99 has reached normal userspace; confirm now without an extra delay.
+	procd_set_param command /opt/mu300/bin/mu300-next-boot --rearm
 	procd_set_param env PATH="$PATH"
 	procd_close_instance
 }
