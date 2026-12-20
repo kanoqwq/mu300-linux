@@ -330,17 +330,17 @@ n=$(cat "$STUBLOG/round" 2>/dev/null || echo 0); n=$((n+1)); echo "$n" >"$STUBLO
                 r = self.sh(shell, code, REPLY=reply)
                 self.assertEqual(r.returncode, expected, r.stderr)
 
-    def run_watch(self, **env):
+    def run_watch(self, led_up='led_up() { :; }', **env):
         for name in ('calls', 'round'):
             (self.tmp / name).unlink(missing_ok=True)
         code = 'set -euo pipefail\n' + self.context + self.watch + '''
-CID=1; DEV=/dev/null; IFACE=sipa_eth0; DEVICE=f50
+CID=1; DEV=/dev/null; IFACE=sipa_eth0; DEVICE=${BOARD:-f50}
 MU300_NETIFD=1
 modem_stack() { return 0; }
 at_owner_alive() { return 1; }
 mu300_sim_env() { MU300_SIM_DEVICE=sipa_eth0; }
 tty_setup() { :; }
-led_up() { :; }
+''' + led_up + '''
 radio_on() { echo radio_on >>"$STUBLOG/calls"; }
 at() {
     echo "at $*" >>"$STUBLOG/calls"
@@ -348,6 +348,7 @@ at() {
         *CGACT*) [ "${AT_FAIL:-0}" = 0 ] || return 1; echo "${CGACT_REPLY:-+CGACT:1,1}" ;;
         *CGCONTRDP*) echo "${RDP_REPLY:-+CGCONTRDP: 1,6,internet,10.0.0.2.255.0.0.0,,1.1.1.1,8.8.8.8}" ;;
         *CFUN*) [ "${CFUN_FAIL:-0}" = 0 ] || return 1; echo "${CFUN_REPLY:-+CFUN: 1}" ;;
+        *CEREG*) [ -z "${CEREG_REPLY:-}" ] || printf '%s\\n' "$CEREG_REPLY" ;;
     esac
 }
 watch
@@ -355,6 +356,22 @@ watch
         r = self.sh(['bash'], code, **dict(dict(MU300_DATA_EVENTS_LIB=self.event_transport),**env))
         self.assertEqual(r.returncode, 99, r.stderr)
         return (self.tmp / 'calls').read_text()
+
+    def test_good_rounds_do_not_end_the_watch(self):
+        """The lamp's update is the last step of a good round: on F50 and V50 its status was 1, and procd started the
+        watch again after every round."""
+        led_up = MOBILE[MOBILE.index('led_up() {'):MOBILE.index('\n}\n', MOBILE.index('led_up() {')) + 3]
+        self.stub('led-status', 'echo "led $*" >>"$STUBLOG/calls"')
+        library = self.tmp / 'network-led.sh'
+        library.write_text('mu300_network_led_state() { echo online-5g; }\n')
+        for board in ('f50', 'v50', 'u30air'):
+            for reply, lamp in (('+CEREG: 2,1,"01","23",7', 'online-4g'), ('+CEREG: 2,1,"01","23",11', 'online-5g'), ('', None)):
+                with self.subTest(board=board, reply=reply):
+                    calls = self.run_watch(led_up, ROUNDS='3', BOARD=board, CEREG_REPLY=reply, MU300_NETWORK_LED_LIB=library,
+                                           RDP_REPLY='+CGCONTRDP: 1,6,internet,10.0.0.1.255.0.0.0,,1.1.1.1,8.8.8.8')
+                    self.assertEqual(calls.count('CGACT'), 3, calls)
+                    if board != 'u30air':
+                        self.assertEqual(calls.count('led ' + (lamp or '')), 3 if lamp else 0, calls)
 
     def test_address_change_requests_renew_not_redial(self):
         calls = self.run_watch()
