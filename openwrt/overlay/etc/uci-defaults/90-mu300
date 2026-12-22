@@ -71,18 +71,28 @@ UCI
 # Windows can keep requesting the initramfs lease while it has already removed
 # that IPv4 address. A unicast DHCPOFFER to the removed address then disappears
 # in the NCM host stack. Pin the USB host and tag its OFFER/ACK for broadcast.
-# Its address is on the LAN as configured.
+# Its address is on the LAN as configured. A host of the user's with that address or
+# MAC wins: dnsmasq does not start with two hosts on one address.
 usb_host_ip=$(uci -q get network.lan.ipaddr)
 usb_host_ip=${usb_host_ip%%[/ ]*}
 usb_host_ip=${usb_host_ip:-$lan_ip}
 usb_host_ip=${usb_host_ip%.*}.200
-uci -q get dhcp.mu300_usb >/dev/null || uci -q batch <<UCI
+if ! uci -q get dhcp.mu300_usb >/dev/null; then
+	taken=$(uci -q show dhcp | sed -n "s/^dhcp\.\([^.=]*\)=host$/\1/p" | while read -r host; do
+		macs=$(uci -q get "dhcp.$host.mac" | tr 'A-F' 'a-f')
+		case "$(uci -q get "dhcp.$host.ip") $macs " in
+			"$usb_host_ip "*|*" $usb_host_mac "*) echo "$host"; break ;;
+		esac
+	done)
+	[ -z "$taken" ] || echo "mu300: no lease for the USB host: dhcp.$taken has $usb_host_ip or $usb_host_mac" > /dev/kmsg
+	[ -n "$taken" ] || uci -q batch <<UCI
 set dhcp.mu300_usb=host
 set dhcp.mu300_usb.name='mu300-usb-host'
 set dhcp.mu300_usb.mac='$usb_host_mac'
 set dhcp.mu300_usb.ip='$usb_host_ip'
 set dhcp.mu300_usb.broadcast='1'
 UCI
+fi
 if [ -z "$kept" ]; then
 	zone=$(uci -q show firewall | sed -n "s/^\(firewall\.@zone\[[0-9]*\]\)\.name='wan'$/\1/p")
 	[ -n "$zone" ] && uci -q set $zone.masq6='1'

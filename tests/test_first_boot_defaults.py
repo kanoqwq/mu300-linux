@@ -35,6 +35,8 @@ class Defaults(ShellTest):
         body = DEFAULTS.read_text(encoding='utf-8').replace('/opt/mu300/bin/', f'{self.stubs}/').replace(
             '/run/', f'{self.tmp}/run/').replace('/sys/', f'{self.tmp}/sys/').replace('/etc/inittab', f'{self.tmp}/inittab')
         body = body.replace('/tmp/mu300-first-setup', str(self.tmp / 'first-setup'))
+        (self.tmp / 'kmsg').write_text('')
+        body = body.replace('/dev/kmsg', str(self.tmp / 'kmsg'))
         r = self.sh(shell, body)
         self.assertEqual(0, r.returncode, r.stderr)
         # the console is not in /etc/config: every new image needs it
@@ -70,6 +72,18 @@ class Defaults(ShellTest):
             self.assertIn('set firewall.new.name=earlyusb', lines)
             self.assertEqual([], [line for line in lines if not re.match(
                 r'set dhcp\.mu300_usb[.=]|add firewall zone$|(set|add_list) firewall\.new\.', line)])
+
+    def test_a_users_host_with_the_leases_address_or_mac_wins(self):
+        # dnsmasq does not start with two hosts on one address: the LAN had no DHCP and no DNS
+        hosts = ("dhcp.router=domain\ndhcp.router.ip='10.8.0.200'\ndhcp.@host[0]=host\ndhcp.@host[0].ip='10.8.0.20'\n"
+                 "dhcp.nas=host\ndhcp.nas.mac='AA:BB:CC:DD:EE:FF {}'\ndhcp.nas.ip='10.8.0.{}'\n")
+        for shell in self.each_shell():
+            for mac, last, taken in (('02:50:AA:BB:CC:03', 200, True), ('02:50:AA:BB:CC:02', 50, True),
+                                     ('02:50:AA:BB:CC:03', 20, False)):
+                lines = self.written(shell, LACKING + hosts.format(mac, last))
+                self.assertEqual(not taken, 'set dhcp.mu300_usb=host' in lines, (mac, last))
+                self.assertEqual('mu300: no lease for the USB host: dhcp.nas has 10.8.0.200 or 02:50:aa:bb:cc:02\n' * taken,
+                                 (self.tmp / 'kmsg').read_text())
 
     def test_99_u30pro_learns_of_a_first_setup(self):
         for shell in self.each_shell():
@@ -112,6 +126,14 @@ class Defaults(ShellTest):
                 subprocess.run([*uci, 'commit', name], check=True)
             before = {name: (config / name).read_text() for name in files}
             self.assertIn("option apn 'private.example'", before['network'])
+            self.run_defaults(shell)
+            self.assertEqual(before, {name: (config / name).read_text() for name in files})
+            # the user deleted the lease and gave the address to a host of their own
+            for change in (['delete', 'dhcp.mu300_usb'], ['add', 'dhcp', 'host'], ['set', 'dhcp.@host[-1].name=nas'],
+                           ['set', 'dhcp.@host[-1].mac=aa:bb:cc:dd:ee:ff'], ['set', 'dhcp.@host[-1].ip=10.8.0.200'],
+                           ['commit', 'dhcp']):
+                subprocess.run([*uci, *change], check=True, stdout=subprocess.DEVNULL)
+            before['dhcp'] = (config / 'dhcp').read_text()
             self.run_defaults(shell)
             self.assertEqual(before, {name: (config / name).read_text() for name in files})
 
