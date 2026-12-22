@@ -1,6 +1,8 @@
 #!/bin/sh
 # Validate generated board metadata, preserving valid custom data and UCI.
 # Run once during hardware bring-up, before wifi-scripts parses board.json.
+# --preinit (lib/preinit/81_mu300_board_json, before OpenWrt's 82_config_generate) only sets an empty or unreadable file
+# aside: OpenWrt then generates it, and the network and system configurations if they are missing.
 set -eu
 R=${MU300_SYSROOT:-}
 parser=${MU300_BOARD_UCODE:-ucode}
@@ -9,6 +11,24 @@ config=$R/etc/board.json
 valid() {
     "$parser" -e 'import {readfile,stat} from "fs"; try { let s=stat(ARGV[0]); if(!s || s.size>1048576) exit(1); let x=json(readfile(ARGV[0])); exit(type(x)=="object"?0:1); } catch(e) { exit(1); }' "$1" >/dev/null 2>&1
 }
+if [ "${1:-}" = --preinit ]; then
+    # Missing: OpenWrt generates it. A symlink is left to the check at bring-up.
+    [ -f "$config" ] && [ ! -L "$config" ] || exit 0
+    if [ -s "$config" ]; then
+        valid "$config" && exit 0
+        # A parser that does not run says nothing about the file, which may be a custom one.
+        "$parser" -e 'import {readfile,stat} from "fs"; exit(0);' >/dev/null 2>&1 ||
+            { echo 'ucode unavailable; board.json not checked' >&2; exit 1; }
+        n=$$
+        while [ -e "$config.corrupt.$n" ]; do n=$((n + 1)); done
+        mv "$config" "$config.corrupt.$n"
+    else
+        rm -f "$config"
+    fi
+    sync
+    echo 'board.json was empty or unreadable; OpenWrt generates it again'
+    exit 0
+fi
 valid "$config" && exit 0
 [ ! -L "$config" ] || { echo 'board.json is a symlink; refusing automatic replacement' >&2; exit 1; }
 [ -x "$detector" ] || { echo 'board_detect unavailable; cannot recover board.json' >&2; exit 1; }

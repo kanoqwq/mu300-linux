@@ -1,0 +1,11 @@
+#!/bin/sh
+# Before OpenWrt's 82_config_generate, which generates nothing once /etc/board.json exists, even if it is empty. A first
+# boot that loses power can leave it empty: it is copied from /tmp without a sync. odhcpd's first-boot defaults then find
+# no static LAN in it and turn the LAN's DHCP off. Set aside here, it is generated again before they read it.
+mu300_board_json() {
+	local msg
+	msg=$(/opt/mu300/bin/openwrt-board-check --preinit 2>&1)
+	[ -z "$msg" ] || echo "mu300: $msg" > /dev/kmsg
+}
+
+boot_hook_add preinit_main mu300_board_json

@@ -52,6 +52,8 @@ UCI
 #   LAN. Without that route the lookup falls through to the default route and the
 #   reply leaves through the modem; per-address /128 pins are kept only as a
 #   latency optimisation for already-known neighbours
+# lan dhcpv4: odhcpd's defaults (15_odhcpd, before this script) turn it off when /etc/board.json shows no static LAN,
+# as after a first boot that lost power (lib/preinit/81_mu300_board_json)
 [ -n "$kept" ] || uci -q batch <<UCI
 set network.lan.ip6assign='60'
 set network.globals.ula_prefix='fd66:1126:7956::/48'
@@ -61,6 +63,7 @@ set dhcp.wan.master='1'
 set dhcp.wan.ra='relay'
 set dhcp.wan.dhcpv6='relay'
 set dhcp.wan.ndp='relay'
+set dhcp.lan.dhcpv4='server'
 set dhcp.lan.ra='relay'
 set dhcp.lan.dhcpv6='relay'
 set dhcp.lan.ndp='relay'

@@ -53,6 +53,7 @@ class Defaults(ShellTest):
             for line in ("set system.@system[0].hostname='mu300'", "set system.@system[0].zonename='Europe/Istanbul'",
                          "set system.mu300_leds=mu300_leds", "set network.lan.ipaddr='192.168.77.1'",
                          "set network.wan.proto='mu300cell'", "set network.wan.apn=''", "set network.wan.pdptype='IPV4V6'",
+                         "set dhcp.lan.dhcpv4='server'",
                          "set dhcp.lan.dhcpv6='relay'", 'set dhcp.mu300_usb=host', 'set firewall.@zone[1].masq6=1',
                          'set firewall.@defaults[0].flow_offloading=1', 'add firewall zone',
                          'add_list network.@device[0].ports=usb0', 'set network.@device[0].bridge_empty=1'):
@@ -95,7 +96,8 @@ class Defaults(ShellTest):
                  'firewall': "config defaults\n\nconfig zone\n\toption name 'lan'\n\nconfig zone\n\toption name 'wan'\n"}
         changes = ('system.@system[0].hostname=Kitchen', 'system.@system[0].zonename=Europe/Berlin',
                    'system.mu300_leds.signal=0', 'network.lan.ipaddr=10.8.0.1', 'network.wan.apn=private.example',
-                   'network.wan.pdptype=IP', 'dhcp.lan.dhcpv6=server', 'firewall.@defaults[0].flow_offloading=0')
+                   'network.wan.pdptype=IP', 'dhcp.lan.dhcpv4=disabled', 'dhcp.lan.dhcpv6=server',
+                   'firewall.@defaults[0].flow_offloading=0')
         for shell in self.each_shell():
             for directory in (config, delta):
                 shutil.rmtree(directory, ignore_errors=True)
