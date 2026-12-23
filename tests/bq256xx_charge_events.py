@@ -19,15 +19,22 @@ enum { POWER_SUPPLY_PROP_CHARGE_TYPE=1, POWER_SUPPLY_CHARGE_TYPE_NONE=0,
        POWER_SUPPLY_CHARGE_TYPE_TRICKLE=1, POWER_SUPPLY_CHARGE_TYPE_FAST=2 };
 struct bq256xx_device;
 struct chip_info { int (*bq256xx_set_charge_type)(struct bq256xx_device *,int); };
-struct bq256xx_device { struct chip_info *chip_info; bool chg_off; };
+struct bq256xx_device { struct chip_info *chip_info; bool bq2560x_chg, chg_off; };
 struct power_supply { struct bq256xx_device *data; };
 union power_supply_propval { int intval; };
 static int error, notifications, writes, requested;
 static int set_type(struct bq256xx_device *bq,int value) {
     (void)bq;writes++;requested=value;return error;
 }
+/* the U30 Air's switch remembers what was asked for once the charger took it (its own code runs in
+   test_charge_temperature.py) */
+static int bq2560x_chg_set_type(struct bq256xx_device *bq,int value) {
+    int ret=set_type(bq,value);
+    assert(bq->bq2560x_chg);if(!ret)bq->chg_off=value==POWER_SUPPLY_CHARGE_TYPE_NONE;
+    return ret;
+}
 static void __attribute__((unused)) power_supply_changed(struct power_supply *psy) {
-    assert(psy->data->chg_off==(requested==POWER_SUPPLY_CHARGE_TYPE_NONE));
+    assert(!psy->data->bq2560x_chg || psy->data->chg_off==(requested==POWER_SUPPLY_CHARGE_TYPE_NONE));
     notifications++;
 }
 static int apply(struct power_supply *psy,int value) {
@@ -45,6 +52,7 @@ int main(void) {
     struct bq256xx_device bq={.chip_info=&info};
     struct power_supply psy={.data=&bq};
     for(int round=0;round<100;round++) {
+        bq.bq2560x_chg=round&1;     /* and any other bq256xx board: straight to its chip */
         for(int type=0;type<3;type++) {
             int before=notifications;
             error=0;assert(apply(&psy,type)==0);
@@ -63,4 +71,4 @@ with tempfile.TemporaryDirectory(prefix='bq-charge-events-') as directory:
     c.write_text(stub+case+tail)
     subprocess.run(['cc','-std=gnu11','-Wall','-Wextra','-Werror',str(c),'-o',str(binary)],check=True)
     subprocess.run([str(binary)],check=True)
-print('PASS actual BQ charge switch: pause/resume/trickle notifications, updated ownership before event, failed writes and 100 rounds; no hardware')
+print('PASS actual BQ charge switch, U30 Air and generic: pause/resume/trickle notifications, updated ownership before event, failed writes and 100 rounds; no hardware')

@@ -1,0 +1,565 @@
+power: supply: bq256xx: charge the U30 Air by its battery's temperature, as stock
+
+The stock firmware stops charging below 0 C and from 50 C, charges with 0.4 A below 6 C, 1.2 A below 11 C and 2 A up
+to 4.1 V from 44 C (sqc_daemon, sqc_charger.conf), and lowers the current of a warming battery from 41 C on in four
+steps (zte_thermal_daemon, thermal_charge_zte.conf). Neither runs here. The charging does not react to the battery's
+temperature: it goes up to 3 A and 4.3 V at any. The thermal guard only turns on the LED alarm at 50 C. The bounds,
+their hysteresis and the limits are read from these programs and their configuration of the U30 Air's Android 13
+firmware (docs/U30AIR-BATTERY-TEMP-20261222).
+
+The driver of the charger is the only one that writes its registers and also carries out user space's own charge
+switch, so it decides here: the lower of user space's limits and the temperature's applies, and "Fast" from user space
+does not start a battery that is too cold or too hot. Between 11 and 41 C the battery's own maximum stays (3 A, patch
+0024). Without a temperature the lowest current applies, and the last stop or lower voltage stays. A charge that ends
+at the warm battery's 4.1 V is not reported as full, and goes on with a new cycle once the battery is cooler; one that
+was full before stays so. The health says COLD, COOL, WARM or HOT. constant_charge_current is what the charger is set
+to now, constant_charge_current_max the limit without the temperature.
+
+An unplug is what the PHY's extcon says (the source of the VBUS events), not a missing power-good: by the data sheet a
+weak supply that sags to about the battery's voltage loses that for a moment, without an event (not measured here), and
+the temperature would not be looked at again until the next plug.
+
+The end-of-charge current is stock's 300 mA at most (sqc,topoff). The battery node of the UFS units says 420 mA, more
+than a cold battery is charged with.
+
+Not ported: stock's step to 1.6 A above 4.2 V, its recharge threshold of 200 mV from 1 to 6 C, and switching the
+external input off after a warm battery reached 4.1 V.
+
+Only for "ti,bq2560x_chg" on a board with a battery; the TS pin's own protection is left as the chip has it.
+
+--- a/drivers/power/supply/bq256xx_charger.c
++++ b/drivers/power/supply/bq256xx_charger.c
+@@ -162,6 +162,7 @@
+ #define BQ256XX_EN_TERM			BIT(7)	/* CHARGER_CONTROL_1 */
+ #define BQ256XX_IINDET_EN		BIT(7)	/* CHARGER_CONTROL_3: force input detection, clears when done */
+ #define BQ256XX_VBUS_STAT_NONSTD	(BIT(7) | BIT(6))
++#define BQ2560X_CHG_ITERM_MAX_uA	300000
+ #define BQ2560X_CHG_ICHG_MAX_uA		3000000	/* user ceiling; still bounded by the local battery and chip */
+ #define BQ2560X_CHG_ICHG_FALLBACK_uA	1980000	/* unknown battery information keeps the previous budget */
+ #define BQ2560X_CHG_EN_TIMER		BIT(3)	/* REG05: stock driver disables the hardware safety timer */
+@@ -286,7 +287,25 @@
+ 	bool bc12_ready;
+ 	struct notifier_block vbus_nb;
+ 	struct delayed_work vbus_work;
+-};
++
++	/* the battery's temperature (bq2560x_temp_*); under @lock */
++	int temp_zone;
++	int temp_heat;
++	int temp_misses;
++	bool temp_input;
++	bool temp_low_cv;	/* the voltage set now is lower than the user's or battery's own */
++	bool temp_full;		/* done at the battery's own voltage */
++	int ichg_user;
++	int vbatreg_user;
++	struct notifier_block temp_nb;
++	struct delayed_work temp_work;
++};
++
++static int bq2560x_chg_apply(struct bq256xx_device *bq);
++static int bq2560x_chg_set_type(struct bq256xx_device *bq, int type);
++static int bq2560x_chg_set_user(struct bq256xx_device *bq, int *limit, int value);
++static bool bq2560x_temp_early_end(struct bq256xx_device *bq);
++static int bq2560x_temp_health(struct bq256xx_device *bq, int health);
+ 
+ /**
+  * struct bq256xx_chip_info -
+@@ -972,13 +991,17 @@
+ 		break;
+ 
+ 	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_VOLTAGE:
+-		ret = bq->chip_info->bq256xx_set_vbatreg(bq, val->intval);
++		ret = bq->bq2560x_chg ? bq2560x_chg_set_user(bq, &bq->vbatreg_user,
++				clamp_t(int, val->intval, BQ2560X_VBATREG_MIN_uV, bq->init_data.vbatreg_max)) :
++			bq->chip_info->bq256xx_set_vbatreg(bq, val->intval);
+ 		if (ret)
+ 			return ret;
+ 		break;
+ 
+ 	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT:
+-		ret = bq->chip_info->bq256xx_set_ichg(bq, val->intval);
++		ret = bq->bq2560x_chg ? bq2560x_chg_set_user(bq, &bq->ichg_user,
++				clamp_t(int, val->intval, BQ256XX_ICHG_MIN_uA, bq->init_data.ichg_max)) :
++			bq->chip_info->bq256xx_set_ichg(bq, val->intval);
+ 		if (ret)
+ 			return ret;
+ 		break;
+@@ -1002,11 +1025,11 @@
+ 		break;
+ 
+ 	case POWER_SUPPLY_PROP_CHARGE_TYPE:
+-		ret = bq->chip_info->bq256xx_set_charge_type(bq, val->intval);
++		/* "N/A" stops charging until "Fast" (or "Trickle"), also across plugs (bq2560x_chg_detect) */
++		ret = bq->bq2560x_chg ? bq2560x_chg_set_type(bq, val->intval) :
++			bq->chip_info->bq256xx_set_charge_type(bq, val->intval);
+ 		if (ret)
+ 			return ret;
+-		/* "N/A" stops charging until "Fast" (or "Trickle"), also across plugs (bq2560x_chg_detect) */
+-		WRITE_ONCE(bq->chg_off, val->intval == POWER_SUPPLY_CHARGE_TYPE_NONE);
+ 		power_supply_changed(psy);
+ 		break;
+ 
+@@ -1062,7 +1085,9 @@
+ 		else if (state.chrg_stat == BQ256XX_CHRG_STAT_NOT_CHRGING)
+ 			val->intval = POWER_SUPPLY_STATUS_NOT_CHARGING;
+ 		else if (state.chrg_stat == BQ256XX_CHRG_STAT_CHRG_TERM)
+-			val->intval = POWER_SUPPLY_STATUS_FULL;
++			/* done at the warm battery's lower voltage is not full */
++			val->intval = bq2560x_temp_early_end(bq) ? POWER_SUPPLY_STATUS_NOT_CHARGING :
++				POWER_SUPPLY_STATUS_FULL;
+ 		else
+ 			val->intval = POWER_SUPPLY_STATUS_CHARGING;
+ 		break;
+@@ -1109,6 +1134,7 @@
+ 				break;
+ 			}
+ 		}
++		val->intval = bq2560x_temp_health(bq, val->intval);
+ 		break;
+ 
+ 	case POWER_SUPPLY_PROP_USB_TYPE:
+@@ -1206,6 +1232,10 @@
+ 		val->intval = ret;
+ 		break;
+ 
++	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT_MAX:
++		val->intval = bq->bq2560x_chg ? READ_ONCE(bq->ichg_user) : bq->init_data.ichg_max;
++		break;
++
+ 	case POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT:
+ 		ret = bq->chip_info->bq256xx_get_ichg(bq);
+ 		if (ret < 0)
+@@ -1279,6 +1309,7 @@
+ 	POWER_SUPPLY_PROP_INPUT_CURRENT_LIMIT,
+ 	POWER_SUPPLY_PROP_CHARGE_TYPE,
+ 	POWER_SUPPLY_PROP_USB_TYPE,
++	POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT_MAX,
+ 	POWER_SUPPLY_PROP_CONSTANT_CHARGE_CURRENT,
+ 	POWER_SUPPLY_PROP_CONSTANT_CHARGE_VOLTAGE,
+ 	POWER_SUPPLY_PROP_PRECHARGE_CURRENT,
+@@ -1811,14 +1842,315 @@
+ }
+ 
+ /*
+- * At probe and whenever VBUS comes or goes: charging on (Android leaves CHG_CONFIG off; unless userspace stopped it)
++ * The battery's temperature. The stock firmware charges by it in user space: sqc_daemon (sqc_charger.conf
++ * "sqc,temp=<10 60 110 440 490>", bounds in 0.1 C with 1.0 C of hysteresis) stops a cold or hot battery and lowers
++ * the current or the voltage next to that, and zte_thermal_daemon (thermal_charge_zte.conf) lowers the current of a
++ * warming one in four steps. Here the owner of the charger's registers does both, so that they also hold while
++ * nothing in user space runs, and userspace's own "N/A" and limits stay on top.
++ *
++ *	below 0 C (from 1 C on again; at the plug: below 1 C)	stopped
++ *	from 1 C	T0	400 mA
++ *	from 6 C	T1	1200 mA
++ *	from 11 C	T2	the battery's own maximum (stock: 2 A, then 1.6 A; the 3 A here are the user's choice)
++ *	from 44 C	T3	2000 mA, 4.1 V
++ *	from 50 C (below 49 C on again; at the plug: from 49 C)	stopped
++ *
++ * and from 41, 44, 46 and 48 C at most 2000, 1800, 1600 and 800 mA, until 2 C below that (at the plug the last three
++ * from above 43, 45 and 47 C on).
++ *
++ * The temperature is the fuel gauge's (sc27xx-fgu), as stock reads it. It has no event of its own: it is looked at
++ * when the gauge reports a change, when VBUS comes, and at a deadline of 15 s that exists only while a supply is
++ * connected (stock's charger manager polls at the same interval). Without a reading the lowest current applies; a
++ * battery that was too cold, too hot or warm before stays stopped, or at the lower voltage, until there is one.
++ */
++enum {
++	BQ2560X_TEMP_NONE = -2,		/* no reading since the plug */
++	BQ2560X_TEMP_COLD,
++	BQ2560X_TEMP_T0,
++	BQ2560X_TEMP_T1,
++	BQ2560X_TEMP_T2,
++	BQ2560X_TEMP_T3,
++	BQ2560X_TEMP_HOT,
++};
++
++#define BQ2560X_TEMP_GAUGE	"sc27xx-fgu"
++#define BQ2560X_TEMP_HYST	10		/* 0.1 C */
++#define BQ2560X_TEMP_DEADLINE	(15 * HZ)
++#define BQ2560X_TEMP_MISSES	4		/* failed readings that keep the last current: a minute */
++#define BQ2560X_TEMP_WARM_CV_uV	4112000		/* stock's 4100 mV as its driver encodes it (bq2560x_stock_cv) */
++
++static const int bq2560x_temp_from[] = { 10, 60, 110, 440, 490 };	/* T0, T1, T2, T3, hot */
++static const int bq2560x_temp_ichg_uA[] = { 400000, 1200000, BQ2560X_CHG_ICHG_MAX_uA, 2000000 };
++static const int bq2560x_heat_at[] = { 400, 430, 450, 470 };
++static const int bq2560x_heat_ichg_uA[] = { 2000000, 1800000, 1600000, 800000 };
++
++static bool bq2560x_temp_stopped(int zone)
++{
++	return zone == BQ2560X_TEMP_COLD || zone == BQ2560X_TEMP_HOT;
++}
++
++/*
++ * The zone after a reading: with the hysteresis on both sides of each bound, but by the bounds alone at the plug and
++ * for a stopped battery (sqc_daemon forgets the zone when it stops).
++ */
++static int bq2560x_temp_next(int zone, int temp)
++{
++	if (zone == BQ2560X_TEMP_NONE || bq2560x_temp_stopped(zone)) {
++		for (zone = BQ2560X_TEMP_COLD; zone < BQ2560X_TEMP_HOT && temp >= bq2560x_temp_from[zone + 1];)
++			zone++;
++		return zone;
++	}
++	while (zone < BQ2560X_TEMP_HOT && temp >= bq2560x_temp_from[zone + 1] + BQ2560X_TEMP_HYST)
++		zone++;
++	while (zone > BQ2560X_TEMP_COLD && temp < bq2560x_temp_from[zone] - BQ2560X_TEMP_HYST)
++		zone--;
++	return zone;
++}
++
++/*
++ * How many of the heat steps apply after a reading. The first one after a plug goes by the bounds alone, except for
++ * the first step: the user's 3 A apply up to 41 C.
++ */
++static int bq2560x_heat_next(int heat, int temp, bool plug)
++{
++	while (heat < (int)ARRAY_SIZE(bq2560x_heat_at) &&
++	       temp >= bq2560x_heat_at[heat] + (plug && heat ? 1 : BQ2560X_TEMP_HYST))
++		heat++;
++	while (heat > 0 && temp <= bq2560x_heat_at[heat - 1] - BQ2560X_TEMP_HYST)
++		heat--;
++	return heat;
++}
++
++static int bq2560x_temp_ichg(int zone, int heat)
++{
++	int ichg = bq2560x_temp_ichg_uA[BQ2560X_TEMP_T0];
++
++	if (zone >= BQ2560X_TEMP_T0 && zone <= BQ2560X_TEMP_T3)
++		ichg = bq2560x_temp_ichg_uA[zone];
++	return heat ? min(ichg, bq2560x_heat_ichg_uA[heat - 1]) : ichg;
++}
++
++/* A charge that is done ended at the warm battery's lower voltage: not full, unless it was before it became warm. */
++static bool bq2560x_temp_early_end(struct bq256xx_device *bq)
++{
++	return bq->bq2560x_chg && READ_ONCE(bq->temp_low_cv) && !READ_ONCE(bq->temp_full);
++}
++
++static int bq2560x_temp_health(struct bq256xx_device *bq, int health)
++{
++	int zone = READ_ONCE(bq->temp_zone);
++
++	/* the chip's own word (its TS pin) stays, but a stop from here is not merely cool or warm */
++	if (!bq->bq2560x_chg || (health != POWER_SUPPLY_HEALTH_GOOD &&
++	    !(bq2560x_temp_stopped(zone) &&
++	      (health == POWER_SUPPLY_HEALTH_COOL || health == POWER_SUPPLY_HEALTH_WARM))))
++		return health;
++	switch (zone) {
++	case BQ2560X_TEMP_COLD:
++		return POWER_SUPPLY_HEALTH_COLD;
++	case BQ2560X_TEMP_T0:
++	case BQ2560X_TEMP_T1:
++		return POWER_SUPPLY_HEALTH_COOL;
++	case BQ2560X_TEMP_T3:
++		return POWER_SUPPLY_HEALTH_WARM;
++	case BQ2560X_TEMP_HOT:
++		return POWER_SUPPLY_HEALTH_HOT;
++	default:
++		return health;
++	}
++}
++
++static bool bq2560x_chg_allowed(struct bq256xx_device *bq)
++{
++	return !READ_ONCE(bq->chg_off) && !bq2560x_temp_stopped(bq->temp_zone);
++}
++
++/*
++ * The charge switch, current and voltage as userspace and the battery's temperature allow them, with @lock held. A
++ * stop comes first and a start last. The boost (OTG) owns CHARGER_CONTROL_0 while it is on: nothing is written then.
++ *
++ * A charge that ended at a lower voltage goes on at the higher one by itself only once the battery is 100 mV below
++ * it: the switch off and on starts a new cycle (stock's daemon returns to charging there, too). A battery that was
++ * full before it became warm needs none.
++ */
++static int bq2560x_chg_apply(struct bq256xx_device *bq)
++{
++	bool on = bq2560x_chg_allowed(bq);
++	int ichg = min(bq->ichg_user, bq->temp_misses > BQ2560X_TEMP_MISSES ?
++		       bq2560x_temp_ichg(BQ2560X_TEMP_NONE, 0) : bq2560x_temp_ichg(bq->temp_zone, bq->temp_heat));
++	int vbatreg = bq->temp_zone == BQ2560X_TEMP_T3 ? min(bq->vbatreg_user, BQ2560X_TEMP_WARM_CV_uV) :
++		bq->vbatreg_user;
++	bool low_cv = vbatreg < bq->vbatreg_user;
++	unsigned int ctrl0;
++	int ret;
++
++	ret = regmap_read(bq->regmap, BQ256XX_CHARGER_CONTROL_0, &ctrl0);
++	if (ret || (ctrl0 & BQ256XX_OTG_CONFIG))
++		return ret;
++	if (!on || (bq->temp_low_cv && !low_cv && !bq->temp_full)) {
++		ret = bq->chip_info->bq256xx_set_charge_type(bq, POWER_SUPPLY_CHARGE_TYPE_NONE);
++		if (ret)
++			return ret;
++	}
++	ret = bq->chip_info->bq256xx_set_ichg(bq, ichg);
++	if (ret)
++		return ret;
++	ret = bq->chip_info->bq256xx_set_vbatreg(bq, vbatreg);
++	if (ret)
++		return ret;
++	WRITE_ONCE(bq->temp_low_cv, low_cv);
++	if (!on)
++		return 0;
++	return bq->chip_info->bq256xx_set_charge_type(bq, POWER_SUPPLY_CHARGE_TYPE_FAST);
++}
++
++/* Userspace's charge switch: remembered only when the charger took it. */
++static int bq2560x_chg_set_type(struct bq256xx_device *bq, int type)
++{
++	bool off = type == POWER_SUPPLY_CHARGE_TYPE_NONE, before;
++	int ret;
++
++	if (!off && type != POWER_SUPPLY_CHARGE_TYPE_TRICKLE && type != POWER_SUPPLY_CHARGE_TYPE_FAST)
++		return -EINVAL;
++	mutex_lock(&bq->lock);
++	before = bq->chg_off;
++	WRITE_ONCE(bq->chg_off, off);
++	ret = bq2560x_chg_apply(bq);
++	if (ret)
++		WRITE_ONCE(bq->chg_off, before);
++	mutex_unlock(&bq->lock);
++	return ret;
++}
++
++/* Userspace's own current or voltage limit: the temperature can only lower it. */
++static int bq2560x_chg_set_user(struct bq256xx_device *bq, int *limit, int value)
++{
++	int before, ret;
++
++	mutex_lock(&bq->lock);
++	before = *limit;
++	*limit = value;
++	ret = bq2560x_chg_apply(bq);
++	if (ret)
++		*limit = before;
++	mutex_unlock(&bq->lock);
++	return ret;
++}
++
++static int bq2560x_battery_temp(int *temp)
++{
++	struct power_supply *gauge = power_supply_get_by_name(BQ2560X_TEMP_GAUGE);
++	union power_supply_propval val;
++	int ret;
++
++	if (!gauge)
++		return -ENODEV;
++	ret = power_supply_get_property(gauge, POWER_SUPPLY_PROP_TEMP, &val);
++	power_supply_put(gauge);
++	if (ret < 0)
++		return ret;
++	*temp = val.intval;
++	return 0;
++}
++
++static void bq2560x_temp_work(struct work_struct *work)
++{
++	struct bq256xx_device *bq = container_of(to_delayed_work(work), struct bq256xx_device, temp_work);
++	int temp = 0, zone, heat, ret, err;
++	unsigned int ctrl0 = 0, stat = 0;
++	bool input, changed, unread, lost, was_lost;
++
++	/* before @lock: the gauge asks this charger for its status with its own lock held */
++	err = bq2560x_battery_temp(&temp);
++
++	mutex_lock(&bq->lock);
++	ret = regmap_read(bq->regmap, BQ256XX_CHARGER_CONTROL_0, &ctrl0);
++	if (!ret)
++		ret = regmap_read(bq->regmap, BQ256XX_CHARGER_STATUS_0, &stat);
++	/* a failed read says nothing about the supply: looked at again at the deadline */
++	unread = ret;
++	/*
++	 * No power-good is not an unplug: a weak supply that sags to about the battery's voltage may lose it for a
++	 * moment (by the data sheet), and nothing tells when it is back. The VBUS whose changes come here (the PHY's extcon) counts too.
++	 */
++	input = unread ? bq->temp_input : !(ctrl0 & BQ256XX_OTG_CONFIG) &&
++		((stat & BQ256XX_PG_STAT_MASK) || extcon_get_state(bq->bc12_phy->edev, EXTCON_USB) > 0);
++	/* done, and not at the warm battery's voltage: full, until the chip charges again or is switched off */
++	if (!unread)
++		WRITE_ONCE(bq->temp_full, (ctrl0 & BQ256XX_CHG_CONFIG_MASK) &&
++			   (stat & BQ256XX_CHRG_STAT_MASK) == BQ256XX_CHRG_STAT_CHRG_TERM &&
++			   (!bq->temp_low_cv || bq->temp_full));
++	zone = bq->temp_zone;
++	heat = bq->temp_heat;
++	was_lost = bq->temp_misses > BQ2560X_TEMP_MISSES;
++	if (!input) {
++		zone = BQ2560X_TEMP_NONE;
++		heat = 0;
++		bq->temp_misses = 0;
++	} else if (!err) {
++		heat = bq2560x_heat_next(heat, temp, zone == BQ2560X_TEMP_NONE);
++		zone = bq2560x_temp_next(zone, temp);
++		bq->temp_misses = 0;
++	} else if (bq->temp_misses <= BQ2560X_TEMP_MISSES) {
++		/* the zone stays: a stop or the lower voltage hold until a reading or the next plug */
++		bq->temp_misses++;
++	}
++	lost = bq->temp_misses > BQ2560X_TEMP_MISSES;
++	changed = zone != bq->temp_zone || heat != bq->temp_heat || lost != was_lost;
++	bq->temp_input = input;
++	WRITE_ONCE(bq->temp_zone, zone);
++	bq->temp_heat = heat;
++	/* also without a change: a write that failed is made up for at the next deadline */
++	ret = bq2560x_chg_apply(bq);
++	mutex_unlock(&bq->lock);
++
++	if (ret)
++		dev_warn_ratelimited(bq->dev, "charge settings for the battery's temperature: %d\n", ret);
++	if (lost && !was_lost) {
++		dev_warn(bq->dev, "no battery temperature (%d): %s\n", err,
++			 bq2560x_temp_stopped(zone) ? "charging stays stopped" : "at most 400 mA");
++	} else if (changed && input && !lost) {
++		if (bq2560x_temp_stopped(zone))
++			dev_warn(bq->dev, "battery at %d (0.1 C): charging stopped\n", temp);
++		else
++			dev_info(bq->dev, "battery at %d (0.1 C): up to %d mA%s\n", temp,
++				 min(bq->ichg_user, bq2560x_temp_ichg(zone, heat)) / 1000,
++				 zone == BQ2560X_TEMP_T3 ? ", 4.1 V" : "");
++	}
++	if (changed)
++		power_supply_changed(bq->charger);
++	if (input || unread)
++		queue_delayed_work(system_power_efficient_wq, &bq->temp_work, BQ2560X_TEMP_DEADLINE);
++}
++
++static int bq2560x_temp_notifier(struct notifier_block *nb, unsigned long event, void *ptr)
++{
++	struct bq256xx_device *bq = container_of(nb, struct bq256xx_device, temp_nb);
++	struct power_supply *psy = ptr;
++
++	if (event == PSY_EVENT_PROP_CHANGED && !strcmp(psy->desc->name, BQ2560X_TEMP_GAUGE))
++		mod_delayed_work(system_power_efficient_wq, &bq->temp_work, 0);
++	return NOTIFY_OK;
++}
++
++static void bq2560x_temp_cleanup(void *data)
++{
++	struct bq256xx_device *bq = data;
++
++	power_supply_unreg_notifier(&bq->temp_nb);
++	cancel_delayed_work_sync(&bq->temp_work);
++}
++
++/*
++ * At probe and whenever VBUS comes or goes: charging on (Android leaves CHG_CONFIG off; unless userspace or the
++ * battery's temperature stopped it)
+  * and, with an outside supply, the input current from the PHY-owned PMIC detection.
+  * The charger never starts a second D+/D- detector.
+  */
+ static void bq2560x_chg_detect(struct bq256xx_device *bq)
+ {
+ 	unsigned int ctrl0 = 0, stat = 0, typec;
+-	bool off = READ_ONCE(bq->chg_off);
++	bool on;
+ 	int ret, iindpm, rp, type = POWER_SUPPLY_USB_TYPE_UNKNOWN;
+ 	const char *src = "PMIC";
+ 
+@@ -1826,10 +2158,11 @@
+ 		return;
+ 
+ 	mutex_lock(&bq->lock);
++	on = bq2560x_chg_allowed(bq);
+ 	ret = regmap_read(bq->regmap, BQ256XX_CHARGER_CONTROL_0, &ctrl0);
+ 	if (!ret && !(ctrl0 & BQ256XX_OTG_CONFIG))
+ 		ret = regmap_update_bits(bq->regmap, BQ256XX_CHARGER_CONTROL_0,
+-			BQ256XX_CHG_CONFIG_MASK, off ? 0 : BQ256XX_CHG_CONFIG_MASK);
++			BQ256XX_CHG_CONFIG_MASK, on ? BQ256XX_CHG_CONFIG_MASK : 0);
+ 	if (!ret)
+ 		ret = regmap_read(bq->regmap, BQ256XX_CHARGER_STATUS_0, &stat);
+ 	/* nothing on VBUS, or the chip's own boost drives it (mu300-usb host) */
+@@ -1868,13 +2201,16 @@
+ 	ret = bq->chip_info->bq256xx_set_iindpm(bq, iindpm);
+ 	if (!ret)
+ 		dev_info(bq->dev, "%s: usb_type %d, Type-C 0x%x, input current %d mA, charging %s\n", src, type,
+-			 typec, iindpm / 1000, off ? "off (userspace)" : "on");
++			 typec, iindpm / 1000, on ? "on" : READ_ONCE(bq->chg_off) ? "off (userspace)" :
++			 "off (battery temperature)");
+ out:
+ 	WRITE_ONCE(bq->usb_type, type);
+ 	mutex_unlock(&bq->lock);
+ 	if (ret)
+ 		dev_warn(bq->dev, "charger setup after VBUS change failed: %d\n", ret);
+ 	power_supply_changed(bq->charger);
++	/* a new plug starts from the temperature now, an unplug forgets it */
++	mod_delayed_work(system_power_efficient_wq, &bq->temp_work, 0);
+ }
+ 
+ static void bq2560x_chg_vbus_work(struct work_struct *work)
+@@ -2034,6 +2370,14 @@
+ 			bq2560x_stock_cv(bat_info->constant_charge_voltage_max_uv,
+ 					bq->chip_info->bq256xx_max_vbatreg) :
+ 			bq->chip_info->bq256xx_def_vbatreg;
++		/* until the battery's temperature is known (bq2560x_temp_work), the lowest current */
++		bq->ichg_user = bq->init_data.ichg_max;
++		bq->vbatreg_user = bq->init_data.vbatreg_max;
++		/* the chip keeps its state over a restart: a charge that is done may have ended at a warm battery's voltage */
++		ret = bq->chip_info->bq256xx_get_vbatreg(bq);
++		if (ret < 0)
++			goto out_put_battery_info;
++		bq->temp_low_cv = ret < bq->vbatreg_user;
+ 		/* Stock sqc_bq2560x probe clears REG05 EN_TIMER (0x1b08).
+ 		 * Keep termination enabled; this does not disable TS/NTC protection.
+ 		 */
+@@ -2053,7 +2397,7 @@
+ 		goto out_put_battery_info;
+ 
+ 	ret = bq->chip_info->bq256xx_set_ichg(bq,
+-				bq->bq2560x_chg ? bq->init_data.ichg_max :
++				bq->bq2560x_chg ? min(bq->ichg_user, bq2560x_temp_ichg(BQ2560X_TEMP_NONE, 0)) :
+ 				bq->chip_info->bq256xx_def_ichg);
+ 	if (ret)
+ 		goto out_put_battery_info;
+@@ -2069,7 +2413,9 @@
+ 	if (ret)
+ 		goto out_put_battery_info;
+ 
+-	ret = bq->chip_info->bq256xx_set_iterm(bq,
++	/* no more than stock's end of charge ("sqc,topoff"), which is below the lowest charge current as well */
++	ret = bq->chip_info->bq256xx_set_iterm(bq, bq->bq2560x_chg ?
++				min(bat_info->charge_term_current_ua, BQ2560X_CHG_ITERM_MAX_uA) :
+ 				bat_info->charge_term_current_ua);
+ 	if (ret)
+ 		goto out_put_battery_info;
+@@ -2159,7 +2505,7 @@
+ 	mutex_lock(&bq->lock);
+ 	ret = regmap_update_bits(bq->regmap, BQ256XX_CHARGER_CONTROL_0,
+ 		BQ256XX_OTG_CONFIG | BQ256XX_CHG_CONFIG_MASK,
+-		READ_ONCE(bq->chg_off) ? 0 : BQ256XX_CHG_CONFIG_MASK);
++		bq2560x_chg_allowed(bq) ? BQ256XX_CHG_CONFIG_MASK : 0);
+ 	mutex_unlock(&bq->lock);
+ 	if (!ret)
+ 		mod_delayed_work(system_power_efficient_wq, &bq->vbus_work, 0);
+@@ -2226,6 +2572,7 @@
+ 	strscpy(bq->model_name, id->name, sizeof(bq->model_name));
+ 
+ 	bq->bq2560x_chg = of_device_is_compatible(dev->of_node, "ti,bq2560x_chg");
++	bq->temp_zone = BQ2560X_TEMP_NONE;
+ 	if (bq->bq2560x_chg) {
+ 		struct bq256xx_chip_info *info;
+ 		int part, err;
+@@ -2313,6 +2660,9 @@
+ 		ret = devm_delayed_work_autocancel(dev, &bq->vbus_work, bq2560x_chg_vbus_work);
+ 		if (ret)
+ 			return ret;
++		ret = devm_delayed_work_autocancel(dev, &bq->temp_work, bq2560x_temp_work);
++		if (ret)
++			return ret;
+ 		ret = bq2560x_chg_phy(bq);
+ 		if (ret)
+ 			return ret;
+@@ -2357,6 +2707,14 @@
+ 		ret = devm_add_action_or_reset(dev, bq2560x_chg_put_pmic, bq);
+ 		if (ret)
+ 			return ret;
++		/* before the VBUS events' own cleanup, which so runs first: their work starts this one */
++		bq->temp_nb.notifier_call = bq2560x_temp_notifier;
++		ret = power_supply_reg_notifier(&bq->temp_nb);
++		if (ret)
++			return ret;
++		ret = devm_add_action_or_reset(dev, bq2560x_temp_cleanup, bq);
++		if (ret)
++			return ret;
+ 		WRITE_ONCE(bq->bc12_ready, true);
+ 		bq->vbus_nb.notifier_call = bq2560x_chg_vbus_notifier;
+ 		ret = usb_register_notifier(bq->bc12_phy, &bq->vbus_nb);
