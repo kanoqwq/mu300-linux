@@ -597,6 +597,7 @@ template_strings() {
             T_DEVICE='Device'; T_FIRMWARE='Firmware'; T_UPTIME='Uptime'; T_SECONDS='seconds'
             T_CHARGE_STATUS='Charging status'; T_LEVEL='Battery level'; T_THRESHOLD='Battery alert'
             T_CHARGING='Charging'; T_DISCHARGING='Discharging'; T_NOT_CHARGING='Not charging'; T_FULL='Full'
+            T_COLD='battery too cold'; T_HOT='battery too hot'
             ;;
         tr)
             T_CALL='Gelen arama'; T_SUBJECT_TEST='MU300 yönlendirme testi'; T_TEST='MU300 SMS yönlendirme testi'
@@ -605,6 +606,7 @@ template_strings() {
             T_DEVICE='Cihaz'; T_FIRMWARE='Yazılım'; T_UPTIME='Çalışma süresi'; T_SECONDS='saniye'
             T_CHARGE_STATUS='Şarj durumu'; T_LEVEL='Pil seviyesi'; T_THRESHOLD='Pil uyarısı'
             T_CHARGING='Şarj oluyor'; T_DISCHARGING='Pil kullanılıyor'; T_NOT_CHARGING='Şarj olmuyor'; T_FULL='Dolu'
+            T_COLD='pil çok soğuk'; T_HOT='pil çok sıcak'
             ;;
         *)
             T_CALL='来电提醒'; T_SUBJECT_TEST='MU300 转发测试'; T_TEST='MU300 短信转发测试'
@@ -613,6 +615,7 @@ template_strings() {
             T_DEVICE='设备'; T_FIRMWARE='固件'; T_UPTIME='运行时间'; T_SECONDS='秒'
             T_CHARGE_STATUS='充电状态'; T_LEVEL='当前电量'; T_THRESHOLD='电量提醒'
             T_CHARGING='充电中'; T_DISCHARGING='放电中'; T_NOT_CHARGING='未充电'; T_FULL='已充满'
+            T_COLD='电池温度过低'; T_HOT='电池温度过高'
             ;;
     esac
 }
@@ -630,7 +633,13 @@ power_message() { # current status, percent, crossed threshold, previous status
     case "$1" in
         Charging) _charge=$T_CHARGING ;;
         Discharging) _charge=$T_DISCHARGING ;;
-        'Not charging') _charge=$T_NOT_CHARGING ;;
+        'Not charging')
+            _charge=$T_NOT_CHARGING
+            # the U30 Air's charger stops a battery that is too cold or too hot, and names that as its health
+            case "$(cat "${MU300_FORWARD_CHARGER:-/sys/class/power_supply/bq256xx-charger}/health" 2>/dev/null)" in
+                Cold) _charge="$_charge ($T_COLD)" ;;
+                Hot) _charge="$_charge ($T_HOT)" ;;
+            esac ;;
         Full) _charge=$T_FULL ;;
         *) return 1 ;;
     esac

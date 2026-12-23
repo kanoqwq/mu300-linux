@@ -48,7 +48,9 @@ function snapshot(c) {
     let current = valid ? read(BAT + '/current_now') : '';
     return { ok: true, supported: supported(), available: valid, capacity: cap,
         current_ma: whole(current, /^-?[0-9]+$/) ? int(current) / 1000 : null,
-        status: valid ? read(CHG + '/status') : '', online: valid && read(CHG + '/online') == '1',
+        status: valid ? read(CHG + '/status') : '',
+        // the U30 Air's charger names the battery's temperature here when it stops or limits charging for it
+        health: valid ? read(CHG + '/health') : '', online: valid && read(CHG + '/online') == '1',
         enabled: !!c.enabled, start: c.start, stop: c.stop, power_on: !!c.power_on, full_once: !!c.full_once,
         paused: !!c.paused, stopped: !!old.stopped, reason: old.reason || '', pending: !!old.pending };
 }
