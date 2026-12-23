@@ -1,0 +1,81 @@
+power: supply: sc27xx_fuel_gauge: UMP9620 NTC current compensation, as stock
+
+The U30 Air's stock module (Android 13, 5.4.254-android12-9 sc27xx_fuel_gauge.ko, sha256 d21e3887...) takes the
+battery current's drop off the NTC voltage before the voltage-temp-table when the FGU node has
+sprd,comp-resistance-mohm; the U30 Air's dtbo gives its FGU 11 next to sprd,calib-resistance-micro-ohms 4850, and
+LK merges that dtbo into the DT mainline boots with. Without it, #584 reports, the temperature reads low while
+charging and rises when charging stops (dikeckaan/mu300-linux#584, LittleNineTails, whose 0039 this follows).
+The arithmetic is the stock module's (sc27xx_fgu_get_temp, 0x318c-0x32d4): int, both drops and the result
+DIV_ROUND_CLOSEST (#584 truncated the two drops), the current from SC27XX_FGU_CURRENT, nothing below 0 V.
+Without the property, and for a "bat-temp" that is a temperature already, nothing changes.
+
+--- a/drivers/power/supply/sc27xx_fuel_gauge.c
++++ b/drivers/power/supply/sc27xx_fuel_gauge.c
+@@ -146,6 +146,11 @@
+ 	 */
+ 	u32 *vt_table;
+ 	int vt_len;
++	/*
++	 * sprd,comp-resistance-mohm (the U30 Air's dtbo: 11): the NTC voltage is measured through a ground path that
++	 * the battery current also flows in, and stock takes that drop off it. 0 without the property: unchanged.
++	 */
++	int comp_resistance;
+ 	struct iio_channel *charge_chan;
+ 	bool bat_present;
+ 	int internal_resist;
+@@ -641,6 +646,24 @@
+ 	return 0;
+ }
+ 
++/*
++ * The NTC voltage (uV) without the drop of the battery current (mA, positive while charging): over comp_resistance
++ * and over the coulomb counter's sense resistor (sprd,calib-resistance-micro-ohms), with stock's constant 187500.
++ * The arithmetic and rounding are those of the U30 Air's stock module (Android 13, 5.4.254 sc27xx_fuel_gauge.ko,
++ * sc27xx_fgu_get_temp at 0x318c-0x32d4): int, DIV_ROUND_CLOSEST, nothing below 0.
++ */
++static int ump9620_fgu_ntc_compensate(struct sc27xx_fgu_data *data, int uv, int bat_current_ma)
++{
++	int resistance_vol, calib_resistance_vol, temp_vol;
++
++	resistance_vol = DIV_ROUND_CLOSEST(bat_current_ma * data->comp_resistance, 10);
++	calib_resistance_vol = DIV_ROUND_CLOSEST(bat_current_ma * (data->calib_resist / 10), 1000) +
++			       resistance_vol;
++	temp_vol = DIV_ROUND_CLOSEST((uv / 10 - resistance_vol) * calib_resistance_vol,
++				     187500 - calib_resistance_vol);
++	return max((temp_vol - resistance_vol) * 10 + uv, 0);
++}
++
+ static int sc27xx_fgu_get_temp(struct sc27xx_fgu_data *data, int *temp)
+ {
+ 	int ret, mv, uv, i;
+@@ -651,8 +674,18 @@
+ 		return ret < 0 ? ret : 0;
+ 	}
+ 
+-	/* the voltage falls as the temperature rises; interpolate between the two pairs around it */
+ 	uv = mv * 1000;
++	if (data->comp_resistance) {
++		int bat_current_ma;
++
++		/* SC27XX_FGU_CURRENT (base + 0x2c, current_avg), the register stock reads here */
++		ret = sc27xx_fgu_get_current(data, &bat_current_ma);
++		if (ret)
++			return ret;
++		uv = ump9620_fgu_ntc_compensate(data, uv, bat_current_ma);
++	}
++
++	/* the voltage falls as the temperature rises; interpolate between the two pairs around it */
+ 	for (i = 0; i < data->vt_len; i++)
+ 		if (uv > data->vt_table[2 * i])
+ 			break;
+@@ -1399,6 +1432,10 @@
+ 		return ret;
+ 	}
+ 
++	/* optional, as in stock; only an NTC read through the battery's voltage-temp-table uses it */
++	if (device_property_read_u32(dev, "sprd,comp-resistance-mohm", &data->comp_resistance))
++		data->comp_resistance = 0;
++
+ 	{
+ 		struct device_node *bat = of_parse_phandle(dev->of_node, "monitored-battery", 0);
+ 		int n = bat ? of_property_count_u32_elems(bat, "voltage-temp-table") : 0;

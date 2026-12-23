@@ -1,4 +1,4 @@
-"""Compile actual UMP9620 helpers: python3 tests/stock_power_driver.py KERNEL."""
+"""Compile actual UMP9620 helpers: python3 tests/stock_power_driver.py KERNEL (with the battery temperature)."""
 from pathlib import Path
 import re, subprocess, sys, tempfile
 
@@ -87,4 +87,6 @@ for name,compat,access in [('sc27xx_fuel_gauge.c','sprd,ump9620-fgu','data = dev
     assert f'of_device_is_compatible(dev->of_node, "{compat}")' in probe
 pd=(top/'upstream/port/drivers/usb/typec/tcpm/sc27xx-ump9620.c').read_text();probe=pd[pd.index('static int sc27xx_probe'):]
 assert probe.index('!ump9620_has_battery_policy()')<probe.index('sc27xx_cc_cal(')
-print('PASS: all 4096 retained encodings, no valid-SOC migration, electrical full boundaries, I/O errors, battery-board isolation before hardware I/O')
+# the battery temperature (patches 0030, 0031): this tree's get_temp against the stock module's arithmetic
+subprocess.run([sys.executable,str(top/'tests/test_fgu_ntc_temperature.py'),str(kernel)],check=True)
+print('PASS: all 4096 retained encodings, no valid-SOC migration, electrical full boundaries, I/O errors, battery-board isolation before hardware I/O, stock NTC compensation and temperature average')
