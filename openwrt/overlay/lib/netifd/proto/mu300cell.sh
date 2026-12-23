@@ -95,6 +95,8 @@ proto_mu300cell_setup() {
 	dns2=$(echo "$out" | sed -n 's/^DNS2=//p')
 	iid=$(echo "$out" | sed -n 's/^IID6=//p')
 
+	local removed_addrs= old_v6 a ct_flush=${MU300_CT_FLUSH:-/opt/mu300/bin/ct-flush}
+	old_v6=$(ip -6 -o addr show dev "$ifname" scope global 2>/dev/null | awk '{print $4}')
 	ip link set "$ifname" up
 	# This carrier's RAs give INFINITE address lifetimes: after a redial on a
 	# new prefix the old SLAAC address never expires and prefixes stack up
@@ -103,6 +105,9 @@ proto_mu300cell_setup() {
 	# v4-only bearers - there is nothing to keep either way.
 	ip -6 addr flush dev "$ifname" scope global 2>/dev/null
 	ip -6 route flush dev "$ifname" 2>/dev/null
+	for a in $old_v6; do
+		removed_addrs="$removed_addrs ${a%/*}"
+	done
 	# netifd treats this as a v4 protocol, so forwarding leaves accept_ra at 0. Enable
 	# IPv6 and accept RAs before waiting for the carrier address. The monitor below
 	# reports the initial RA and all later address/route lifetime refreshes.
@@ -127,10 +132,17 @@ proto_mu300cell_setup() {
 		ip -4 addr replace "$ip/${prefix:-32}" dev "$ifname" 2>/dev/null ||
 			ip -4 addr add "$ip/${prefix:-32}" dev "$ifname"
 	fi
-	local a
 	for a in $(ip -4 -o addr show dev "$ifname" scope global | awk '{print $4}'); do
-		[ -n "$ip" ] && [ "$a" = "$ip/${prefix:-32}" ] || ip -4 addr del "$a" dev "$ifname" 2>/dev/null
+		if [ -z "$ip" ] || [ "$a" != "$ip/${prefix:-32}" ]; then
+			ip -4 addr del "$a" dev "$ifname" 2>/dev/null
+			removed_addrs="$removed_addrs ${a%/*}"
+		fi
 	done
+	if [ -n "$removed_addrs" ]; then
+		# shellcheck disable=SC2086
+		"$ct_flush" $removed_addrs 2>/dev/null ||
+			logger -t mu300cell "could not flush conntrack for$removed_addrs ($ct_flush)"
+	fi
 
 	proto_init_update "$ifname" 1 1
 	if [ -n "$ip" ]; then
@@ -165,7 +177,7 @@ proto_mu300cell_renew() {
 }
 
 proto_mu300cell_teardown() {
-	local config="$1" slot ifname
+	local config="$1" slot ifname a removed_addrs= ct_flush=${MU300_CT_FLUSH:-/opt/mu300/bin/ct-flush}
 	proto_kill_command "$config"
 	slot=$(sed -n '1p' "/run/mu300cell-$config.sim" 2>/dev/null)
 	ifname=$(sed -n '2p' "/run/mu300cell-$config.sim" 2>/dev/null)
@@ -174,6 +186,10 @@ proto_mu300cell_teardown() {
 	[ -n "$ifname" ] || ifname=$MU300_SIM_DEVICE
 	case "$ifname" in *[!a-zA-Z0-9_.:-]*) return 1 ;; esac
 	MU300_NETIFD=1 MU300_SIM_SLOT=$MU300_SIM_SLOT /opt/mu300/bin/mobile-data down >/dev/null 2>&1
+	for a in $(ip -4 -o addr show dev "$ifname" scope global 2>/dev/null | awk '{print $4}') \
+		$(ip -6 -o addr show dev "$ifname" scope global 2>/dev/null | awk '{print $4}'); do
+		removed_addrs="$removed_addrs ${a%/*}"
+	done
 	# External state is not removed by netifd on ifdown, so clean the bearer
 	# ourselves - both families. v6 must go too: this carrier's RAs carry
 	# INFINITE lifetimes, so an unflushed SLAAC address (and the default route
@@ -181,6 +197,11 @@ proto_mu300cell_teardown() {
 	ip -4 addr flush dev "$ifname" scope global 2>/dev/null
 	ip -6 addr flush dev "$ifname" scope global 2>/dev/null
 	ip -6 route flush dev "$ifname" 2>/dev/null
+	if [ -n "$removed_addrs" ]; then
+		# shellcheck disable=SC2086
+		"$ct_flush" $removed_addrs 2>/dev/null ||
+			logger -t mu300cell "could not flush conntrack for$removed_addrs ($ct_flush)"
+	fi
 	rm -f "/run/mu300cell-$config.sim"
 }
 
