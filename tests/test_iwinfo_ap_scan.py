@@ -1,5 +1,7 @@
-"""Scanning beside SC2355's access point: the iwinfo library's P2P device with all its cleanup paths, compiled."""
+"""Scanning beside SC2355's access point: the iwinfo library's P2P device with all its cleanup paths, compiled, and the
+iwinfo command, which asks for that scan instead of making the access point scan."""
 from pathlib import Path
+import re
 import runpy
 import shutil
 import shlex
@@ -7,7 +9,7 @@ import subprocess
 import tempfile
 import unittest
 
-from helpers import TOP
+from helpers import TOP, ucode
 
 patch = runpy.run_path(str(TOP/'openwrt/patch-iwinfo-ap-scan.py'))
 
@@ -244,6 +246,137 @@ static int nl80211_get_freqlist_cb(void) { return 0; }
             subprocess.run(['cc','-std=gnu11','-Wall','-Wextra','-Werror','-Wno-unused-parameter',
                             str(source),'-o',str(exe)],check=True)
             subprocess.run([str(exe)],check=True)
+
+
+# wifi-scripts' iwinfo.uc where the patch changes it, as the release has it; the results are counted instead of parsed
+COMMAND = """'use strict';
+
+import * as nl80211 from 'nl80211';
+import * as libubus from 'ubus';
+import { readfile, stat } from "fs";
+
+let wifi_devices = json(readfile('/usr/share/wifi_devices.json'));
+let ubus = libubus.connect();
+let interfaces;
+export let ifaces = {};
+
+export function update() {
+	interfaces = nl80211.request(nl80211.const.NL80211_CMD_GET_INTERFACE, nl80211.const.NLM_F_DUMP);
+
+	ifaces = {};
+	for (let k, v in interfaces) {
+		let iface = ifaces[v.ifname] = v;
+
+		iface.mode = 'Master';
+	}
+};
+
+function scan_extension(ext, cell) {
+};
+
+export function scan(dev) {
+	const rsn_cipher = [ 'NONE', 'WEP-40', 'TKIP', 'WRAP', 'CCMP', 'WEP-104', 'AES-OCB', 'CKIP', 'GCMP', 'GCMP-256', 'CCMP-256' ];
+	const SCAN_FLAG_AP = (1<<2);
+
+	let params = {
+		dev,
+		scan_flags: SCAN_FLAG_AP,
+		scan_ssids: [ '' ],
+	};
+
+	let res = nl80211.request(nl80211.const.NL80211_CMD_TRIGGER_SCAN, 0, params);
+	if (res === false) {
+		printf("Unable to trigger scan: " + nl80211.error() + "\\n");
+		exit(1);
+	}
+
+	res = nl80211.waitfor([
+		nl80211.const.NL80211_CMD_NEW_SCAN_RESULTS,
+		nl80211.const.NL80211_CMD_SCAN_ABORTED
+	], 5000);
+
+	if (!res) {
+		printf("Netlink error while awaiting scan results: " + nl80211.error() + "\\n");
+		exit(1);
+	} else if (res.cmd == nl80211.const.NL80211_CMD_SCAN_ABORTED) {
+		printf("Scan aborted by kernel\\n");
+		exit(1);
+	}
+
+	let scan = nl80211.request(nl80211.const.NL80211_CMD_GET_SCAN, nl80211.const.NLM_F_DUMP, { dev });
+	return length(scan);
+};
+"""
+# what the two modules are asked, in order; UBUS answers rpcd's scan (null: no such object)
+NL80211 = """'use strict';
+let last;
+export const NLM_F_DUMP = 768;
+const c = { NL80211_CMD_TRIGGER_SCAN: 'trigger', NL80211_CMD_GET_SCAN: 'get', NL80211_CMD_GET_INTERFACE: 'interfaces', NL80211_CMD_NEW_SCAN_RESULTS: 'results', NL80211_CMD_SCAN_ABORTED: 'aborted', NLM_F_DUMP };
+export { c as 'const' };
+export function error() { return 'nl80211 error'; };
+export function request(cmd, flags, params) { if (cmd == 'interfaces') return [ { wdev: 3, iftype: 10 }, { ifname: 'wlan0', iftype: 3 } ]; printf("%s %s\\n", cmd, params.dev); return cmd == 'get' ? [ 1, 2, 3 ] : null; };
+export function waitfor(list, timeout) { printf("wait\\n"); return { cmd: 'results' }; };
+"""
+UBUS = """'use strict';
+export function connect() { return { error: () => 'Not found', call: function(o, m, a) { printf("ubus %s %s %J\\n", o, m, a); return ANSWER; } }; };
+"""
+
+
+@unittest.skipUnless(shutil.which('patch'), 'requires GNU patch')
+class Command(unittest.TestCase):
+    PATCH = TOP / 'openwrt/patches/wifi-scripts-ap-scan.patch'
+
+    def patched(self, d):
+        path = Path(d) / 'usr/share/ucode/iwinfo.uc'
+        path.parent.mkdir(parents=True)
+        path.write_text(COMMAND, encoding='utf-8', newline='\n')
+        # (the hunks' line numbers are the whole file's: they apply at an offset here)
+        r = subprocess.run(['patch', '--batch', '--fuzz=0', '--no-backup-if-mismatch', '-p1', '-d', str(d), '-i', str(self.PATCH)], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        return path
+
+    def test_patch_applies_and_the_build_uses_it(self):
+        with tempfile.TemporaryDirectory() as d:
+            text = self.patched(d).read_text(encoding='utf-8')
+        self.assertEqual(text.count('NL80211_CMD_TRIGGER_SCAN'), 1)
+        build = (TOP / 'openwrt/build-rootfs.sh').read_text(encoding='utf-8')
+        self.assertIn('-v "$TOP/openwrt/patches/wifi-scripts-ap-scan.patch":/in/wifi-scripts-ap-scan.patch:ro', build)
+        apply = 'patch --batch --fuzz=0 -d $R -p1 -i /in/wifi-scripts-ap-scan.patch'
+        self.assertLess(build.index('cp -a /in/overlay/. $R/'), build.index(apply))
+        self.assertLess(build.index(apply), build.index('cd $R && tar -czf'))
+        marker = re.search(r'grep -q "(if \(sprd_ap[^"]*)" \$R/usr/share/ucode/iwinfo.uc \|\|', build)[1]
+        self.assertEqual(text.count(marker), 1)
+
+    @unittest.skipUnless(ucode(), 'requires ucode')
+    def test_only_the_chips_own_access_point_goes_through_rpcd(self):
+        with tempfile.TemporaryDirectory() as d:
+            path, lib = self.patched(d), Path(d) / 'lib'
+            net = Path(d) / 'net'
+            for dev, driver in (('wlan0', 'sprd_wlan_combo'), ('wlan1', 'aic8800_fdrv')):
+                (net / dev / 'phy80211/device/driver').mkdir(parents=True)
+                (net / dev / 'phy80211/device/driver/module').symlink_to(f'../../../../module/{driver}')
+            text = path.read_text(encoding='utf-8')
+            self.assertEqual(text.count('/sys/class/net/'), 1)
+            lib.mkdir()
+            (lib / 'iwinfo_test.uc').write_text(text.replace('/sys/class/net/', str(net) + '/').replace("json(readfile('/usr/share/wifi_devices.json'))", '{}'), encoding='utf-8')
+            (lib / 'nl80211.uc').write_text(NL80211, encoding='utf-8')
+            direct = lambda dev: [f'trigger {dev}', 'wait', f'get {dev}', '3']
+            for dev, mode, answer, want, code in (
+                    ('wlan0', 'Master', '{ results: [ {} ] }', ['ubus iwinfo scan { "device": "wlan0" }', 'get wlan0', '3'], 0),
+                    # rpcd's answer to a scan that failed: not the networks of an earlier one
+                    ('wlan0', 'Master', '{ results: [] }', ['ubus iwinfo scan { "device": "wlan0" }', 'No scan results'], 1),
+                    ('wlan0', 'Master', 'null', ['ubus iwinfo scan { "device": "wlan0" }', 'No scan results: Not found'], 1),
+                    ('wlan0', 'Client', 'null', direct('wlan0'), 0),      # the station of scan mode scans itself
+                    ('wlan1', 'Master', 'null', direct('wlan1'), 0),      # another driver's access point as before
+                    # (update() lists the interfaces: the P2P device of a scan that runs is not one of them)
+                    ('wlan0', 'update', '{ results: [ {} ] }', ['ubus iwinfo scan { "device": "wlan0" }', 'get wlan0', '3'], 0),
+                    ('wlan9', None, 'null', direct('wlan9'), 0)):         # no such interface: nl80211 says so
+                with self.subTest(dev=dev, mode=mode, answer=answer):
+                    (lib / 'ubus.uc').write_text(UBUS.replace('ANSWER', answer), encoding='utf-8')
+                    program = f"import * as i from 'iwinfo_test'; " + (
+                        "i.update(); " if mode == 'update' else f"i.ifaces['{dev}'] = {{ mode: '{mode}' }}; " if mode else '') + f"printf('%d\\n', i.scan('{dev}'));"
+                    r = subprocess.run(ucode() + ['-L', f'{lib}/*.uc', '-e', program], capture_output=True, text=True, timeout=20)
+                    self.assertEqual((r.stdout.splitlines(), r.returncode), (want, code), r.stderr)
 
 
 if __name__=='__main__':

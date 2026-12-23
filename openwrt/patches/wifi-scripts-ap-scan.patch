@@ -1,0 +1,64 @@
+--- a/usr/share/ucode/iwinfo.uc
++++ b/usr/share/ucode/iwinfo.uc
+@@ -3,5 +3,5 @@
+ import * as nl80211 from 'nl80211';
+ import * as libubus from 'ubus';
+-import { readfile, stat } from "fs";
++import { basename, readfile, readlink, stat } from "fs";
+ 
+ let wifi_devices = json(readfile('/usr/share/wifi_devices.json'));
+@@ -103,4 +103,7 @@
+ 	ifaces = {};
+ 	for (let k, v in interfaces) {
++		if (!v.ifname)		/* a P2P device has no netdev: such as the one a scan runs from */
++			continue;
++
+ 		let iface = ifaces[v.ifname] = v;
+ 
+@@ -562,4 +565,11 @@
+ };
+ 
++/* MU300: a scan that an access point of SC2355 starts itself finds no network and leaves its clients without an uplink
++ * until they associate again: the firmware goes on acknowledging their data and hands none of it to the host */
++function sprd_ap(dev) {
++	return ifaces[dev]?.mode == 'Master' &&
++		basename(readlink(`/sys/class/net/${dev}/phy80211/device/driver/module`) ?? '') == 'sprd_wlan_combo';
++}
++
+ export function scan(dev) {
+ 	const rsn_cipher = [ 'NONE', 'WEP-40', 'TKIP', 'WRAP', 'CCMP', 'WEP-104', 'AES-OCB', 'CKIP', 'GCMP', 'GCMP-256', 'CCMP-256' ];
+@@ -575,14 +585,25 @@
+ 	};
+ 
+-	let res = nl80211.request(nl80211.const.NL80211_CMD_TRIGGER_SCAN, 0, params);
+-	if (res === false) {
+-		printf("Unable to trigger scan: " + nl80211.error() + "\n");
+-		exit(1);
+-	}
++	let res;
++	if (sprd_ap(dev)) {
++		/* rpcd's scan (libiwinfo) runs beside the access point; the results belong to the whole radio. It answers
++		 * a scan that failed with an empty list: what the kernel still has is of an earlier one then */
++		res = ubus.call('iwinfo', 'scan', { device: dev });
++		if (!length(res?.results)) {
++			printf("No scan results" + (res ? "" : ": " + ubus.error()) + "\n");
++			exit(1);
++		}
++	} else {
++		res = nl80211.request(nl80211.const.NL80211_CMD_TRIGGER_SCAN, 0, params);
++		if (res === false) {
++			printf("Unable to trigger scan: " + nl80211.error() + "\n");
++			exit(1);
++		}
+ 
+-	res = nl80211.waitfor([
+-		nl80211.const.NL80211_CMD_NEW_SCAN_RESULTS,
+-		nl80211.const.NL80211_CMD_SCAN_ABORTED
+-	], 5000);
++		res = nl80211.waitfor([
++			nl80211.const.NL80211_CMD_NEW_SCAN_RESULTS,
++			nl80211.const.NL80211_CMD_SCAN_ABORTED
++		], 5000);
++	}
+ 
+ 	if (!res) {
