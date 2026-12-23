@@ -52,6 +52,8 @@ UCI
 #   LAN. Without that route the lookup falls through to the default route and the
 #   reply leaves through the modem; per-address /128 pins are kept only as a
 #   latency optimisation for already-known neighbours
+# lan dhcpv4: odhcpd's defaults (15_odhcpd, before this script) turn it off when /etc/board.json shows no static LAN,
+# as after a first boot that lost power (lib/preinit/81_mu300_board_json)
 [ -n "$kept" ] || uci -q batch <<UCI
 set network.lan.ip6assign='60'
 set network.globals.ula_prefix='fd66:1126:7956::/48'
@@ -61,6 +63,7 @@ set dhcp.wan.master='1'
 set dhcp.wan.ra='relay'
 set dhcp.wan.dhcpv6='relay'
 set dhcp.wan.ndp='relay'
+set dhcp.lan.dhcpv4='server'
 set dhcp.lan.ra='relay'
 set dhcp.lan.dhcpv6='relay'
 set dhcp.lan.ndp='relay'
@@ -68,18 +71,28 @@ UCI
 # Windows can keep requesting the initramfs lease while it has already removed
 # that IPv4 address. A unicast DHCPOFFER to the removed address then disappears
 # in the NCM host stack. Pin the USB host and tag its OFFER/ACK for broadcast.
-# Its address is on the LAN as configured.
+# Its address is on the LAN as configured. A host of the user's with that address or
+# MAC wins: dnsmasq does not start with two hosts on one address.
 usb_host_ip=$(uci -q get network.lan.ipaddr)
 usb_host_ip=${usb_host_ip%%[/ ]*}
 usb_host_ip=${usb_host_ip:-$lan_ip}
 usb_host_ip=${usb_host_ip%.*}.200
-uci -q get dhcp.mu300_usb >/dev/null || uci -q batch <<UCI
+if ! uci -q get dhcp.mu300_usb >/dev/null; then
+	taken=$(uci -q show dhcp | sed -n "s/^dhcp\.\([^.=]*\)=host$/\1/p" | while read -r host; do
+		macs=$(uci -q get "dhcp.$host.mac" | tr 'A-F' 'a-f')
+		case "$(uci -q get "dhcp.$host.ip") $macs " in
+			"$usb_host_ip "*|*" $usb_host_mac "*) echo "$host"; break ;;
+		esac
+	done)
+	[ -z "$taken" ] || echo "mu300: no lease for the USB host: dhcp.$taken has $usb_host_ip or $usb_host_mac" > /dev/kmsg
+	[ -n "$taken" ] || uci -q batch <<UCI
 set dhcp.mu300_usb=host
 set dhcp.mu300_usb.name='mu300-usb-host'
 set dhcp.mu300_usb.mac='$usb_host_mac'
 set dhcp.mu300_usb.ip='$usb_host_ip'
 set dhcp.mu300_usb.broadcast='1'
 UCI
+fi
 if [ -z "$kept" ]; then
 	zone=$(uci -q show firewall | sed -n "s/^\(firewall\.@zone\[[0-9]*\]\)\.name='wan'$/\1/p")
 	[ -n "$zone" ] && uci -q set $zone.masq6='1'
@@ -100,6 +113,11 @@ if [ -z "$early" ]; then
 	uci set firewall.$early.output='ACCEPT'
 	uci set firewall.$early.forward='REJECT'
 fi
+# Keep the early USB management path in both gadget modes when fw4 starts before netifd.
+case " $(uci -q get firewall.${early#firewall.}.device) " in
+    *" rndis0 "*) ;;
+    *) uci add_list firewall.${early#firewall.}.device='rndis0' ;;
+esac
 # the armsr default bridges eth0; the MU300 LAN bridge carries the USB gadget (Wi-Fi joins via wireless config)
 dev=$(uci -q show network | sed -n "s/^network\.\(@device\[[0-9]*\]\)\.name='br-lan'$/\1/p" | head -1)
 if [ -z "$kept" ] && [ -n "$dev" ]; then

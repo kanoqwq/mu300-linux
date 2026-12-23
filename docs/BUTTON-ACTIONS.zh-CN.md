@@ -21,6 +21,8 @@ U30 Pro 锁屏和关机菜单的原输入保护保留。
 V50 原厂 key-function 使用 KEY_FN（464），U30 Air 使用 KEY_HELP（138），两款 Pro 使用 KEY_HOME（102）。
 原厂 V50 设备树证据 SHA-256：9535e3560dadfee65e5fc9dfa4f3e574635f2d4da7402e940bf191c4e45eead6。
 开关 Wi-Fi 使用 hotspot 后端选中的 AP 和保存状态，由该 owner 应用，不直接全局 wifi down。
+U30 Air 的热点因 Wi-Fi 自动休眠而关着时，长按（或配置为“开关 Wi-Fi”的按键）表示开启：由这次按键的唤醒恢复热点，保存的开关不变。
+`mu300-sysd` 在发出唤醒前查看 `/run/unisoc-wifi-sleep/sleep.json` 判断是否正在休眠。
 
 ## 快捷切卡的选择范围（2026-11-19）
 

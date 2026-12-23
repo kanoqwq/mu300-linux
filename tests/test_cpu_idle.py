@@ -40,17 +40,18 @@ class CpuIdle(unittest.TestCase):
         self.assertTrue(self.call('boot')[1]['skipped'])
         self.assertEqual(self.values(),before);self.assertFalse(self.profile.exists())
 
-    def test_apply_persist_replay_and_only_cpu0_deep_states(self):
+    def test_apply_persist_replay_and_only_cpu0(self):
+        # WFI comes back with it (see test_cpu_idle_order.py); CPU1 stays as it was
         code,result=self.call('apply',{'enabled':True,'ubus_rpc_session':'fixture'})
         self.assertEqual(code,0);self.assertTrue(result['enabled'])
-        self.assertEqual(self.values(),['1','0','0','0','0','0'])
+        self.assertEqual(self.values(),['0','0','0','0','0','0'])
         self.assertEqual(json.loads(self.profile.read_text()),{'version':1,'enabled':True})
         self.assertEqual(self.profile.stat().st_mode&0o777,0o600)
         for p in self.root.glob('sys/devices/system/cpu/cpu0/cpuidle/state[12]/disable'):p.write_text('1')
         self.assertEqual(self.call('boot')[0],0)
-        self.assertEqual(self.values(),['1','0','0','0','0','0'])
+        self.assertEqual(self.values(),['0','0','0','0','0','0'])
         self.assertFalse(self.call('apply',{'enabled':False})[1]['enabled'])
-        self.assertEqual(self.values(),['1','1','1','0','0','0'])
+        self.assertEqual(self.values(),['0','1','1','0','0','0'])
 
     def test_ums9621_hidden_and_direct_write_rejected(self):
         (self.root/'sys/firmware/devicetree/base/compatible').write_bytes(b'sprd,ums9621\0')
@@ -75,6 +76,26 @@ class CpuIdle(unittest.TestCase):
         code,result=self.call('apply',{'enabled':True},UNISOC_IDLE_CONFIG=str(self.root/'missing/profile.json'))
         self.assertNotEqual(code,0);self.assertTrue(result['rollback'])
         self.assertEqual(self.values(),before)
+
+
+
+    def test_failed_deep_state_rollback_must_not_disable_wfi(self):
+        # Real sysfs may reject a restore after accepting the initial write.
+        # Force only that error, while executing the complete production ucode.
+        exports=[]
+        for name,args in [('readfile','p'),('lsdir','p'),('stat','p'),('chmod','p,v'),('rename','p,v'),('unlink','p')]:
+            exports.append('export function '+name+'('+args+'){return real.'+name+'('+args+');};')
+        exports.append("export function writefile(p,v){if(match(p,/\\/state1\\/disable$/) && trim(v)=='1')return null;return real.writefile(p,v);};")
+        (self.root/'fault-fs.uc').write_text("import * as real from 'fs';\n"+'\n'.join(exports))
+        script=self.root/'fault-cpu.uc'
+        script.write_text(LIB.read_text().replace("from 'fs'","from './fault-fs.uc'"))
+        result=subprocess.run(['ucode',str(script),'apply'],input='{"enabled":true}',text=True,capture_output=True,
+            env=dict(self.env,UNISOC_IDLE_CONFIG=str(self.root/'missing/profile.json')),timeout=10)
+        self.assertNotEqual(result.returncode,0,result.stderr)
+        reply=json.loads(result.stdout)
+        self.assertFalse(reply['rollback'])
+        # The un-restorable deep state remains enabled: WFI must remain enabled too.
+        self.assertEqual(self.values(),['0','0','1','0','0','0'])
 
 
 if __name__=='__main__':unittest.main()

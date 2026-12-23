@@ -274,6 +274,7 @@ class BootContracts(unittest.TestCase):
     def test_device_entrypoints_have_unix_line_endings(self):
         for name in ['boot/init','openwrt/build-rootfs.sh',
                      'openwrt/overlay/lib/preinit/04_mu300_early_leds',
+                     'openwrt/overlay/lib/preinit/81_mu300_board_json',
                      'openwrt/overlay/etc/init.d/mu300-hw',
                      'openwrt/overlay/etc/init.d/mu300-service-cpus',
                      'rootfs/overlay/opt/mu300/bin/mu300-led',
@@ -311,6 +312,20 @@ class EarlyLeds(ShellTest):
             self.assertEqual((self.tmp/'calls').read_text().splitlines(),
                              ['led-status boot','bootmark early-leds'])
         self.assertNotIn('led-status boot',(hooks/'06_mu300_early_usb').read_text())
+
+class BoardJson(ShellTest):
+    def test_preinit_checks_before_openwrt_generates_and_logs_what_it_did(self):
+        source=(TOP/'openwrt/overlay/lib/preinit/81_mu300_board_json').read_text()
+        source=source.replace('/opt/mu300/bin/',str(self.stubs)+'/').replace('/dev/kmsg',str(self.tmp/'kmsg'))
+        self.stub('openwrt-board-check','[ "$*" = --preinit ] || exit 9; [ -z "$SAYS" ] || echo "$SAYS" >&2; exit "$RC"')
+        code='''boot_hook_add() { printf '%s %s' "$1" "$2"; }
+'''+source+'\nmu300_board_json; echo " goes on"\n'
+        for shell in self.each_shell():
+            for says,rc,log in [('',0,''),('set aside',0,'mu300: set aside\n'),('not checked',1,'mu300: not checked\n')]:
+                (self.tmp/'kmsg').write_text('')
+                result=self.sh(shell,code,SAYS=says,RC=rc)
+                self.assertEqual(result.stdout,'preinit_main mu300_board_json goes on\n',result.stderr)
+                self.assertEqual((self.tmp/'kmsg').read_text(),log)
 
 class DelegateReadiness(ShellTest):
     def setUp(self):

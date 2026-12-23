@@ -34,27 +34,30 @@ LEGACY_ADDITION = '''			/* mu300cell exposes sipa_eth0 as l3_device only, so fw4
 LEGACY = STOCK.replace('\t\t\tdevices = sort(uniq(devices));',
                        LEGACY_ADDITION + '\t\t\tdevices = sort(uniq(devices));')
 FIXED = r'''	resolve_offload_devices: function() {
-		// unisoc-flowtable-ports-v1: use actual bridge/VLAN ingress ports.
+		// unisoc-flowtable-ports-v2: use actual bridge/VLAN ingress ports.
 		if (!this.default_option("flow_offloading"))
 			return [];
 
 		let devices = this.resolve_hw_offload_devices();
 
 		if (!devices) {
-			let bus = ubus.connect();
-			if (!bus)
-				die('Unable to read flowtable device topology from ubus\n');
-			let devstatus;
-			try {
-				devstatus = bus.call("network.device", "status");
-			}
-			catch (e) {
+			// Never die() here: fw4 then prints no rules at all, and at boot the firewall starts before netifd.
+			// Load the rules without the flowtable; the next reload reads the topology again.
+			// Not this.warn(): the boot and hotplug run fw4 -q, which hides it.
+			let bus = ubus.connect(), devstatus = null, reason = 'no reply from netifd';
+			if (bus) {
+				try {
+					devstatus = bus.call("network.device", "status");
+				}
+				catch (e) {
+					reason = `${e}`;
+				}
 				bus.disconnect();
-				die(`Unable to read flowtable device topology: ${e}\n`);
 			}
-			bus.disconnect();
-			if (type(devstatus) != "object")
-				die('Invalid flowtable device topology from netifd\n');
+			if (type(devstatus) != "object") {
+				warn(`[!] Flow offloading is off until the next reload, unable to read the device topology: ${reason}\n`);
+				return [];
+			}
 
 			let selected = [];
 			for (let zone in this.zones()) {
@@ -76,6 +79,24 @@ FIXED = r'''	resolve_offload_devices: function() {
 
 		return devices;
 	},'''
+# v1 ended fw4 when the topology could not be read. Roots prepared with it are migrated.
+V1 = FIXED.replace('unisoc-flowtable-ports-v2', 'unisoc-flowtable-ports-v1').replace(
+    FIXED[FIXED.index('\t\tif (!devices) {'):FIXED.index('\n\t\t\tlet selected')], r'''		if (!devices) {
+			let bus = ubus.connect();
+			if (!bus)
+				die('Unable to read flowtable device topology from ubus\n');
+			let devstatus;
+			try {
+				devstatus = bus.call("network.device", "status");
+			}
+			catch (e) {
+				bus.disconnect();
+				die(`Unable to read flowtable device topology: ${e}\n`);
+			}
+			bus.disconnect();
+			if (type(devstatus) != "object")
+				die('Invalid flowtable device topology from netifd\n');
+''')
 
 
 def transform(source):
@@ -84,7 +105,7 @@ def transform(source):
         raise ValueError('Unsupported firewall4 flowtable function layout')
     if FIXED in source:
         return source
-    for before in (LEGACY, STOCK):
+    for before in (V1, LEGACY, STOCK):
         if before in source:
             return source.replace(before, FIXED, 1)
     raise ValueError('Unsupported firewall4 flowtable implementation; review upstream changes')

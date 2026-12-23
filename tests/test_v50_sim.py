@@ -179,6 +179,32 @@ else:sys.exit(2)
         self.assertLess(loader.index('mu300-v50-sim preinit'),loader.index('exec chroot $A "$modem_exe"'))
         self.assertLess(loader.index('mu300-v50-cp-started'),loader.index('exec chroot $A "$modem_exe"'))
         self.assertIn('CONFIG_ZTE_V50_SIM=y',(TOP/'upstream/mu300-mainline.config').read_text())
+
+    def test_failed_preinit_executes_the_real_loader_tail_and_keeps_booting(self):
+        loader=(BIN/'android-vendor-start').read_text()
+        tail=loader[loader.index('if [ "$(/opt/mu300/bin/mu300-device)" = v50 ]; then'):]
+        tail=tail.replace('/opt/mu300/bin/',str(self.stubs)+'/').replace('/run/mu300-v50-cp-started',str(self.run/'loader-cp-started'))
+        self.stub('mu300-device','echo v50')
+        self.stub('mu300-v50-sim','exit "$PREINIT_EXIT"')
+        self.stub('chroot','echo modem-loaded >> "$STUBLOG/loader-calls"')
+        tail=tail.replace('exec chroot ', 'exec '+str(self.stubs/'chroot')+' ')
+        code='set -e\nA=/fixture; modem_exe=/vendor/bin/modem_control\nmark() { echo "$*" >> "$STUBLOG/loader-calls"; }\n'+tail
+        for shell in self.each_shell():
+            for status in ('0','1'):
+                calls=self.tmp/'loader-calls';calls.unlink(missing_ok=True)
+                r=self.sh(shell,code,PREINIT_EXIT=status)
+                self.assertEqual(r.returncode,0,r.stderr)
+                self.assertIn('modem-loaded',calls.read_text())
+                self.assertEqual('v50-sim-preinit-failed' in calls.read_text(),status=='1')
+                self.assertTrue((self.run/'loader-cp-started').exists())
+
+    def test_a_failed_preinit_does_not_stop_the_modem_start(self):
+        # The loader runs under set -e: a bare failing call would exit before modem_control,
+        # and without the CP the PM watchdog cuts power.
+        loader=(BIN/'android-vendor-start').read_text()
+        self.assertIn('\nset -e\n',loader)
+        self.assertIn('if ! /opt/mu300/bin/mu300-v50-sim preinit; then',loader)
+        self.assertNotRegex(loader,r'(?m)^\s*/opt/mu300/bin/mu300-v50-sim preinit\s*$')
         assembly=(TOP/'openwrt/build-rootfs.sh').read_text()
         self.assertIn('chmod 0755 $R/opt/mu300/bin/mu300-v50-card-pair',assembly)
 

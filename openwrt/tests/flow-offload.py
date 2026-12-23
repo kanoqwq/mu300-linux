@@ -83,23 +83,26 @@ printf('%J',{devices,opened,closed,queries});
         value.update(changes)
         return value
 
-    def run_ucode(self, case, ok=True):
+    def run_ucode(self, case, warned=None):
         (self.root/'case.json').write_text(json.dumps(case))
         result = subprocess.run(['docker', 'exec', self.container, '/usr/bin/ucode',
                                  '/fixture/test.uc'], capture_output=True, text=True, timeout=10)
-        if not ok:
-            self.assertNotEqual(result.returncode, 0)
-            return result.stderr
         self.assertEqual(result.returncode, 0, result.stdout+result.stderr)
         reply = json.loads(result.stdout)
-        self.assertEqual(reply['queries'], [['network.device', 'status']] if reply['opened'] else [])
-        self.assertEqual(reply['closed'], reply['opened'])
+        connected = reply['opened'] and not case.get('no_bus')
+        self.assertEqual(reply['queries'], [['network.device', 'status']] if connected else [])
+        self.assertEqual(reply['closed'], 1 if connected else 0)
+        self.assertEqual(result.stderr.count('\n'), 1 if warned else 0, result.stderr)
+        if warned:
+            self.assertIn(warned, result.stderr)
         return reply['devices']
 
     def test_stock_legacy_current_migration_preserves_unrelated_code(self):
         self.assertIn(STAGE.STOCK, self.stock)
-        for source in (self.stock, self.stock.replace(STAGE.STOCK, STAGE.LEGACY), self.fixed):
-            with self.subTest(legacy=STAGE.LEGACY in source):
+        self.assertEqual(STAGE.V1.count('die('), 3)
+        for source in (self.stock, self.stock.replace(STAGE.STOCK, STAGE.LEGACY),
+                       self.stock.replace(STAGE.STOCK, STAGE.V1), self.fixed):
+            with self.subTest(legacy=STAGE.LEGACY in source, v1=STAGE.V1 in source):
                 result = STAGE.transform(source)
                 self.assertEqual(result, self.fixed)
                 self.assertEqual(STAGE.transform(result), result)
@@ -182,11 +185,26 @@ printf('%J',{devices,opened,closed,queries});
         self.assertEqual(self.run_ucode(self.fixture(networks={'wan': dict(up=True, device='sipa_eth8')})),
                          ['docker0', 'sipa_eth8', 'usb0', 'wlan0'])
 
-    def test_topology_failure_reports_error_without_old_fallback(self):
-        for change, message in ((dict(no_bus=True), 'Unable to read flowtable'),
-                                (dict(status=None), 'Invalid flowtable'),
-                                (dict(throw_call=True), 'Unable to read flowtable')):
-            self.assertIn(message, self.run_ucode(self.fixture(**change), ok=False))
+    def test_topology_failure_warns_and_leaves_the_flowtable_out(self):
+        # One visible warning and no flowtable: neither the old device discovery nor the end of fw4.
+        for change, reason in ((dict(no_bus=True), 'no reply from netifd'), (dict(status=None), 'no reply from netifd'),
+                               (dict(status=[]), 'no reply from netifd'), (dict(throw_call=True), 'fixture topology unavailable')):
+            self.assertEqual(self.run_ucode(self.fixture(**change), warned=reason), [])
+
+    def test_the_whole_ruleset_loads_without_the_topology(self):
+        # The image's own fw4, without ubusd.
+        script = r'''set -e
+cp /usr/share/ucode/fw4.uc /tmp/fw4.orig; cp /fixture/fw4.uc /usr/share/ucode/fw4.uc
+uci -q set firewall.@defaults[0].flow_offloading=1
+trap 'cp /tmp/fw4.orig /usr/share/ucode/fw4.uc; uci -q revert firewall' EXIT
+uci -q changes firewall | grep -q flow_offloading
+fw4 -q print'''
+        result = subprocess.run(['docker', 'exec', self.container, '/bin/sh', '-c', script], capture_output=True, text=True, timeout=60)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertIn('Flow offloading is off until the next reload', result.stderr)
+        self.assertIn('chain input', result.stdout)
+        self.assertIn('policy drop', result.stdout)
+        self.assertNotIn('flowtable', result.stdout)
 
 
 if __name__ == '__main__':

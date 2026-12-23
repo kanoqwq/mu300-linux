@@ -11,7 +11,7 @@ DEFAULTS = TOP / 'openwrt/overlay/etc/uci-defaults/90-mu300'
 # What the script looks for: in OpenWrt's own first configuration, and after a first boot with another LAN address.
 FRESH = "network.@device[0].name='br-lan'\nnetwork.lan.ipaddr='192.168.1.1'\nfirewall.@zone[1].name='wan'\n"
 LACKING = FRESH.replace('192.168.1.1', '10.8.0.1/24') + 'system.mu300_leds=mu300_leds\n'
-KEPT = LACKING + "dhcp.mu300_usb=host\nfirewall.@zone[2].name='earlyusb'\n"
+KEPT = LACKING + "dhcp.mu300_usb=host\nfirewall.@zone[2].name='earlyusb'\nfirewall.@zone[2].device='usb0 rndis0'\n"
 # uci: answers show and get from the file "config", records everything that writes
 UCI = r'''
 [ "$1" = -q ] && shift
@@ -35,6 +35,8 @@ class Defaults(ShellTest):
         body = DEFAULTS.read_text(encoding='utf-8').replace('/opt/mu300/bin/', f'{self.stubs}/').replace(
             '/run/', f'{self.tmp}/run/').replace('/sys/', f'{self.tmp}/sys/').replace('/etc/inittab', f'{self.tmp}/inittab')
         body = body.replace('/tmp/mu300-first-setup', str(self.tmp / 'first-setup'))
+        (self.tmp / 'kmsg').write_text('')
+        body = body.replace('/dev/kmsg', str(self.tmp / 'kmsg'))
         r = self.sh(shell, body)
         self.assertEqual(0, r.returncode, r.stderr)
         # the console is not in /etc/config: every new image needs it
@@ -53,6 +55,7 @@ class Defaults(ShellTest):
             for line in ("set system.@system[0].hostname='mu300'", "set system.@system[0].zonename='Europe/Istanbul'",
                          "set system.mu300_leds=mu300_leds", "set network.lan.ipaddr='192.168.77.1'",
                          "set network.wan.proto='mu300cell'", "set network.wan.apn=''", "set network.wan.pdptype='IPV4V6'",
+                         "set dhcp.lan.dhcpv4='server'",
                          "set dhcp.lan.dhcpv6='relay'", 'set dhcp.mu300_usb=host', 'set firewall.@zone[1].masq6=1',
                          'set firewall.@defaults[0].flow_offloading=1', 'add firewall zone',
                          'add_list network.@device[0].ports=usb0', 'set network.@device[0].bridge_empty=1'):
@@ -62,6 +65,12 @@ class Defaults(ShellTest):
         for shell in self.each_shell():
             self.assertEqual([], [line for line in self.written(shell, KEPT) if not line.startswith('commit ')])
 
+    def test_kept_early_usb_zone_gains_rndis_without_changing_user_policy(self):
+        for shell in self.each_shell():
+            config=KEPT.replace("firewall.@zone[2].device='usb0 rndis0'\n", "firewall.@zone[2].device='usb0'\n")
+            lines=[line for line in self.written(shell,config) if not line.startswith('commit ')]
+            self.assertEqual(lines,['add_list firewall.@zone[2].device=rndis0'])
+
     def test_kept_settings_get_a_missing_lease_and_zone(self):
         for shell in self.each_shell():
             lines = [line for line in self.written(shell, LACKING) if not line.startswith('commit ')]
@@ -69,6 +78,18 @@ class Defaults(ShellTest):
             self.assertIn('set firewall.new.name=earlyusb', lines)
             self.assertEqual([], [line for line in lines if not re.match(
                 r'set dhcp\.mu300_usb[.=]|add firewall zone$|(set|add_list) firewall\.new\.', line)])
+
+    def test_a_users_host_with_the_leases_address_or_mac_wins(self):
+        # dnsmasq does not start with two hosts on one address: the LAN had no DHCP and no DNS
+        hosts = ("dhcp.router=domain\ndhcp.router.ip='10.8.0.200'\ndhcp.@host[0]=host\ndhcp.@host[0].ip='10.8.0.20'\n"
+                 "dhcp.nas=host\ndhcp.nas.mac='AA:BB:CC:DD:EE:FF {}'\ndhcp.nas.ip='10.8.0.{}'\n")
+        for shell in self.each_shell():
+            for mac, last, taken in (('02:50:AA:BB:CC:03', 200, True), ('02:50:AA:BB:CC:02', 50, True),
+                                     ('02:50:AA:BB:CC:03', 20, False)):
+                lines = self.written(shell, LACKING + hosts.format(mac, last))
+                self.assertEqual(not taken, 'set dhcp.mu300_usb=host' in lines, (mac, last))
+                self.assertEqual('mu300: no lease for the USB host: dhcp.nas has 10.8.0.200 or 02:50:aa:bb:cc:02\n' * taken,
+                                 (self.tmp / 'kmsg').read_text())
 
     def test_99_u30pro_learns_of_a_first_setup(self):
         for shell in self.each_shell():
@@ -95,7 +116,8 @@ class Defaults(ShellTest):
                  'firewall': "config defaults\n\nconfig zone\n\toption name 'lan'\n\nconfig zone\n\toption name 'wan'\n"}
         changes = ('system.@system[0].hostname=Kitchen', 'system.@system[0].zonename=Europe/Berlin',
                    'system.mu300_leds.signal=0', 'network.lan.ipaddr=10.8.0.1', 'network.wan.apn=private.example',
-                   'network.wan.pdptype=IP', 'dhcp.lan.dhcpv6=server', 'firewall.@defaults[0].flow_offloading=0')
+                   'network.wan.pdptype=IP', 'dhcp.lan.dhcpv4=disabled', 'dhcp.lan.dhcpv6=server',
+                   'firewall.@defaults[0].flow_offloading=0')
         for shell in self.each_shell():
             for directory in (config, delta):
                 shutil.rmtree(directory, ignore_errors=True)
@@ -110,6 +132,14 @@ class Defaults(ShellTest):
                 subprocess.run([*uci, 'commit', name], check=True)
             before = {name: (config / name).read_text() for name in files}
             self.assertIn("option apn 'private.example'", before['network'])
+            self.run_defaults(shell)
+            self.assertEqual(before, {name: (config / name).read_text() for name in files})
+            # the user deleted the lease and gave the address to a host of their own
+            for change in (['delete', 'dhcp.mu300_usb'], ['add', 'dhcp', 'host'], ['set', 'dhcp.@host[-1].name=nas'],
+                           ['set', 'dhcp.@host[-1].mac=aa:bb:cc:dd:ee:ff'], ['set', 'dhcp.@host[-1].ip=10.8.0.200'],
+                           ['commit', 'dhcp']):
+                subprocess.run([*uci, *change], check=True, stdout=subprocess.DEVNULL)
+            before['dhcp'] = (config / 'dhcp').read_text()
             self.run_defaults(shell)
             self.assertEqual(before, {name: (config / name).read_text() for name in files})
 

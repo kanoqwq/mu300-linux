@@ -244,33 +244,33 @@ static int ufs_sprd_init(struct ufs_hba *hba)
 	ret = ufs_sprd_get_syscon_reg(dev->of_node, &host->phy_sram_ext_ld_done,
 				      "phy_sram_ext_ld_done");
 	if (ret < 0)
-		return -ENODEV;
+		goto out_mphy_disable;
 
 	ret = ufs_sprd_get_syscon_reg(dev->of_node, &host->phy_sram_bypass,
 				      "phy_sram_bypass");
 	if (ret < 0)
-		return -ENODEV;
+		goto out_mphy_disable;
 
 	ret = ufs_sprd_get_syscon_reg(dev->of_node, &host->phy_sram_init_done,
 				      "phy_sram_init_done");
 	if (ret < 0)
-		return -ENODEV;
+		goto out_mphy_disable;
 
 	ret = ufs_sprd_get_syscon_reg(dev->of_node, &host->aon_apb_ufs_clk_en,
 				      "aon_apb_ufs_clk_en");
 	if (ret < 0)
-		 return -ENODEV;
+		goto out_mphy_disable;
 
 	ret = ufs_sprd_get_syscon_reg(dev->of_node, &host->ufsdev_refclk_en,
 				      "ufsdev_refclk_en");
 	if (ret < 0)
-		return -ENODEV;
+		goto out_mphy_disable;
 
 	ret = ufs_sprd_get_syscon_reg(dev->of_node,
 					&host->usb31pllv_ref2mphy_en,
 				      "usb31pllv_ref2mphy_en");
 	if (ret < 0)
-		return -ENODEV;
+		goto out_mphy_disable;
 
 	host->hclk = devm_clk_get(&pdev->dev, "ufs_hclk");
 	if (IS_ERR(host->hclk)) {
@@ -300,7 +300,7 @@ static int ufs_sprd_init(struct ufs_hba *hba)
 		dev_err(dev, "%s get ufsdev_soft_rst failed, err%ld\n",
 			__func__, PTR_ERR(host->aon_apb_ufs_rst));
 		host->aon_apb_ufs_rst = NULL;
-		return -ENODEV;
+		goto out_mphy_disable;
 	}
 
 	host->ap_ahb_ufs_rst = devm_reset_control_get(dev, "ufs_soft_rst");
@@ -308,7 +308,7 @@ static int ufs_sprd_init(struct ufs_hba *hba)
 		dev_err(dev, "%s get ufs_soft_rst failed, err%ld\n",
 			__func__, PTR_ERR(host->ap_ahb_ufs_rst));
 		host->ap_ahb_ufs_rst = NULL;
-		return -ENODEV;
+		goto out_mphy_disable;
 	}
 
 
@@ -326,6 +326,11 @@ static int ufs_sprd_init(struct ufs_hba *hba)
 	}
 
 	return 0;
+
+/* the core calls ->exit() only after a successful ->init() */
+out_mphy_disable:
+	regulator_disable(host->vdd_mphy);
+	return -ENODEV;
 
 out_variant_clear:
 	return ret;
@@ -643,9 +648,19 @@ static int ufs_sprd_hce_enable_notify(struct ufs_hba *hba,
 	return err;
 }
 
+/*
+ * "scsi: ufs: core: Introduce a new ufshcd vops negotiate_pwr_mode()" took the
+ * desired mode out of this callback; the core copies it now. It is in 7.1 and
+ * was backported to 6.18.68, but not to 7.0.y.
+ */
+#define PWR_CHANGE_HAS_DESIRED_MODE \
+	(LINUX_VERSION_CODE < KERNEL_VERSION(6, 18, 68) || \
+	 (LINUX_VERSION_CODE >= KERNEL_VERSION(6, 19, 0) && \
+	  LINUX_VERSION_CODE < KERNEL_VERSION(7, 1, 0)))
+
 static int ufs_sprd_pwr_change_notify(struct ufs_hba *hba,
 				enum ufs_notify_change_status status,
-#if LINUX_VERSION_CODE < KERNEL_VERSION(7, 0, 0)
+#if PWR_CHANGE_HAS_DESIRED_MODE
 				const struct ufs_pa_layer_attr *dev_max_params,
 #endif
 				struct ufs_pa_layer_attr *dev_req_params)
@@ -660,7 +675,7 @@ static int ufs_sprd_pwr_change_notify(struct ufs_hba *hba,
 
 	switch (status) {
 	case PRE_CHANGE:
-#if LINUX_VERSION_CODE < KERNEL_VERSION(7, 0, 0)
+#if PWR_CHANGE_HAS_DESIRED_MODE
 		memcpy(dev_req_params, dev_max_params,
 				       sizeof(struct ufs_pa_layer_attr));
 #endif
