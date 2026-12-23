@@ -3853,6 +3853,9 @@ static void cmdevt_report_chan_changed_evt(struct sprd_vif *vif, u8 *data, u16 l
 		pr_err("%s, event data len is invalid!\n", __func__);
 		return;
 	}
+	/* MU300: a P2P device has no netdev to report it for, and a scan beside the AP runs from one */
+	if (!vif->ndev)
+		return;
 	p = (struct chan_changed_info *)data;
 
 	if (p->initiator == 0) {
