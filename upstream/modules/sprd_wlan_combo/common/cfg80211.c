@@ -157,9 +157,10 @@ static void cfg80211_do_work(struct work_struct *work)
 			break;
 		case SPRD_WORK_DEAUTH:
 		case SPRD_WORK_DISASSOC:
-			cfg80211_rx_unprot_mlme_mgmt(vif->ndev,
-						     sprd_work->data,
-						     sprd_work->len);
+			if (vif->ndev)	/* MU300: not a P2P device */
+				cfg80211_rx_unprot_mlme_mgmt(vif->ndev,
+							     sprd_work->data,
+							     sprd_work->len);
 			break;
 		case SPRD_WORK_MC_FILTER:
 			if (vif->mc_filter->mc_change)
@@ -1374,10 +1375,26 @@ int sprd_cfg80211_start_p2p_device(struct wiphy *wiphy,
 				   struct wireless_dev *wdev)
 {
 	struct sprd_vif *vif = container_of(wdev, struct sprd_vif, wdev);
-	struct sprd_hif *hif = &vif->priv->hif;
+	struct sprd_priv *priv = vif->priv;
+	struct sprd_hif *hif = &priv->hif;
+	struct sprd_vif *other;
+	bool busy = false;
 	int ret;
 
 	netdev_info(vif->ndev, "%s\n", __func__);
+
+	/*
+	 * MU300: the firmware has one P2P device context.  A second one opened over it takes it down when it closes,
+	 * and the clients of the AP beside it lose their uplink (two scans at a time, each from its own P2P device).
+	 * cfg80211 calls start and stop with the wiphy's mutex held.
+	 */
+	spin_lock_bh(&priv->list_lock);
+	list_for_each_entry(other, &priv->vif_list, vif_node)
+		if (other != vif && other->mode == SPRD_MODE_P2P_DEVICE)
+			busy = true;
+	spin_unlock_bh(&priv->list_lock);
+	if (busy)
+		return -EBUSY;
 
 	wiphy_info(wiphy, "Power on WCN (%d time)\n",
 		   atomic_read(&hif->power_cnt));
@@ -1385,7 +1402,11 @@ int sprd_cfg80211_start_p2p_device(struct wiphy *wiphy,
 	if (ret)
 		return ret;
 
-	return sprd_init_fw(vif);
+	ret = sprd_init_fw(vif);
+	/* MU300: cfg80211 does not stop a device whose start failed: give its power reference back here */
+	if (ret)
+		sprd_iface_set_power(hif, false);
+	return ret;
 }
 
 void sprd_cfg80211_stop_p2p_device(struct wiphy *wiphy,

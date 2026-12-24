@@ -257,10 +257,11 @@ static void rx_skb_process(struct sprd_priv *priv, struct sk_buff *skb)
 		goto err;
 	}
 
+	/* MU300: a P2P device has no netdev, and a scan beside the AP runs from one: its data has nowhere to go */
 	if (!vif->ndev) {
-		pr_err("%s ndev is NULL, ctx_id = %d\n",
-		       __func__, msdu_desc->ctx_id);
-		BUG_ON(1);
+		pr_err_ratelimited("%s ndev is NULL, ctx_id = %d\n",
+				   __func__, msdu_desc->ctx_id);
+		goto err;
 	}
 
 	ndev = vif->ndev;
@@ -318,6 +319,7 @@ static void rx_skb_process(struct sprd_priv *priv, struct sk_buff *skb)
 	return;
 
 err:
+	sprd_put_vif(vif);
 	dev_kfree_skb(skb);
 #if defined(MORE_DEBUG)
 	hif->stats.rx_errors++;
