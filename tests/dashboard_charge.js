@@ -63,6 +63,17 @@ const submit = f => f.elements.form.onsubmit({preventDefault(){}});
   f.replies.push({...state(), paused:false});
   await f.elements.pause.onclick();
   assert.deepEqual(f.calls.at(-1),['resume']);
+  // Why it does not charge: the battery's temperature (the U30 Air's charger), or nothing known.
+  for (const [health, label] of Object.entries({Cold:'电池温度过低，已暂停充电', Hot:'电池温度过高，已暂停充电',
+      Warm:'电池偏热，已提前停止充电', Good:'未充电', '':'未充电'})) {
+    f.replies.push({...state(), status:'Not charging', health});
+    await f.elements.refresh.onclick();
+    assert.equal(f.elements.status.textContent, label);
+  }
+  f.replies.push({...state(), status:'Not charging', health:'Hot', stopped:true, paused:true});
+  await f.elements.refresh.onclick(); assert.equal(f.elements.status.textContent,'已暂停电池充电');
+  f.replies.push({...state(), health:'Warm'});
+  await f.elements.refresh.onclick(); assert.equal(f.elements.status.textContent,'正在充电');
   // Explicit refresh follows a settings change.
   f.replies.push({...state(),enabled:false,start:60,stop:90});
   await f.elements.refresh.onclick();

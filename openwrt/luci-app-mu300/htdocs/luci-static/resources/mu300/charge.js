@@ -23,6 +23,11 @@ function message(error) {
 	}[error] || '充电控制读取失败，请刷新重试');
 }
 
+// why a battery on external power is not charging: the U30 Air's charger watches its temperature
+function idle(health) {
+	return {Cold:'电池温度过低，已暂停充电', Hot:'电池温度过高，已暂停充电', Warm:'电池偏热，已提前停止充电'}[health] || '未充电';
+}
+
 return baseclass.extend({
 	mount: function(root) {
 		var card = document.createElement('section');
@@ -67,7 +72,7 @@ return baseclass.extend({
 			card.hidden = s.supported !== true;
 			q('capacity').textContent = Number.isInteger(s.capacity) ? s.capacity + '%' : '--';
 			var label = !s.available ? '当前设备的充电控制暂不可用' : s.pending ? '等待切回受电后恢复充电' : s.online && s.stopped ? (s.paused ? '已暂停电池充电' : '已按上限暂停充电') :
-				s.status === 'Full' ? '已充满' : s.status === 'Charging' ? '正在充电' : !s.online ? '使用电池' : '未充电';
+				s.status === 'Full' ? '已充满' : s.status === 'Charging' ? '正在充电' : !s.online ? '使用电池' : idle(s.health);
 			q('status').textContent = M.translate(label);
 			q('pause').textContent = M.translate(s.paused ? '恢复自动充电' : '暂停电池充电');
 			q('enabled').checked = !!s.enabled;

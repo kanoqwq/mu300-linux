@@ -1,0 +1,111 @@
+power: supply: sc27xx_fuel_gauge: UMP9620 temperature averaged as stock
+
+With the compensation (0030) the temperature is the stock module's average (sc27xx_fgu_get_temp, 0x3394-0x34d0):
+the last ten readings, the first filling all ten, less the lowest and the highest, over the other eight, in C's
+integer division (dikeckaan/mu300-linux#584 0042, LittleNineTails). The OCV's resistance takes the last average,
+as stock's get_vbat_ocv does (0x3630), so only temperature readings add to it. Not taken from #584: 0040 (the
+pack's ir-rc in the compensation), 0041 (a 2.5 s hold after a step of the current) and 0043 (a hold after the
+charger comes or goes): the stock module does none of them. Without sprd,comp-resistance-mohm nothing changes.
+
+--- a/drivers/power/supply/sc27xx_fuel_gauge.c
++++ b/drivers/power/supply/sc27xx_fuel_gauge.c
+@@ -81,6 +81,8 @@
+ #define SC27XX_FGU_SAMPLE_HZ		2
+ /* micro Ohms */
+ #define SC27XX_FGU_IDEAL_RESISTANCE	20000
++/* the temperatures stock averages (Unisoc's 5.4 driver) */
++#define SC27XX_FGU_TEMP_BUFF_CNT	10
+ 
+ /*
+  * struct sc27xx_fgu_data: describe the FGU device
+@@ -151,6 +153,14 @@
+ 	 * the battery current also flows in, and stock takes that drop off it. 0 without the property: unchanged.
+ 	 */
+ 	int comp_resistance;
++	/*
++	 * With the compensation, stock's average: the last SC27XX_FGU_TEMP_BUFF_CNT temperatures (0.1 degC), the slot
++	 * for the next, whether a reading has filled them yet, and the last average
++	 */
++	int temp_buff[SC27XX_FGU_TEMP_BUFF_CNT];
++	int temp_buff_index;
++	bool temp_buff_filled;
++	int bat_temp;
+ 	struct iio_channel *charge_chan;
+ 	bool bat_present;
+ 	int internal_resist;
+@@ -605,6 +615,18 @@
+ 	return 0;
+ }
+ 
++/*
++ * The temperature for the OCV's resistance. Once the averaged temperatures are filled, stock takes the average of
++ * the last reading (get_vbat_ocv at 0x3630): only the temperature readings add to the average, the OCV does not.
++ */
++static int sc27xx_fgu_get_ocv_temp(struct sc27xx_fgu_data *data, int *temp)
++{
++	if (!data->temp_buff_filled)
++		return sc27xx_fgu_get_temp(data, temp);
++	*temp = data->bat_temp;
++	return 0;
++}
++
+ static int sc27xx_fgu_get_vbat_ocv(struct sc27xx_fgu_data *data, int *val)
+ {
+ 	int vol, cur, ret, temp, resistance;
+@@ -619,7 +641,7 @@
+ 
+ 	resistance = data->internal_resist;
+ 	if (data->resist_table_len > 0) {
+-		ret = sc27xx_fgu_get_temp(data, &temp);
++		ret = sc27xx_fgu_get_ocv_temp(data, &temp);
+ 		if (ret)
+ 			return ret;
+ 
+@@ -664,6 +686,38 @@
+ 	return max((temp_vol - resistance_vol) * 10 + uv, 0);
+ }
+ 
++/*
++ * Stock's average (the same module, 0x3394-0x34d0): the first reading fills all the slots; each reading replaces the
++ * oldest, and the temperature is the sum less the lowest and the highest, over the other eight (C's division: towards
++ * zero). Stock marks the unfilled buffer with -50.0 degC in slot 0, which the U30 Air's voltage-temp-table cannot
++ * give (it ends at -25.0 degC); a flag here.
++ */
++static int ump9620_fgu_average_temp(struct sc27xx_fgu_data *data, int temp)
++{
++	int i, sum = 0, lowest, highest;
++
++	if (!data->temp_buff_filled) {
++		for (i = 0; i < SC27XX_FGU_TEMP_BUFF_CNT; i++)
++			data->temp_buff[i] = temp;
++		data->temp_buff_filled = true;
++	}
++
++	i = data->temp_buff_index;
++	if (i < 0 || i >= SC27XX_FGU_TEMP_BUFF_CNT)
++		i = 0;
++	data->temp_buff[i] = temp;
++	data->temp_buff_index = i + 1;
++
++	lowest = highest = data->temp_buff[0];
++	for (i = 0; i < SC27XX_FGU_TEMP_BUFF_CNT; i++) {
++		sum += data->temp_buff[i];
++		lowest = min(lowest, data->temp_buff[i]);
++		highest = max(highest, data->temp_buff[i]);
++	}
++	data->bat_temp = (sum - lowest - highest) / (SC27XX_FGU_TEMP_BUFF_CNT - 2);
++	return data->bat_temp;
++}
++
+ static int sc27xx_fgu_get_temp(struct sc27xx_fgu_data *data, int *temp)
+ {
+ 	int ret, mv, uv, i;
+@@ -697,6 +751,8 @@
+ 		*temp = fixp_linear_interpolate(data->vt_table[2 * i], data->vt_table[2 * i + 1],
+ 						data->vt_table[2 * i - 2], data->vt_table[2 * i - 1], uv);
+ 	*temp -= 1000;
++	if (data->comp_resistance)
++		*temp = ump9620_fgu_average_temp(data, *temp);
+ 	return 0;
+ }
+ 

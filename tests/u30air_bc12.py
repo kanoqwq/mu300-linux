@@ -220,7 +220,11 @@ static void *bus_find_device_by_of_node(int*b,void*n){(void)b;(void)n;return NUL
 static void of_node_put(void*p){(void)p;}
 struct bq256xx_device;
 struct chip_info {int (*bq256xx_set_iindpm)(struct bq256xx_device*,int);};
-struct bq256xx_device {void *dev,*regmap,*charger,*pmic;int lock,usb_type;bool chg_off,pd_active,bc12_ready;struct chip_info *chip_info;struct usb_phy *bc12_phy;};
+struct bq256xx_device {void *dev,*regmap,*charger,*pmic;int lock,usb_type;bool chg_off,cold,pd_active,bc12_ready;struct chip_info *chip_info;struct usb_phy *bc12_phy;int temp_work;};
+static int system_power_efficient_wq,looks;
+/* patch 0032 (tests/test_charge_temperature.py): the temperature may keep it off, and is looked at after every event */
+static bool bq2560x_chg_allowed(struct bq256xx_device*b){assert(b->lock);return !b->chg_off&&!b->cold;}
+static void mod_delayed_work(int q,int*w,long d){(void)q;(void)w;assert(!d);++looks;}
 static int current,sets,errors,rp,notifications,reads,writes;
 static unsigned int registers[16];
 static void mutex_lock(int*p){assert(!*p);*p=1;}
@@ -250,11 +254,12 @@ int main(void){
  bq2560x_chg_detect(&b);assert(sets==n&&current==2000000);b.pd_active=false;
  /* User off survives completion, and local OTG boost is never stopped. */
  b.chg_off=true;rp=0;bq2560x_chg_detect(&b);assert(!(registers[1]&0x10));
+ b.chg_off=false;b.cold=true;bq2560x_chg_detect(&b);assert(!(registers[1]&0x10));b.cold=false;b.chg_off=true;
  registers[1]=0xaa;n=sets;bq2560x_chg_detect(&b);assert(registers[1]==0xaa&&sets==n);
  registers[1]=0x8a;registers[8]=0;n=sets;bq2560x_chg_detect(&b);assert(sets==n);
  registers[8]=4|0x20;errors=1;n=sets;bq2560x_chg_detect(&b);assert(sets==n);errors=0;
  /* A queued event cannot access an incompletely initialized/removed device. */
- b.bc12_ready=false;n=reads;bq2560x_chg_detect(&b);assert(reads==n);
+ b.bc12_ready=false;n=reads;int seen=looks;assert(looks>=10);bq2560x_chg_detect(&b);assert(reads==n&&looks==seen);
  b.bc12_ready=true;phy.chg_state=USB_CHARGER_ABSENT;phy.chg_type=DCP_TYPE;
  bq2560x_chg_detect(&b);assert(current==500000&&b.usb_type==POWER_SUPPLY_USB_TYPE_UNKNOWN);
  return 0;

@@ -70,6 +70,9 @@ class ChargeControl(unittest.TestCase):
 
     def test_default_read_only_and_no_battery_boards(self):
         self.assertTrue(self.call()['available'])
+        self.assertEqual(self.call()['health'],'')
+        for health in ('Hot','Cold','Good'):        # the charger's word on the battery's temperature
+            self.write(self.charger/'health',health);self.assertEqual(self.call()['health'],health)
         self.assertFalse((self.fixture/'state.json').exists())
         for board in ('f50','v50','unknown'):
             self.assertFalse(self.call(board=board)['supported'])

@@ -64,6 +64,7 @@ class ForwardTemplates(ShellTest):
             'tr': ('Şarj durumu', 'Pil seviyesi', 'Pil uyarısı', 'Cihaz', 'Yazılım', 'Çalışma süresi', 'saniye',
                    ['Şarj oluyor', 'Pil kullanılıyor', 'Şarj olmuyor', 'Dolu']),
         }
+        reasons = {'zh': ('电池温度过低', '电池温度过高'), 'en': ('battery too cold', 'battery too hot'), 'tr': ('pil çok soğuk', 'pil çok sıcak')}
         for shell in self.each_shell():
             for lang, words in expected.items():
                 charge, level, threshold, device, firmware, uptime, seconds, states = words
@@ -72,6 +73,12 @@ class ForwardTemplates(ShellTest):
                                      template_language=lang, STATUS=status)
                     self.assertEqual(result.returncode, 0, result.stderr)
                     self.assertEqual(result.stdout, f'{threshold}: 40%\n{level}: 40%\n{charge}: {translated}')
+                # the charger's reason, where it has one
+                for health, reason in (('Good', ''), ('Warm', ''), ('Cold', reasons[lang][0]), ('Hot', reasons[lang][1])):
+                    (self.tmp / 'health').write_text(health + '\n')
+                    result = self.sh(shell, self.code + '\npower_message "Not charging" 40 "" Charging',
+                                     template_language=lang, MU300_FORWARD_CHARGER=str(self.tmp))
+                    self.assertEqual(result.stdout, f'{charge}: {states[2]}{reason and f" ({reason})"}\n{level}: 40%')
                 result = self.sh(shell, self.code + telemetry + '\ntemplate_strings\ndevice_info',
                                  template_language=lang, nickname='我的设备 / İstanbul')
                 self.assertEqual(result.returncode, 0, result.stderr)
