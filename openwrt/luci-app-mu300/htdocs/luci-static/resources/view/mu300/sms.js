@@ -1,6 +1,7 @@
 'use strict';
 'require view';
 'require poll';
+'require rpc';
 'require mu300.common as M';
 
 /* 短信 -- 聊天式界面。数据在设备本地池（mu300-smsd 与 SIM 同步）：
@@ -11,6 +12,13 @@
  * 发送与 SIM 同步走 AT（后者后台执行）。删除单条：气泡上右键或长按。 */
 
 var MAX_PAGES = 5;   /* 一次聚合的池子页数（每页 10 条），纯文件读，很便宜 */
+
+function conversationList(page, slot) {
+	return rpc.declare({ object: 'mu300dash', method: 'sms_list', params: [ 'page', 'slot' ], expect: { '': {} }, nobatch: true })(page, slot);
+}
+function conversationDelete(id, sim, slot) {
+	return rpc.declare({ object: 'mu300dash', method: 'sms_delete', params: [ 'id', 'sim', 'slot' ], expect: { '': {} }, nobatch: true })(id, sim, slot);
+}
 
 return view.extend({
 	load: function() { return Promise.resolve(); },
@@ -28,6 +36,7 @@ return view.extend({
     <button class="mud-btn" id="mud-sms-refresh">刷新</button>
     <button class="mud-btn" id="mud-sms-sync">从 SIM 同步</button>
     <button class="mud-btn warn" id="mud-sms-clear">清空本地池</button>
+  <button type="button" class="mud-btn warn" id="mud-sms-delete-conversation" disabled>删除会话</button>
   </div>
   <div class="mud-chat">
     <div class="mud-sms-sidebar">
@@ -64,6 +73,7 @@ return view.extend({
 	wire: function(root) {
 		var self = this;
 
+		this.Q('sms-delete-conversation').onclick = function() { return self.delConversation(); };
 		this.Q('sms-refresh').onclick = function() { self.reload(); };
 		/* 每 5 s 自动刷新（纯本地池读）；打开中的会话随 build() 重渲染，滚动位置保持 */
 		poll.add(function() { return self.reload(); }, 5);
@@ -78,6 +88,7 @@ return view.extend({
 			});
 		};
 		this.Q('sms-clear').onclick = function() {
+			if (self._conversationDeleting) return;
 			M.confirmBox('清空本地短信池', '只删本地文件，SIM 上的不动。', { danger: true, okText: '清空' })
 				.then(function(go) {
 					if (!go) return;
@@ -95,8 +106,90 @@ return view.extend({
 		});
 	},
 
+	/* Capture all pages before confirmation; delete only those exact IDs, serially. */
+	conversationScope: function() {
+		return String(M.selectedSlot());
+	},
+
+	conversationCurrent: function(scope) {
+		return this.Q('sms-delete-conversation').isConnected && this.conversationScope() === scope;
+	},
+
+	conversationButton: function() {
+		var btn = this.Q('sms-delete-conversation');
+		btn.disabled = !!this._conversationDeleting || !this.sel || !this.convs[this.sel];
+	},
+
+	conversationSnapshot: function(peer, scope) {
+		var self = this, page = 1, seen = Object.create(null), ids = [];
+		function step() {
+			if (!self.conversationCurrent(scope)) return Promise.reject(new Error(M.translate('查看卡槽已改变，请重新确认操作')));
+			return conversationList(String(page), scope).then(function(r) {
+				if (!self.conversationCurrent(scope)) throw new Error(M.translate('查看卡槽已改变，请重新确认操作'));
+				if (!r || r.error || r.ok === false || r.ok === 0 || !Array.isArray(r.msgs))
+					throw new Error(r && r.error || M.translate('短信列表读取失败'));
+				var pages = r.pages == null ? 1 : Number(r.pages);
+				if (!Number.isSafeInteger(pages) || pages < 1) throw new Error(M.translate('短信列表读取失败'));
+				r.msgs.forEach(function(m) {
+					if ((m.peer || '?') !== peer || !true) return;
+					var id = String(m.id);
+					if (!/^\d+$/.test(id)) throw new Error(M.translate('短信编号无效'));
+					if (!seen[id]) { seen[id] = true; ids.push(id); }
+				});
+				if (page < pages) { page++; return step(); }
+				return ids;
+			});
+		}
+		return step();
+	},
+
+	delConversation: function() {
+		var self = this, peer = this.sel, scope = this.conversationScope();
+		if (this._conversationDeleting || !peer || !this.convs[peer]) return Promise.resolve();
+		this._conversationDeleting = true;
+		this.conversationButton();
+		var done = 0, total = 0, started = false;
+		return Promise.resolve().then(function() { return self.conversationSnapshot(peer, scope); }).then(function(ids) {
+			total = ids.length;
+			if (!total) { self.note('会话已无可删除的短信。', 'info'); return; }
+			return M.choiceBox('删除整个会话',
+				M.translate('会话') + '：' + peer + '\n' + 'SIM' + (Number(scope) + 1) + '\n' +
+				M.translate('将删除') + ' ' + total + ' ' + M.translate('条短信，删除后不可恢复。'),
+				[ { label: '取消', value: null },
+				  { label: '仅删本地', value: 'local' },
+				  { label: '本地 + SIM', value: 'sim', danger: true } ]).then(function(choice) {
+				if (!choice) return;
+				self.note('正在删除会话…', 'busy');
+				function step() {
+					if (!self.conversationCurrent(scope)) throw new Error(M.translate('查看卡槽已改变，请重新确认操作'));
+					started = true;
+					return conversationDelete(ids[done], choice === 'sim' ? '1' : '0', scope).then(function(r) {
+						if (!r || !(r.ok === true || r.ok === 1))
+							throw new Error(r && r.error || M.translate('删除失败'));
+						if (self.cache) delete self.cache[ids[done]];
+						done++;
+						if (done < total) return step();
+						self.note(M.translate('会话删除完成') + ' · ' + done + ' ' + M.translate('条') +
+							'（' + M.translate(choice === 'sim' ? '本地 + SIM' : '仅删本地') + '）', 'success');
+					});
+				}
+				return step();
+			});
+		}).catch(function(error) {
+			self.note(M.translate('会话删除未完成') + ' · ' + done + '/' + total + '：' + error.message, 'error');
+		}).then(function() {
+			self._conversationDeleting = false;
+			self.conversationButton();
+			if (started && self.Q('sms-delete-conversation').isConnected) {
+				self._sig = null;
+				return self.reload();
+			}
+		});
+	},
+
 	/* 删除走气泡右上角的垃圾桶图标，多选对话框区分「仅本地 / 本地+SIM」 */
 	delMsg: function(id) {
+			if (this._conversationDeleting) return;
 			var self = this;
 			M.choiceBox('删除这条短信', '删除后不可恢复。',
 				[ { label: '取消', value: null },
@@ -172,9 +265,11 @@ return view.extend({
 	/* 聚合池子里的几页，按联系人分组 */
 	reload: function() {
 		var self = this;
+		var seq = this._reloadSeq = (this._reloadSeq || 0) + 1;
 		var all = [], page = 1;
 		var step = function() {
 			return L.resolveDefault(M.callSmsList(page)).then(function(r) {
+				if (seq !== self._reloadSeq) return;
 				r = r || {};
 				if (r.error) {
 					self.Q('sms-convs').innerHTML = '<div class="mud-note">' + M.esc(r.error) + '</div>';
@@ -224,6 +319,9 @@ return view.extend({
 		}
 		var box = this.Q('sms-convs');
 		if (!peers.length) {
+			this.sel = null;
+			this.Q('sms-msgs').textContent = M.translate('暂无短信');
+			this.conversationButton();
 			box.innerHTML = '<div class="mud-note" style="margin:6px">' + M.esc(M.translate('池子是空的：收到/发出的短信会出现在这里，或点「从 SIM 同步」。')) + '</div>';
 			return;
 		}
@@ -240,6 +338,7 @@ return view.extend({
 			el.onclick = function() { self.open(el.getAttribute('data-peer')); };
 		});
 		if (this.sel && this.convs[this.sel]) this.open(this.sel);
+		else { this.sel = null; this.Q('sms-msgs').textContent = M.translate('请选择会话'); this.conversationButton(); }
 	},
 
 	/* 打开会话：渲染气泡，全文按 id 缓存（首取后不再重拉，重绘不再闪预览） */
@@ -247,6 +346,7 @@ return view.extend({
 		var self = this;
 		var keepScroll = this.Q('sms-msgs') ? this.Q('sms-msgs').scrollTop : 0;
 		this.sel = peer;
+		this.conversationButton();
 		this.cache = this.cache || {};
 		this.Q('sms-num').value = peer.replace(/[^+0-9]/g, '');
 		this.Q('sms-convs').querySelectorAll('.mud-conv').forEach(function(el) {
