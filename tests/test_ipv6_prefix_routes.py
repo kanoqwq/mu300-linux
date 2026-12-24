@@ -113,6 +113,54 @@ exit 0''')
             empty = self.sh(shell, self.lib + "\nprefix_hosts ''", stdin=data)
             self.assertEqual((empty.returncode, empty.stdout, empty.stderr), (0, '', ''))
 
+    def test_existing_lan_prefix_route_skips_redundant_replace(self):
+        (self.tmp / 'lan').write_text(
+            '2001:db8::/64 proto boot metric 128 pref medium\n'
+            '2408:1:2:4::/64 metric 128 pref medium\n'
+            'fe80::/64 proto kernel metric 256 pref medium\n'
+        )
+        for shell in self.each_shell():
+            rounds = self.sequence(shell, 'ab', 'ba', 'ab')
+            for calls in rounds:
+                self.assertEqual([c for c in calls if ' route replace ' in c], [])
+
+    def test_missing_wrong_metric_or_gateway_lan_prefix_route_is_repaired(self):
+        (self.tmp / 'lan').write_text(
+            '2001:db8::/64 proto kernel metric 256 pref medium\n'
+            '2408:1:2:4::/64 via fe80::1 metric 128 pref medium\n'
+        )
+        for shell in self.each_shell():
+            calls = self.sequence(shell, 'ab')[0]
+            self.assertEqual([c for c in calls if ' route replace ' in c], [
+                f'ip -6 route replace {A} dev br-lan metric 128',
+                f'ip -6 route replace {B} dev br-lan metric 128',
+            ])
+
+    def test_coexisting_prefixes_only_replace_missing_route(self):
+        (self.tmp / 'lan').write_text('2001:0DB8:0:0::/64 metric 128 pref medium\n')
+        for shell in self.each_shell():
+            calls = self.sequence(shell, 'ab')[0]
+            self.assertEqual([c for c in calls if ' route replace ' in c], [
+                f'ip -6 route replace {B} dev br-lan metric 128',
+            ])
+
+    def test_lan_prefix_routes_normalizes_and_filters_entries(self):
+        data = '\n'.join([
+            '2001:db8::/64 proto boot metric 128 pref medium',
+            '2408:0001:0002:0004::/64 dev br-lan metric 128',
+            '2001:db8::1/64 metric 128',
+            '2001:db8::/64 metric 256',
+            '2001:db8::/64 via fe80::1 metric 128',
+            '2001:db8::1/128 metric 128',
+            'fe80::/64 metric 128',
+            'fd66:1126:7956::/64 metric 128',
+            'unreachable 2001:db8::/64 metric 128',
+        ]) + '\n'
+        for shell in self.each_shell():
+            got = self.sh(shell, self.lib + '\nlan_prefix_routes', stdin=data)
+            self.assertEqual((got.returncode, got.stderr), (0, ''))
+            self.assertEqual(got.stdout.splitlines(), [A, B])
+
     def test_once_exits_without_sleep_or_router_solicitation(self):
         self.inet6.write_text(ROWS['a'] + ROWS['b'])
         self.stub('sleep', 'echo unexpected-sleep >&2; exit 1')

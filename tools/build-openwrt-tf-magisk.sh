@@ -114,7 +114,7 @@ ROOTFS_LIST=$PACKAGE_WORK/rootfs-contents.txt
 tar -tzf "$ROOTFS" > "$ROOTFS_LIST"
 for f in ./usr/lib/unisoc-bluetooth/events.uc ./etc/init.d/unisoc-bluetooth \
     ./usr/share/rpcd/acl.d/unisoc-bluetooth.json ./www/cgi-bin/unisoc-bluetooth-events \
-    ./lib/netifd/proto/mu300cell.sh ./lib/netifd/proto/mu300cell-v6.sh \
+    ./lib/netifd/proto/mu300cell.sh ./lib/netifd/proto/mu300cell-v6.sh ./opt/mu300/bin/ct-flush \
     ./sbin/block ./lib/libblkid-tiny.so ./etc/init.d/fstab ./etc/mu300/block-mount.build-id \
     ./opt/mu300/bin/mu300-atd-io ./opt/mu300/bin/mu300-modemd ./usr/share/ucode/mu300/registration.uc ./usr/share/ucode/mu300/cellparse.uc ./opt/mu300/lib/modemd-service.sh ./opt/mu300/lib/sms-events.sh ./opt/mu300/bin/mu300-sysd ./etc/rc.d/S95mu300-sysd \
     ./opt/mu300/bin/mu300-keys ./opt/mu300/bin/mu300-bt-init ./opt/mu300/bin/mu300-atd ./opt/mu300/bin/mu300-at ./opt/mu300/bin/mobile-data \

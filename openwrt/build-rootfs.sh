@@ -263,7 +263,7 @@ chmod 0755 $R/opt/mu300/bin/mu300-v50-sim
 chmod 0755 $R/opt/mu300/bin/mu300-v50-card-pair
 chmod 0755 $R/opt/mu300/bin/mu300-charge-mode $R/opt/mu300/bin/mu300-modem-coldboot $R/etc/init.d/mu300-charge-mode
 chmod 0755 $R/opt/mu300/bin/openwrt-board-check
-chmod 0755 $R/opt/mu300/bin/ra-deprecate $R/opt/mu300/bin/wcn-reopen
+chmod 0755 $R/opt/mu300/bin/ra-deprecate $R/opt/mu300/bin/wcn-reopen $R/opt/mu300/bin/ct-flush
 chmod 0755 $R/opt/mu300/bin/mu300-user-packages $R/etc/init.d/mu300-user-packages
 [ -s $R/www/luci-static/aurora/main.css ] || { echo "Aurora theme assets missing" >&2; exit 1; }
 for f in www/luci-static/resources/view/aurora/studio.js \

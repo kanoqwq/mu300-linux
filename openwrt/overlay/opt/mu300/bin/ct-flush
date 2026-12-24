@@ -1,0 +1,228 @@
+#!/usr/bin/python3
+"""Flush nf_conntrack entries referencing departed cellular WAN addresses.
+
+Uses the kernel's built-in ctnetlink interface (CONFIG_NF_CT_NETLINK) over
+NETLINK_NETFILTER directly, without requiring the external conntrack CLI.
+Only entries whose original or reply tuple references one of the given
+IPv4/IPv6 addresses are deleted; unrelated LAN and active WAN flows stay intact.
+"""
+import errno
+import ipaddress
+import os
+import socket
+import struct
+import sys
+
+NETLINK_NETFILTER = 12
+NFNL_SUBSYS_CTNETLINK = 1
+IPCTNL_MSG_CT_GET = 1
+IPCTNL_MSG_CT_DELETE = 2
+NFNETLINK_V0 = 0
+
+NLM_F_REQUEST = 0x0001
+NLM_F_ACK = 0x0004
+NLM_F_DUMP = 0x0300
+
+NLMSG_NOOP = 1
+NLMSG_ERROR = 2
+NLMSG_DONE = 3
+
+NLA_TYPE_MASK = 0x3fff
+CTA_TUPLE_ORIG = 1
+CTA_TUPLE_REPLY = 2
+CTA_ID = 12
+CTA_ZONE = 18
+
+CTA_TUPLE_IP = 1
+CTA_IP_V4_SRC = 1
+CTA_IP_V4_DST = 2
+CTA_IP_V6_SRC = 3
+CTA_IP_V6_DST = 4
+
+CT_GET_TYPE = (NFNL_SUBSYS_CTNETLINK << 8) | IPCTNL_MSG_CT_GET
+CT_DEL_TYPE = (NFNL_SUBSYS_CTNETLINK << 8) | IPCTNL_MSG_CT_DELETE
+
+
+def align4(n):
+    return (n + 3) & ~3
+
+
+def parse_targets(args):
+    targets = {socket.AF_INET: set(), socket.AF_INET6: set()}
+    for raw in args:
+        text = raw.split('/', 1)[0].strip()
+        if not text:
+            raise ValueError(f'empty address: {raw!r}')
+        addr = ipaddress.ip_address(text)
+        family = socket.AF_INET if addr.version == 4 else socket.AF_INET6
+        targets[family].add(addr.packed)
+    return targets
+
+
+def build_msg(msg_type, flags, seq, payload):
+    length = 16 + len(payload)
+    return struct.pack('=IHHII', length, msg_type, flags, seq, 0) + payload
+
+
+def iter_messages(data):
+    offset = 0
+    total = len(data)
+    while offset + 16 <= total:
+        length, msg_type, flags, seq, pid = struct.unpack_from('=IHHII', data, offset)
+        if length < 16 or offset + length > total:
+            break
+        yield msg_type, flags, seq, pid, data[offset + 16:offset + length]
+        offset += align4(length)
+
+
+def iter_attrs(buf):
+    offset = 0
+    total = len(buf)
+    while offset + 4 <= total:
+        nla_len, nla_type = struct.unpack_from('=HH', buf, offset)
+        if nla_len < 4 or offset + nla_len > total:
+            break
+        aligned = align4(nla_len)
+        raw = buf[offset:offset + nla_len]
+        if aligned > nla_len:
+            raw += b'\0' * (aligned - nla_len)
+        yield nla_type & NLA_TYPE_MASK, buf[offset + 4:offset + nla_len], raw
+        offset += aligned
+
+
+def tuple_matches(tuple_payload, family, target_set):
+    ip_types = (CTA_IP_V4_SRC, CTA_IP_V4_DST) if family == socket.AF_INET else (CTA_IP_V6_SRC, CTA_IP_V6_DST)
+    ip_len = 4 if family == socket.AF_INET else 16
+    for attr_type, payload, _ in iter_attrs(tuple_payload):
+        if attr_type != CTA_TUPLE_IP:
+            continue
+        for ip_type, ip_bytes, _ in iter_attrs(payload):
+            if ip_type in ip_types and len(ip_bytes) == ip_len and ip_bytes in target_set:
+                return True
+    return False
+
+
+def match_entry(body, family, target_set):
+    if len(body) < 4 or body[0] != family:
+        return None
+    orig_raw = zone_raw = id_raw = None
+    matched = False
+    for attr_type, payload, raw in iter_attrs(body[4:]):
+        if attr_type == CTA_TUPLE_ORIG:
+            orig_raw = raw
+            if not matched and tuple_matches(payload, family, target_set):
+                matched = True
+        elif attr_type == CTA_TUPLE_REPLY:
+            if not matched and tuple_matches(payload, family, target_set):
+                matched = True
+        elif attr_type == CTA_ZONE:
+            zone_raw = raw
+        elif attr_type == CTA_ID:
+            id_raw = raw
+    if not matched or not orig_raw:
+        return None
+    return orig_raw + (zone_raw or b'') + (id_raw or b'')
+
+
+def dump_matching(sock, family, target_set, seq):
+    req = build_msg(CT_GET_TYPE, NLM_F_REQUEST | NLM_F_DUMP, seq,
+                    struct.pack('=BBH', family, NFNETLINK_V0, 0))
+    sock.sendto(req, (0, 0))
+    matches = []
+    while True:
+        data = sock.recv(65536)
+        if not data:
+            break
+        done = False
+        for msg_type, _, msg_seq, _, body in iter_messages(data):
+            if msg_seq != seq:
+                continue
+            if msg_type == NLMSG_NOOP:
+                continue
+            if msg_type == NLMSG_DONE:
+                done = True
+                break
+            if msg_type == NLMSG_ERROR:
+                if len(body) < 4:
+                    raise OSError(errno.EPROTO, 'truncated netlink error')
+                err = struct.unpack_from('=i', body, 0)[0]
+                if err == 0:
+                    done = True
+                    break
+                raise OSError(-err, os.strerror(-err))
+            attrs = match_entry(body, family, target_set)
+            if attrs is not None:
+                matches.append(attrs)
+        if done:
+            break
+    return matches
+
+
+def delete_entry(sock, family, attrs, seq):
+    req = build_msg(CT_DEL_TYPE, NLM_F_REQUEST | NLM_F_ACK, seq,
+                    struct.pack('=BBH', family, NFNETLINK_V0, 0) + attrs)
+    sock.sendto(req, (0, 0))
+    while True:
+        data = sock.recv(65536)
+        if not data:
+            return False
+        for msg_type, _, msg_seq, _, body in iter_messages(data):
+            if msg_seq != seq or msg_type != NLMSG_ERROR:
+                continue
+            if len(body) < 4:
+                raise OSError(errno.EPROTO, 'truncated netlink ack')
+            err = struct.unpack_from('=i', body, 0)[0]
+            if err == 0:
+                return True
+            if -err == errno.ENOENT:
+                return False
+            raise OSError(-err, os.strerror(-err))
+
+
+def flush_addresses(targets, sock_factory=None):
+    create = sock_factory or (lambda: socket.socket(socket.AF_NETLINK, socket.SOCK_RAW, NETLINK_NETFILTER))
+    deleted = 0
+    seq = 1
+    sock = create()
+    try:
+        try:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_RCVBUF, 262144)
+        except OSError:
+            pass
+        sock.settimeout(5.0)
+        sock.bind((0, 0))
+        for family in (socket.AF_INET, socket.AF_INET6):
+            target_set = targets.get(family)
+            if not target_set:
+                continue
+            entries = dump_matching(sock, family, target_set, seq)
+            seq += 1
+            for attrs in entries:
+                if delete_entry(sock, family, attrs, seq):
+                    deleted += 1
+                seq += 1
+    finally:
+        sock.close()
+    return deleted
+
+
+def main(argv=None):
+    args = sys.argv[1:] if argv is None else argv
+    if not args:
+        print('usage: ct-flush ADDR[/PREFIX]...', file=sys.stderr)
+        return 2
+    try:
+        targets = parse_targets(args)
+    except ValueError as exc:
+        print(f'ct-flush: {exc}', file=sys.stderr)
+        return 2
+    try:
+        flush_addresses(targets)
+    except OSError as exc:
+        print(f'ct-flush: {exc}', file=sys.stderr)
+        return 1
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())
