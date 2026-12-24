@@ -1,6 +1,7 @@
 #!/bin/sh
 # Read equipment identities once per boot, through the existing slot-aware AT owner.
-# This background job never enables a radio, changes the data SIM or reads NV.
+# This background job never enables a radio or changes the data SIM. When AT
+# reports no IMEI (empty/all-zero), it falls back to the diag NV value.
 set -u
 umask 077
 dir=${MU300_EQUIPMENT_DIR:-/run/unisoc-modem-equipment}
@@ -27,6 +28,16 @@ for slot in 0 1; do
     esac
     imei=$(MU300_SIM_SLOT=$slot "$at" -t 2 'AT+CGSN' 2>/dev/null | tr -d '\r' |
         awk '/^[0-9]+$/ && length($0)==15 {print; exit}')
+    case "$imei" in
+        ''|000000000000000)
+            diag=$(/opt/mu300/bin/mu300-imei 2>/dev/null |
+                sed -n "s/^IMEI$((slot + 1))://p")
+            case "$diag" in
+                ''|*[!0-9]*) ;;
+                *) [ "${#diag}" != 15 ] || imei=$diag ;;
+            esac
+            ;;
+    esac
     [ -n "$imei" ] || continue
     printf '%s\n' "$imei" > "$dir/imei$slot.new" && mv "$dir/imei$slot.new" "$dir/imei$slot"
 done
