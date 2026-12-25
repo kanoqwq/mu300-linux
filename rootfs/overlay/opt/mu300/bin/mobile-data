@@ -806,7 +806,7 @@ down() {
     # netifd teardown has a separate autostart intent and may be automatic.
     [ "${MU300_NETIFD:-0}" = 1 ] || touch /run/mu300-mobile-data-manual-down
     touch /run/mu300-mobile-data-down   # tells watch not to reconnect
-    led-status offline 2>/dev/null
+    led-status offline 2>/dev/null || true   # cosmetic: must not end the teardown under set -e
     nft delete table ip mu300_nat 2>/dev/null || true
     v6_off
     ip route del default dev "$IFACE" 2>/dev/null || true

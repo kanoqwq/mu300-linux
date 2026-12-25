@@ -128,5 +128,36 @@ up_locked internet
                     self.assertEqual(order.count('AT+CEREG?'),1,order)
                     self.assertLess(order.index('AT+CGPADDR=1'),order.index('AT+CEREG?'))
 
+    def test_failed_lamp_write_does_not_end_the_teardown(self):
+        """down() sets the lamp to offline first. Under set -e a led-status that failed, or is not on PATH (the Ubuntu
+        image), ended it before the routes, the address and the context were taken down."""
+        source=(BIN/'mobile-data').read_text()
+        functions=source[source.index('v6_lan_down() {'):source.index('\n# Make sure the radio is on')]
+        functions+=source[source.index('down() {'):source.index('\nsim_reset() {')]
+        functions=functions.replace('/run/mu300-mobile-data-down',str(self.tmp/'down'))
+        functions=functions.replace('/run/mu300-mobile-data-manual-down',str(self.tmp/'manual-down'))
+        functions=functions.replace('/proc/sys/',str(self.tmp/'sys')+'/')
+        self.stub('ip','echo "ip $*" >> "$STUBLOG/calls"')
+        self.stub('nft','echo "nft $*" >> "$STUBLOG/calls"')
+        self.stub('systemctl','echo running')
+        for status in (0,1,127):
+            with self.subTest(status=status):
+                self.stub('led-status',f'echo "led $*" >> "$STUBLOG/calls"; exit {status}')
+                (self.tmp/'calls').unlink(missing_ok=True)
+                r=self.sh(['bash'],functions+'''
+set -euo pipefail
+CID=1; IFACE=sipa_eth8; LAN6="$STUBLOG/lan6"; UPLOCK="$STUBLOG/up.owner"
+tty_setup() { :; }
+at() { echo "at $1" >> "$STUBLOG/calls"; echo OK; }
+down
+''')
+                self.assertEqual(r.returncode,0,r.stderr)
+                calls=(self.tmp/'calls').read_text().splitlines()
+                self.assertEqual(calls[0],'led offline')
+                for step in ('nft delete table ip mu300_nat','ip -6 route del default dev sipa_eth8',
+                             'ip route del default dev sipa_eth8','ip addr flush dev sipa_eth8',
+                             'ip link set sipa_eth8 down','at AT+CGACT=0,1'):
+                    self.assertIn(step,calls)
+
 
 if __name__=='__main__': unittest.main()
