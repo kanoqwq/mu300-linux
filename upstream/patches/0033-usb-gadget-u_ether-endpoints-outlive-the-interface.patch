@@ -1,0 +1,81 @@
+usb: gadget: u_ether: keep the endpoints when the interface goes down
+
+eth_stop() disables both bulk endpoints and, as the host still uses them, enables them again at once. "At once" is two
+milliseconds on DWC3 (it waits for the End Transfer command), and a host that has a read pending on the IN endpoint gets
+no answer in that time. It takes this for a broken endpoint and clears it, and DWC3 answers CLEAR_FEATURE(ENDPOINT_HALT)
+for a disabled endpoint with a STALL. Windows' UsbNcm never reads the endpoint again: the device goes on receiving, all
+it sends stays queued, and only a replug or a new bind of the gadget helps. Seen on a UMS9620 device (6.18.71, NCM,
+Windows 11) with dwc3 tracing on, whenever usb0 went down and up while the host was connected.
+
+  ep1in: dwc3_gadget_ep_disable
+  ep1in: End Transfer ... ep1out: End Transfer                    (1 ms each)
+  dwc3_ctrl_req: Clear Endpoint Feature(Halt ep1in)  -> ep0out: Set Stall
+  ep1in: dwc3_gadget_ep_enable                                    (every later IN transfer stays unread)
+
+The endpoints belong to gether_connect() and gether_disconnect(), which follow the host's alternate setting. The
+interface needs neither the gap nor an empty queue: a packet in flight completes when the host reads it, and
+rx_complete() keeps the requests of an interface that is down on rx_reqs, where eth_start() finds them. The comment that
+goes away had that as its own second choice.
+
+As requests can now be in flight across a stop and a start, eth_start() no longer sets their count to zero, and it opens
+the queue only when there is a request left to send with.
+
+One file for every kernel: 6.18.68 and 7.3.9 turned DBG() into netdev_dbg(), so the hunks stop short of the debug lines.
+
+--- a/drivers/usb/gadget/function/u_ether.c
++++ b/drivers/usb/gadget/function/u_ether.c
+@@ -608,9 +608,12 @@ static void eth_start(struct eth_dev *dev, gfp_t gfp_flags)
+ 	/* fill the rx queue */
+ 	rx_fill(dev, gfp_flags);
+ 
+-	/* and open the tx floodgates */
+-	atomic_set(&dev->tx_qlen, 0);
+-	netif_wake_queue(dev->net);
++	/* and open the tx floodgates, unless what was sent before the interface
++	 * went down still holds every request: its completion opens them then
++	 */
++	guard(spinlock_irqsave)(&dev->req_lock);
++	if (!list_empty(&dev->tx_reqs))
++		netif_wake_queue(dev->net);
+ }
+ 
+ static int eth_open(struct net_device *net)
+@@ -646,25 +649,14 @@ static int eth_stop(struct net_device *net)
+ 
+-	/* ensure there are no more active requests */
+ 	spin_lock_irqsave(&dev->lock, flags);
+ 	if (dev->port_usb) {
+ 		struct gether	*link = dev->port_usb;
+-		const struct usb_endpoint_descriptor *in;
+-		const struct usb_endpoint_descriptor *out;
+ 
+ 		if (link->close)
+ 			link->close(link);
+ 
+-		/* NOTE:  we have no abort-queue primitive we could use
+-		 * to cancel all pending I/O.  Instead, we disable then
+-		 * reenable the endpoints ... this idiom may leave toggle
+-		 * wrong, but that's a self-correcting error.
+-		 *
+-		 * REVISIT:  we *COULD* just let the transfers complete at
+-		 * their own pace; the network stack can handle old packets.
+-		 * For the moment we leave this here, since it works.
+-		 */
+-		in = link->in_ep->desc;
+-		out = link->out_ep->desc;
+-		usb_ep_disable(link->in_ep);
+-		usb_ep_disable(link->out_ep);
++		/* The endpoints stay as they are: the host enabled them, reads
++		 * and writes them until gether_disconnect(), and takes a gap for
++		 * a broken endpoint.  What it still sends is dropped, and the
++		 * requests wait on rx_reqs for eth_start().
++		 */
+ 		if (netif_carrier_ok(net)) {
+@@ -672,7 +664,3 @@ static int eth_stop(struct net_device *net)
+-			link->in_ep->desc = in;
+-			link->out_ep->desc = out;
+-			usb_ep_enable(link->in_ep);
+-			usb_ep_enable(link->out_ep);
+ 		}
+ 	}
+ 	spin_unlock_irqrestore(&dev->lock, flags);
