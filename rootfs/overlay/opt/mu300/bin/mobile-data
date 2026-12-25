@@ -759,16 +759,9 @@ up_locked() {
     fi
     # Select the steady network colour before returning to netifd. Previously
     # this lived after the return, so every OpenWrt connection stayed forever
-    # in the earlier "modem" blink state.
-    if [ "$DEVICE" = u30air ]; then
-        led_up
-    else
-        act=$(at 'AT+CEREG?' 2>/dev/null | grep '+CEREG:' | head -1 | awk -F',' '{print $NF}' | tr -d '" ')
-        case "$act" in
-            11|12|13|15) led-status online-5g 2>/dev/null || true ;;
-            *)           led-status online-4g 2>/dev/null || true ;;
-        esac
-    fi
+    # in the earlier "modem" blink state. The lamp is cosmetic: a status read
+    # that fails must not end up() here, before the lines netifd reads.
+    led_up
     if [ "${MU300_NETIFD:-0}" = 1 ]; then
         # OpenWrt: netifd (proto mu300cell) configures the address, routes, DNS and firewall itself
         printf 'IFACE=%s\nIP=%s\nPREFIX=%s\nDNS1=%s\nDNS2=%s\nIID6=%s\nPDP_TYPE=%s\n' "$IFACE" "$ip4" "$prefix" "$dns1" "$dns2" "$iid" "${MU300_PDP_TYPE:-IP}"
