@@ -88,13 +88,29 @@ def main():
             # after switching must not show/save the previous card's form.
             page.evaluate('fail=true;v.refresh()')
             assert page.locator('#mud-tr-plan_name').input_value()=='Plan 0'
+            # Missing statistics are unknown, even if the form is still populated.
+            assert page.locator('#mud-tr-plan-name').inner_text()=='--'
+            assert page.locator('#mud-tr-remaining').inner_text()=='--'
+            assert page.locator('#mud-tr-quota').inner_text().endswith('--')
+            assert page.locator('#mud-tr-daily').inner_text().endswith('--')
             page.evaluate("setSlot('1');v.refresh()")
             assert page.locator('#mud-tr-plan_name').input_value()==''
+            assert page.locator('#mud-tr-remaining').inner_text()=='--'
             count=page.evaluate("calls.filter(c=>c.method==='traffic_set').length")
             page.locator('#mud-tr-save').click()
             assert page.evaluate("calls.filter(c=>c.method==='traffic_set').length")==count
             page.evaluate('fail=false;v.refresh()')
             assert page.locator('#mud-tr-plan_name').input_value()=='SIM1 edited'
+            # Only a zero limit is unlimited. A depleted plan has zero bytes left.
+            assert page.locator('#mud-tr-plan-name').inner_text()=='SIM1 edited'
+            page.evaluate('Object.assign(plans[1].status,{monthly_limit:0,daily_limit:0,remaining:null});v.refresh()')
+            assert page.locator('#mud-tr-remaining').inner_text()=='不限量'
+            assert page.locator('#mud-tr-quota').inner_text().endswith('不限量')
+            assert page.locator('#mud-tr-daily').inner_text().endswith('不限量')
+            page.evaluate('Object.assign(plans[1].status,{monthly_limit:1e9,daily_limit:5e8,cycle_used:1e9,remaining:0});v.refresh()')
+            assert page.locator('#mud-tr-remaining').inner_text()=='0 B'
+            assert page.locator('#mud-tr-quota').inner_text().endswith('1 GB')
+            assert page.locator('#mud-tr-daily').inner_text().endswith('500 MB')
             # Follow the real data SIM through the common module's RPC. A
             # hardware change without a form refresh cannot save stale inputs.
             page.evaluate("hardwareSlot=0;setSlot('auto');M.resolveSelectedSlot().then(()=>v.refresh())")

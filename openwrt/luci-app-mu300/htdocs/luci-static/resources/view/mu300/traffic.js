@@ -115,16 +115,17 @@ return view.extend({
 	},
 	paint: function() {
 		var d = this.data, s = d.status || {}, c = d.config || {}, self = this;
+		var unlimited = M.translate('不限量');
 		this._csv.update(d); this._controls.update(d);
 		this.q('today').textContent = formatUsage(s.today_used); this.q('month').textContent = formatUsage(s.month_used);
 		this.q('cycle').textContent = formatUsage(s.cycle_used);
-		this.q('remaining').textContent = s.remaining == null ? M.translate('不限量') : formatUsage(s.remaining);
+		this.q('remaining').textContent = s.monthly_limit === 0 ? unlimited : formatUsage(s.remaining);
 		this.q('today-detail').textContent = M.translate('下行') + ' ' + formatUsage(s.today && s.today.rx) + ' / ' + M.translate('上行') + ' ' + formatUsage(s.today && s.today.tx);
 		this.q('cycle-date').textContent = s.cycle_start || '--';
-		this.q('plan-name').textContent = c.plan_name || M.translate('未设置套餐名称');
-		this.q('quota').textContent = M.translate('每周期额度：') + (s.monthly_limit ? formatUsage(s.monthly_limit) : M.translate('不限量'));
+		this.q('plan-name').textContent = d.config ? (c.plan_name || M.translate('未设置套餐名称')) : '--';
+		this.q('quota').textContent = M.translate('每周期额度：') + (s.monthly_limit === 0 ? unlimited : formatUsage(s.monthly_limit));
 		this.q('reset').textContent = M.translate('下次重置：') + (s.cycle_end || '--');
-		this.q('daily').textContent = M.translate('每日参考额度：') + (s.daily_limit ? formatUsage(s.daily_limit) : M.translate('不限量'));
+		this.q('daily').textContent = M.translate('每日参考额度：') + (s.daily_limit === 0 ? unlimited : formatUsage(s.daily_limit));
 		this.q('updated').textContent = (s.device || '--') + ' · ' + M.translate('更新于：') + (s.updated_at ? new Date(s.updated_at * 1000).toLocaleTimeString() : '--');
 		this.q('meter').style.width = (s.monthly_limit ? Math.min(100, 100 * s.cycle_used / s.monthly_limit) : 0) + '%';
 		this.q('meter').style.background = s.over_limit ? 'var(--danger,#d45)' : 'var(--brand,#2f7bf6)';
