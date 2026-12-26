@@ -82,7 +82,7 @@ U30 Air 的电池、灯和 PD 功能按机型隔离，不套用到无电池的 F
 - [U30 Air 网页充电管理](U30AIR-WEB-CHARGING-20261016.zh-CN.md)
 - [上游核对、采用项与未采用项](UPSTREAM-AUDIT-20261016.zh-CN.md)
 - [新机型适配清单](NEW-DEVICE-STOCK-ADAPTATION.zh-CN.md)
-- [安装器验证记录](../installer/VERIFICATION.md)
+- [安装器验证记录](https://github.com/kanoqwq/openwrt-tools/blob/e59c3f3bc4341fbbe45cf1529031d35c0a5e3c25/VERIFICATION.md)
 
 ## 补齐 macOS 安装器
 
