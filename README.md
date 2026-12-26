@@ -131,7 +131,7 @@ python3 tools/build-release.py package --profiles all
 
 - [更新记录](CHANGELOG.md)
 - [本地构建与打包](docs/LOCAL-BUILD.zh-CN.md) · [内核与系统构建](docs/BUILD.md)
-- [安装工具使用指南](installer/GUIDE.md) · [安装方式与技术说明](desktop/README.md)
+- [安装工具使用指南](https://github.com/kanoqwq/openwrt-tools/blob/e59c3f3bc4341fbbe45cf1529031d35c0a5e3c25/GUIDE.md) · [安装方式与技术说明](desktop/README.md)
 - [V50 硬件适配](docs/V50-MU3351-20261014.zh-CN.md)
 - [U30 Air 硬件适配](docs/U30AIR-UPSTREAM-20261015.zh-CN.md)
 - [新机型适配与原厂行为核对](docs/NEW-DEVICE-STOCK-ADAPTATION.zh-CN.md)
