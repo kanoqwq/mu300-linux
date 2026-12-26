@@ -26,8 +26,9 @@ def main():
         page.set_content('<html><head></head><body><main id="app"></main></body></html>')
         page.evaluate('''([common, refresh, home]) => {
             window.calls = {status:0,rates:0};
-            const L = {env:{lang:'en'},resolveDefault:(p,d)=>Promise.resolve(p).catch(()=>d)};
+            const L = {env:{lang:'en'},url:(...p)=>'/cgi-bin/luci/'+p.join('/'),resolveDefault:(p,d)=>Promise.resolve(p).catch(()=>d)};
             const rpc = {declare:spec=>()=>{
+                if (spec.method==='sim_get') return Promise.resolve({slots:1,actual_sim:0});
                 if (spec.method==='status') { calls.status++; return Promise.resolve({info:{ts:1,host:'test'},cell:null}); }
                 if (spec.method==='rates') { calls.rates++; return Promise.resolve({available:true,device:'cell0',ifindex:1,boot_id:'a',ts:performance.now()/1000,rx:calls.rates*1000,tx:calls.rates*500}); }
                 return Promise.resolve({});
@@ -35,7 +36,9 @@ def main():
             const base={extend:x=>x};
             const M=new Function('rpc','baseclass','L',common)(rpc,base,L); M.watchSms=()=>{};
             const R=new Function('baseclass',refresh)(base);
-            const view=new Function('view','uci','R','M','L',home)(base,{load:()=>Promise.resolve(),get:()=>2},R,M,L);
+            const SimPin={notice:()=>({observe(){},dispose(){}})};
+            const view=new Function('view','uci','R','M','L','Boot','SimPin',home)(
+                base,{load:()=>Promise.resolve(),get:()=>2},R,M,L,{bind(){}},SimPin);
             document.querySelector('#app').appendChild(view.render());
         }''', [common, (RES / 'mu300/refresh.js').read_text(encoding='utf-8'),
                (RES / 'view/mu300/home.js').read_text(encoding='utf-8')])
@@ -59,7 +62,8 @@ def main():
                         page.add_style_tag(content=f'html{{{variables}}}body{{margin:0;padding:12px;background:{background};font-family:sans-serif}}main{{max-width:1050px;margin:auto;min-width:0}}')
                         page.evaluate('''([common, sms, lang]) => {
                             const L = { env:{lang}, resource:s => 'https://offline.invalid/' + s };
-                            const M = new Function('rpc','baseclass','L',common)({declare:()=>()=>{}},{extend:x=>x},L);
+                            const rpc = {declare:spec=>()=>Promise.resolve(spec.method==='sim_get' ? {slots:1,actual_sim:0} : {})};
+                            const M = new Function('rpc','baseclass','L',common)(rpc,{extend:x=>x},L);
                             M.watchSms = () => {};
                             const E = (tag, attrs) => {const e=document.createElement(tag);Object.entries(attrs).forEach(([k,v])=>e.setAttribute(k,v));return e;};
                             const view = new Function('view','M','E','L',sms)({extend:x=>x},M,E,L);
