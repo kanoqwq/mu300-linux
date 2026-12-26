@@ -27,6 +27,7 @@ def main():
                     caps:{nr:'1,5,6,8,28,41,78',lte:'1,3'},write_caps:{nr:'1,5,8,28,41,78',lte:'1,3'}};
                 const rpc={declare:o=>(...args)=>{
                     calls.push([o.method,args]);
+                    if(o.method==='sim_get') return Promise.resolve({slots:1,actual_sim:0});
                     if(o.method==='lock_get') {
                         if(first) {first=false;return new Promise(r=>window.deliverCaps=r);}
                         if(window.holdRefresh) return new Promise(r=>window.deliverRefresh=r);
@@ -39,13 +40,15 @@ def main():
                 const M=new Function('rpc','baseclass','L',common)(rpc,base,L);
                 M.watchSms=()=>{}; M.confirmBox=()=>Promise.resolve(true);
                 window.M=M;
-                window.view=new Function('view','M','L','R','AutoMode',locks)(base,M,L,{poll:()=>()=>{}},{attach:()=>({update(){},reload(){}})});
+                window.view=new Function('view','M','L','R','AutoMode','Roaming',locks)(
+                    base,M,L,{poll:()=>()=>{}},{attach:()=>({update(){},reload(){}})},{mount:()=>({dispose(){}})});
                 document.querySelector('#app').appendChild(view.render());
             }''', [(RES/'mu300/common.js').read_text(encoding='utf-8'),
                    (RES/'view/mu300/locks.js').read_text(encoding='utf-8'), lang])
             assert page.locator('#mud-lock-nr-apply').is_disabled()
             assert page.locator('#mud-lock-lte-apply').is_disabled()
             assert page.locator('#mud-lock-nr .mud-chip').count() == 0
+            page.wait_for_function('!!window.deliverCaps')
             page.evaluate('deliverCaps(state)')
             page.wait_for_function("!document.querySelector('#mud-lock-nr-apply').disabled")
             assert page.locator('#mud-lock-nr [data-b="6"]').count() == 0
