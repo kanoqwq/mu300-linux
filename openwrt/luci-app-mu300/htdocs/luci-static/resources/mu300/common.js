@@ -122,8 +122,16 @@ function simSelector(root, layout) {
         }
         update(info);simSelectorUpdate=update;
         var body=document.createElement('div');body.className='mud-sim-options';
-        var note=document.createElement('p');note.className='mud-note';
-        note.textContent=translate('仅切换查看与控制对象，不切换上网卡。');
+        var note=document.createElement(anchor?'div':'p');note.className=anchor?'mud-note mud-sim-hint':'mud-note';
+        if (anchor) {
+            var hint=document.createElement('span'), settings=document.createElement('a');
+            hint.textContent=translate('此选项不会切卡');
+            settings.textContent=translate('点我去切卡');
+            settings.href=L.url('admin/modem/sim');
+            note.append(hint,settings);
+        } else {
+            note.textContent=translate('仅切换查看与控制对象，不切换上网卡。');
+        }
         body.append(label,note);panel.append(summary,body);
         if(anchor)anchor.appendChild(panel);else root.prepend(panel);
         select.onchange=function() {if(selectViewedSlot(select.value))location.reload();else select.value=viewChoice();};
@@ -735,6 +743,8 @@ var DASH_I18N = {
 	"温控配置回读不一致": ["Thermal settings did not match readback", "Sıcaklık ayarları geri okumayla eşleşmedi"],
 	"无法读取 CPU 启动基线": ["Could not read CPU boot baseline", "CPU başlangıç ayarları okunamadı"],
 	"无法保存 CPU 启动基线": ["Could not save CPU boot baseline", "CPU başlangıç ayarları kaydedilemedi"],
+	'此选项不会切卡': ['This option keeps your data SIM', 'Bu seçenek veri SIM kartını değiştirmez'],
+	'点我去切卡': ['Switch data SIM', 'Veri SIM kartını değiştir'],
 	'SIM 卡管理': ['SIM management', 'SIM yönetimi'],
 	'切换上网卡后，看板、锁定和 AT 的查看卡槽会同步；仍可手动查看另一张卡。': ['Switching the data SIM also updates the SIM viewed by the dashboard, network locks and AT terminal. You can still view the other SIM manually.', 'Veri SIM kartı değiştirildiğinde panel, ağ kilitleri ve AT terminalinde görüntülenen SIM de güncellenir. Diğer SIM kartını yine elle görüntüleyebilirsiniz.'],
 	'切换上网卡': ['Switch data SIM', 'Veri SIM kartını değiştir'],
@@ -1806,6 +1816,8 @@ html.mud-bootstrap-theme{--surface:var(--background-color-high);--surface-sunken
 .mud-sim-select-label{display:flex;flex-direction:column;gap:8px;font-weight:600}
 .mud-sim-select-label select{width:100%;min-height:36px}
 .mud-sim-options>.mud-note{margin:12px 0 0;font-size:.78rem}
+.mud-sim-hint{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 10px;width:100%;color:var(--text-muted,#787d85);font-size:.75rem}
+.mud-sim-hint a{margin-inline-start:auto;white-space:nowrap;color:var(--brand,var(--primary,#2f7bf6));text-decoration:underline;text-underline-offset:.15em}
 .mud-hero{position:relative}
 .mud-hero-meta{display:flex;align-items:center;flex-wrap:wrap;gap:5px}
 .mud-sim-hero{position:relative;display:inline-block;margin-left:7px;font-size:.74rem;line-height:1.3;z-index:10}
