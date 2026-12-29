@@ -1,6 +1,7 @@
 # 本地构建与打包规范
 
 本机 Agent 的完整操作指南见 [AGENT-BUILD.zh-CN.md](AGENT-BUILD.zh-CN.md)。
+用 GitHub Actions 触发同一套组包流程见 [Actions 出包指南](ACTIONS-BUILD.zh-CN.md)。
 Windows/固件在本机完成；Apple Silicon App 可按用户授权使用上游 macOS CI 原生重编，下载后仍须通过源码指纹校验。
 
 本仓库维护分支为 `minikano-openwrt-feats`。不变更上游、分支及提交历史。
