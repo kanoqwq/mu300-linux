@@ -12,6 +12,11 @@ disk=$(mu300_storage_disk) || exit 0
 node=$(mu300_storage_part "$bootpart" "$disk") || exit 0
 BOOTDEV=/dev/$node
 [ -b "$BOOTDEV" ] || exit 0
+# Open the partition once, here. After preinit procd mounts an empty /dev and fills it device by device; a dd to the
+# path in that moment creates a regular file, which hides the partition until the next reboot. The descriptor stays on
+# the partition whatever happens to /dev. (Read-only, so that this line cannot create a file either: dd opens the
+# partition through it for writing. "command": a plain exec that fails ends a POSIX shell before the ||.)
+command exec 5<"$BOOTDEV" || exit 0
 # --- cpus begin
 # The little cluster (FINDINGS 208): a round reads the kernel's whole log, which is work that woke an A76 every few
 # seconds of the boot's first minutes. This runs from preinit, before mu300-cpu puts procd's services on the little
@@ -49,7 +54,7 @@ while [ "$(cut -d. -f1 /proc/uptime)" -lt "$end" ]; do
     # older bytes left after it do no harm.
     blocks=$(( ($(wc -c < /run/mu300-early.txt) + 4095) / 4096 ))
     [ "$blocks" -gt 2048 ] && blocks=2048
-    dd if=/run/mu300-early.txt of="$BOOTDEV" bs=4096 seek=12288 count="$blocks" conv=notrunc 2>/dev/null
+    dd if=/run/mu300-early.txt of=/proc/self/fd/5 bs=4096 seek=12288 count="$blocks" conv=notrunc 2>/dev/null
     sync
     # every 2 s for the first minute and a half, where the intermittent early hangs have happened; a 10 s gap
     # left a single snapshot of a boot that died between 11 and 21 s
