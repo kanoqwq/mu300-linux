@@ -159,7 +159,9 @@ proto_mu300cell_setup() {
 
 proto_mu300cell_renew() {
 	# Standard netifd renew: ask the existing event monitor to re-read the
-	# bearer. It updates in place; it does not cycle CGACT or restart the link.
+	# bearer. DNS, a prefix or an address the kernel lost are updated in place;
+	# a replaced IPv4 address makes the monitor exit, and netifd sets the bearer
+	# up again (dikeckaan/mu300-linux#573).
 	local sigusr1="$(kill -l SIGUSR1)"
 	[ -n "$sigusr1" ] && proto_kill_command "$1" "$sigusr1"
 }
