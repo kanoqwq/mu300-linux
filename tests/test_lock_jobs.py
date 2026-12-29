@@ -57,7 +57,7 @@ if cmd in ('AT+SPFORCEFRQ=12,3','AT+SPFORCEFRQ=16,3'):
 if s.get('reject'): print('+CME ERROR: 3'); sys.exit(0)
 if s.get('reject_restart') and cmd.startswith('AT+SFUN='): print('ERROR'); sys.exit(0)
 for prefix,key in [('AT+SPTESTMODE=','tm'),('AT+SP5GRAN=','gran'),('AT+SPENDC=','endc'),
- ('AT+CAVIMS=','volte'),('AT+SP5GCMDS="set nr param",45,','vonr'),
+ ('AT+CAVIMS=','volte'),('AT+SP5GCMDS="set nr param",34,','vonr'),
  ('AT+SPLBAND=1,','lte'),('AT+SPLBAND=2,','nr')]:
  if cmd.startswith(prefix) and not s.get('ignore'): s[key]=cmd[len(prefix):]
 if cmd.startswith('AT+SPTESTMODE=') and s.get('corrupt_mode_fields'): s['tm']=s['tm'].split(',')[0]+',134,0'
