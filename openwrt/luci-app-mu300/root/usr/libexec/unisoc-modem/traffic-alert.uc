@@ -75,7 +75,10 @@ export function attach(bus,name,status,active) {
         if (object.subscribed()) {
             if (!lease_active) {lease.set(30000);lease_active=true;}
             changed();
-        } else {notify.cancel();lease.cancel();lease_active=false;}
+        } else {
+            // cancel() frees the callback; these timers must remain reusable.
+            notify.set(-1);lease.set(-1);lease_active=false;
+        }
     }
     function publish() { object=bus.publish(name+'-alerts',{get:{call:snapshot}},subscriptions); }
     lease=uloop.timer(-1,()=>{

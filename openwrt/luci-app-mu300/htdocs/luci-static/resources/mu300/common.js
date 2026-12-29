@@ -1311,6 +1311,8 @@ var DASH_I18N = {
 	"会话删除完成": ["Conversation deleted", "Konuşma silindi"],
 	"会话删除未完成": ["Conversation deletion incomplete", "Konuşma silme tamamlanamadı"],
 	"请选择会话": ["Select a conversation", "Bir konuşma seçin"],
+	"项目仓库": ["Repository", "Proje deposu"],
+	"功能设计": ["Feature design", "İşlev tasarımı"],
 	'删除这条短信': ['Delete this SMS', 'Bu SMS’i sil'],
 	'删除后不可恢复': ['Deletion cannot be undone', 'Silme işlemi geri alınamaz'],
 	'仅删本地': ['Local only', 'Yalnızca yerel'],
@@ -1787,6 +1789,12 @@ function fmtUptime(s) {
 
 /* ------------------------------------------------------------------ 样式 */
 var CSS = `
+.mud .mud-home-credit{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:8px;margin:20px 0 12px;font-size:.75rem;color:var(--text-muted,var(--text-light,#777))}
+.mud .mud-home-credit .mud-author-link{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid var(--hairline,var(--border,#ddd));border-radius:999px;background:var(--surface,var(--background,#fff));color:var(--text,var(--text-color-high,#222));font-size:.75rem;font-weight:600;line-height:1.2;text-decoration:none;transition:color .15s,border-color .15s}
+.mud .mud-home-credit .mud-author-label{font-weight:400;color:var(--text-muted,var(--text-light,#777));margin-right:2px}
+.mud .mud-home-credit .mud-author-link svg{flex:0 0 auto;opacity:.85}
+.mud .mud-home-credit .mud-author-link:hover{color:var(--brand,var(--primary,#2f7bf6));border-color:var(--brand,var(--primary,#2f7bf6));text-decoration:none}
+.mud .mud-home-credit .mud-author-link:focus-visible{outline:2px solid var(--brand,var(--primary,#2f7bf6));outline-offset:3px}
 .mud .mud-home-heading{display:flex;align-items:center;gap:8px;min-width:0}
 .mud .mud-home-heading::before{flex-shrink:0;margin-right:0}
 .mud-home-heading .mud-heading-label{flex:1 1 auto;min-width:0}

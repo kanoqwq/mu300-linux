@@ -88,13 +88,34 @@ def main():
             # after switching must not show/save the previous card's form.
             page.evaluate('fail=true;v.refresh()')
             assert page.locator('#mud-tr-plan_name').input_value()=='Plan 0'
+            assert page.evaluate('v.data.status.today_used')==100
+            assert '暂不可用' in page.locator('#mud-tr-warning').inner_text()
             page.evaluate("setSlot('1');v.refresh()")
             assert page.locator('#mud-tr-plan_name').input_value()==''
             count=page.evaluate("calls.filter(c=>c.method==='traffic_set').length")
-            page.locator('#mud-tr-save').click()
+            assert page.locator('#mud-tr-save').is_disabled()
+            page.evaluate("v.q('save').onclick()")
             assert page.evaluate("calls.filter(c=>c.method==='traffic_set').length")==count
             page.evaluate('fail=false;v.refresh()')
             assert page.locator('#mud-tr-plan_name').input_value()=='SIM1 edited'
+            assert not page.locator('#mud-tr-save').is_disabled()
+            # Error objects must preserve the current card's accepted counters
+            # and unsaved edits just like rejected RPC calls.
+            page.locator('#mud-tr-plan_name').fill('keep edit')
+            page.evaluate("v.accept({error:'traffic_unavailable'},'1')")
+            assert page.locator('#mud-tr-plan_name').input_value()=='keep edit'
+            assert page.evaluate('v.data.status.today_used')==0
+            page.evaluate("v.accept({},'1')")
+            assert page.locator('#mud-tr-plan_name').input_value()=='keep edit'
+            # No initial response: no editable defaults can be saved.
+            page.evaluate("v.unload();document.body.replaceChildren(v.render({error:'traffic_unavailable'}))")
+            assert page.locator('#mud-tr-save').is_disabled()
+            assert page.locator('#mud-tr-clear').is_disabled()
+            assert page.locator('#mud-tr-remaining').inner_text()=='--'
+            page.evaluate("fail=true;v.refresh();v.q('save').onclick()")
+            assert page.evaluate("calls.filter(c=>c.method==='traffic_set').length")==count
+            page.evaluate('fail=false;v.refresh()')
+            assert not page.locator('#mud-tr-save').is_disabled()
             # Follow the real data SIM through the common module's RPC. A
             # hardware change without a form refresh cannot save stale inputs.
             page.evaluate("hardwareSlot=0;setSlot('auto');M.resolveSelectedSlot().then(()=>v.refresh())")
