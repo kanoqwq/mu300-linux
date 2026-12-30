@@ -138,6 +138,19 @@ class PayloadManifest(unittest.TestCase):
                     digest, name = line.split()
                     self.assertEqual(digest, hashlib.sha256((root / name).read_bytes()).hexdigest())
 
+    def test_generic_package_rejects_donor_files(self):
+        spec = importlib.util.spec_from_file_location('tf_manifest', TOOLS / 'tf-payload-manifest.py')
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        for path in ('opt/mu300/android/dev-properties/properties_serial',
+                     'lib/firmware/bt_configure_pskey.ini'):
+            with self.subTest(path=path), tempfile.TemporaryDirectory() as folder:
+                root = Path(folder)
+                with tarfile.open(root/'mu300-openwrt.tar.gz', 'w:gz') as archive:
+                    archive.addfile(tarfile.TarInfo(path))
+                with self.assertRaisesRegex(ValueError, 'contains a device runtime file'):
+                    module.manifest(root, generic_device_runtime=True)
+
     def test_existing_built_rootfs_is_compatible(self):
         rootfs = TOP / 'openwrt/mu300-openwrt-tf-7.2-rootfs.tar.gz'
         if not rootfs.exists(): self.skipTest('no local built rootfs')
@@ -240,7 +253,7 @@ class InitBounds(unittest.TestCase):
             (root / 'size').write_text('61079552')
             (p / 'start').write_text('2048')
             (p / 'size').write_text(str(61075456 - 2048))
-            functions = functions.replace('/sys/block/mmcblk0', str(root))
+            functions = 'internal_disk=mmcblk0\n' + functions.replace('/sys/block/mmcblk0', str(root))
             for offset, good in [(31272730624, False), (27762098176, False), (61075456 * 512, True), (-1, False)]:
                 r = run_shell(functions + '\nroot_region_valid "$1"', offset)
                 self.assertEqual(r.returncode == 0, good, r.stdout + r.stderr)

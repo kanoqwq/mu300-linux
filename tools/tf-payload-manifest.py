@@ -1,13 +1,19 @@
 #!/usr/bin/env python3
 """Validate a TF payload at packaging time; emit size/inode and integrity data."""
+import argparse
 import hashlib
 import posixpath
-import sys
 import tarfile
 from pathlib import Path
 
 
-def manifest(stage):
+DEVICE_FIRMWARE = {
+    'wcnmodem.bin', 'gnssmodem.bin', 'wifi_board_config.ini', 'wifi_board_config_ab.ini',
+    'bt_configure_pskey.ini', 'bt_configure_rf.ini',
+}
+
+
+def manifest(stage, *, generic_device_runtime=False):
     stage = Path(stage)
     members = {}
     kib = 0
@@ -16,6 +22,10 @@ def manifest(stage):
             name = posixpath.normpath(m.name)
             if name.startswith('/') or name == '..' or name.startswith('../'):
                 raise ValueError(f'unsafe archive path: {m.name}')
+            if generic_device_runtime and (
+                    name == 'opt/mu300/android' or name.startswith('opt/mu300/android/') or
+                    name.startswith('lib/firmware/') and posixpath.basename(name) in DEVICE_FIRMWARE):
+                raise ValueError(f'generic firmware contains a device runtime file: {name}')
             # Do not extract through a parent symlink, whatever archive order.
             members[name] = m
             kib += ((m.size + 4095) // 4096) * 4 if m.isfile() else 4
@@ -54,4 +64,8 @@ def manifest(stage):
 
 
 if __name__ == '__main__':
-    manifest(sys.argv[1])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('stage', type=Path)
+    parser.add_argument('--generic-device-runtime', action='store_true')
+    args = parser.parse_args()
+    manifest(args.stage, generic_device_runtime=args.generic_device_runtime)

@@ -123,16 +123,23 @@ def installer_artifact(platform):
     return Path(os.environ.get(variable, str(TOP / 'installer/artifacts' / directory)))
 
 
-def input_check(common, rows):
+def input_check(common, rows, *, generic_device_runtime=False):
     if not (TOP/'installer/package_gui.py').is_file():
         raise ValueError('Initialize the shared installer submodule / 请先执行 git submodule update --init --recursive')
+    if generic_device_runtime:
+        sys.path.insert(0, str(TOP/'installer'))
+        from backend.ota_engine import protected
+        if not protected('opt/mu300/android/vendor/bin/modem_control'):
+            raise ValueError('Generic firmware requires the OTA policy that preserves the installed Android runtime')
     missing = [str(p) for p in common.values() if not p.exists()]
     missing += [str(p) for row in rows.values() for p in row.values() if not p.exists()]
     if missing:
         raise ValueError('Missing registered inputs (nothing was built/copied):\n' + '\n'.join(missing))
     required = ['dumps/boot_a.img', 'dumps/misc-head.bin', 'busybox', 'tools/logdw/logdw',
-                'firmware', 'android-subset', 'tools/bt-init/mu300-bt-init', 'tools/keys/mu300-keys', 'tools/atd-io/mu300-atd-io']
-    required += ['out/modules/' + n for n in ('wcn_bsp.ko', 'sprd_wlan_combo.ko', 'sprdbt_tty.ko', 'mali_kbase.ko')]
+                'tools/bt-init/mu300-bt-init', 'tools/keys/mu300-keys', 'tools/atd-io/mu300-atd-io']
+    if not generic_device_runtime:
+        required += ['firmware', 'android-subset']
+        required += ['out/modules/' + n for n in ('wcn_bsp.ko', 'sprd_wlan_combo.ko', 'sprdbt_tty.ko', 'mali_kbase.ko')]
     missing = [str(common['inputs'] / n) for n in required if not (common['inputs'] / n).exists()]
     if not (common['desktop_tools'] / 'lib/ld-musl-aarch64.so.1').is_file():
         missing.append(str(common['desktop_tools'] / 'lib/ld-musl-aarch64.so.1'))
@@ -254,8 +261,8 @@ class Task:
         step.update(state='complete', finished=time.time()); self.save()
 
 
-def package(task, common, rows):
-    input_check(common, rows)  # All models and both GUI platforms before copying rootfs.
+def package(task, common, rows, *, generic_device_runtime=False):
+    input_check(common, rows, generic_device_runtime=generic_device_runtime)
     for model in rows:
         if stage_path(task.workspace, model).exists():
             raise ValueError('Prior staging retained; inspect it then run clean-staging: ' + model)
@@ -274,6 +281,7 @@ def package(task, common, rows):
         assembly = stage / 'assembly'; assembly.mkdir()
         archive = assembly / 'package.zip'
         env = {'MU300_INPUTS': str(common['inputs']), 'MU300_DESKTOP_TOOLS': str(common['desktop_tools']),
+               'MU300_GENERIC_DEVICE_RUNTIME': '1' if generic_device_runtime else '0',
                'MU300_UPSTREAM_OUT': str(row['kernel']), 'MU300_KERNEL': model.removeprefix('mu300-'),
                'MU300_PACKAGE_WORK': str(assembly), 'MU300_ROOTFS_OUT_DIR': str(assembly),
                'MU300_VERSION': version, 'MU300_DESKTOP_INSTALLER': '1', 'OPENWRT_GUI_OPTIONAL': '0',
@@ -415,10 +423,14 @@ def main():
     parser.add_argument('--config', type=Path, default=TOP / 'tools/build-layout.json')
     parser.add_argument('--label', default='build')
     parser.add_argument('--source-release',type=Path)
+    parser.add_argument('--generic-device-runtime', action='store_true',
+                        help='Use the selected mainline modules and import unit-specific files during install')
     # Compiler arguments follow -- and are passed without a shell.
     args, command = parser.parse_known_args()
     if command and command[0] == '--': command = command[1:]
     if command and args.action != 'run': parser.error('Unexpected extra arguments')
+    if args.generic_device_runtime and args.action not in ('plan', 'check', 'package'):
+        parser.error('--generic-device-runtime applies to plan, check and package')
     if os.name == 'nt': parser.error('Run in WSL; see docs/LOCAL-BUILD.zh-CN.md')
     workspace = args.workspace.expanduser().resolve()
     profiles = list(PROFILES) if 'all' in args.profiles else list(dict.fromkeys(args.profiles))
@@ -430,7 +442,8 @@ def main():
     if args.action == 'status':
         print((TOP / 'out/build-state/latest.json').read_text(encoding='utf-8')); return
     if args.action == 'check':
-        input_check(common, rows); print('All selected inputs verified; nothing built/copied'); return
+        input_check(common, rows, generic_device_runtime=args.generic_device_runtime)
+        print('All selected inputs verified; nothing built/copied'); return
     with workspace_lock(workspace):
         if args.action == 'clean-staging':
             for model in profiles: clean_stage(workspace, model)
@@ -445,7 +458,7 @@ def main():
             elif args.action in ('add-diff','repair-installer','refresh-installers'):
                 add_diff(task,rows,args.source_release,repair_installer=args.action=='repair-installer',refresh_native=args.action=='refresh-installers')
             else:
-                package(task, common, rows)
+                package(task, common, rows, generic_device_runtime=args.generic_device_runtime)
         except BaseException as error:
             task.save(state='failed', error=str(error))
             raise

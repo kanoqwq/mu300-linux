@@ -25,6 +25,7 @@ ROOTFS_DIR=$(cd "$ROOTFS_DIR" && pwd)
 # build inputs (out/, firmware/, android-subset/, tools binaries, busybox) may live outside the checkout
 IN=${MU300_INPUTS:-$TOP}
 MAINLINE=${MU300_MAINLINE_OUT:-$IN/upstream/out}
+GENERIC_RUNTIME=${MU300_GENERIC_DEVICE_RUNTIME:-0}
 if [ -d "$MAINLINE/modules" ]; then
     python3 "$TOP/upstream/check-container-support.py" "$MAINLINE"
 fi
@@ -124,17 +125,19 @@ opt() { [ -e "$IN/$1" ] && echo "-v $IN/$1:/in/$2:ro" || true; }
 mainline_opt() { [ -e "$MAINLINE/$1" ] && echo "-v $MAINLINE/$1:/in/$2:ro" || true; }
 plugin_opt() { [ -n "$PLUGIN" ] && echo "-v $PLUGIN:/in/luci-plugin:ro" || true; }
 
-# The required input first, with a readable message: without it docker fails somewhere inside the build.
-ls "$IN/out/modules"/*.ko >/dev/null 2>&1 || {
-    echo "no kernel modules in $IN/out/modules - build them first (kernel/build-linux.sh), or point" >&2
-    echo "MU300_INPUTS at the directory that has out/modules, firmware/ and android-subset/." >&2
-    exit 1
-}
-# The optional ones decide whether the image can use the modem, Wi-Fi, the GPU or the VPN at all. Missing ones
-# used to be skipped silently, which produces an image that boots and then does nothing useful.
-for o in firmware android-subset android-gpu-subset tools/logdw/logdw tools/bt-init/mu300-bt-init tools/keys/mu300-keys tools/atd-io/mu300-atd-io tools/gpu/cltest busybox upstream/out/modules; do
-    [ -e "$IN/$o" ] && echo "  + $o" || echo "  - $o   (missing: the image is built without it)"
-done
+# The generic installer imports the target's runtime before deploying rootfs.
+# Keep build-machine vendor files out of its image even if they are present.
+if [ "$GENERIC_RUNTIME" = 1 ]; then
+    [ -d "$MAINLINE/modules" ] || { echo 'Generic firmware requires a verified mainline kernel' >&2; exit 1; }
+    set --
+else
+    ls "$IN/out/modules"/*.ko >/dev/null 2>&1 || {
+        echo "No legacy kernel modules in $IN/out/modules" >&2; exit 1;
+    }
+    set -- -v "$IN/out/modules:/in/modules:ro" \
+        $(opt firmware firmware) $(opt android-subset android-subset) \
+        $(opt android-gpu-subset android-gpu-subset) $(opt tools/gpu/cltest cltest)
+fi
 SML_CHECK=$(python3 "$TOP/tools/sml-voltage/build.py")
 MODEM_LOADER_PATCH=$(python3 "$TOP/tools/modem-loader/build.py")
 # shellcheck disable=SC2046
@@ -152,10 +155,9 @@ docker run --rm --platform linux/arm64 \
   -v "$TOP/tools/ble-decoder":/in/ble-decoder-source:ro \
   -v "$BT_DECODER":/in/ble-decoder-artifacts:ro \
   -v "$TOP/openwrt/patches/wifi-scripts-no-dfs.patch":/in/wifi-scripts-no-dfs.patch:ro \
-  -v "$TOP/boot/module-order.txt":/in/module-order.txt:ro -v "$IN/out/modules":/in/modules:ro \
+  -v "$TOP/boot/module-order.txt":/in/module-order.txt:ro "$@" \
   $(opt out/modules.builtin modules.builtin) $(opt out/modules.builtin.modinfo modules.builtin.modinfo) \
-  $(opt firmware firmware) $(opt android-subset android-subset) $(opt android-gpu-subset android-gpu-subset) \
-  $(opt tools/logdw/logdw logdw) $(opt tools/bt-init/mu300-bt-init bt-init) $(opt tools/keys/mu300-keys keys) $(opt tools/atd-io/mu300-atd-io atd-io) $(opt tools/gpu/cltest cltest) \
+  $(opt tools/logdw/logdw logdw) $(opt tools/bt-init/mu300-bt-init bt-init) $(opt tools/keys/mu300-keys keys) $(opt tools/atd-io/mu300-atd-io atd-io) \
   $(opt busybox busybox) $(mainline_opt modules mainline-modules) $(plugin_opt) -v "$ROOTFS_DIR":/out -v "$REGDB":/in/regdb:ro \
   $(mainline_opt modules.builtin mainline-modules.builtin) $(mainline_opt modules.builtin.modinfo mainline-modules.builtin.modinfo) \
   -v "$THEME_APK":/in/luci-theme-aurora.apk:ro \
@@ -314,7 +316,7 @@ if [ -d /in/luci-plugin ]; then
 fi
 mv $R/sbin/sysupgrade $R/sbin/sysupgrade.openwrt && mv $R/usr/libexec/mu300-sysupgrade $R/sbin/sysupgrade
 M=$R/lib/modules/$KREL; mkdir -p $M
-cp /in/modules/*.ko $M/          # ubox kmodloader expects the modules flat in /lib/modules/<release>/
+if [ -d /in/modules ]; then cp /in/modules/*.ko $M/; fi
 for f in modules.builtin modules.builtin.modinfo; do [ -e /in/$f ] && cp /in/$f $M/; done
 [ -d /in/firmware ] && { mkdir -p $R/lib/firmware; cp -a /in/firmware/. $R/lib/firmware/; }
 # tools shared with the Ubuntu image look under /usr/lib/firmware (mu300-bt-init, for one); OpenWrt keeps

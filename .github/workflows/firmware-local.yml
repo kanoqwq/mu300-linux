@@ -1,0 +1,109 @@
+name: Build firmware ZIP from prepared local workspace
+run-name: Firmware ZIP · ${{ inputs.profile }} · ${{ github.ref_name }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      profile:
+        description: Firmware profile or all
+        type: choice
+        default: all
+        options:
+          - all
+          - mu300-7.2
+          - mu300-6.18
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: [self-hosted, linux, openwrt-build]
+    timeout-minutes: 360
+    env:
+      PROFILE: ${{ inputs.profile }}
+      BUILD_REPO: ${{ vars.OPENWRT_BUILD_REPO }}
+      BUILD_WORKSPACE: ${{ vars.OPENWRT_BUILD_WORKSPACE }}
+      BUILD_LAYOUT: ${{ vars.OPENWRT_BUILD_LAYOUT }}
+      OPENWRT_GUI_ARTIFACT: ${{ vars.OPENWRT_GUI_ARTIFACT }}
+      OPENWRT_GUI_MACOS_ARTIFACT: ${{ vars.OPENWRT_GUI_MACOS_ARTIFACT }}
+      OPENWRT_GUI_ANDROID_ARTIFACT: ${{ vars.OPENWRT_GUI_ANDROID_ARTIFACT }}
+    steps:
+      - name: Assemble and verify the local release
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$BUILD_REPO" != /* || "$BUILD_WORKSPACE" != /* ]]; then
+            echo '::error::Set OPENWRT_BUILD_REPO and OPENWRT_BUILD_WORKSPACE to absolute runner paths.'
+            exit 1
+          fi
+          cd -- "$BUILD_REPO"
+          python3 - <<'PY'
+          import os
+          from pathlib import Path
+          import runpy
+
+          identify = runpy.run_path('tools/release-identity.py')['identify']
+          source = identify(Path.cwd(), 'firmware', '0')
+          if source['source_commit'] != os.environ['GITHUB_SHA'] or source['source_dirty']:
+              raise SystemExit('The prepared checkout must be clean and at the commit selected for this run.')
+          PY
+          BUILD_LAYOUT=${BUILD_LAYOUT:-"$PWD/tools/build-layout.json"}
+          if [[ "$BUILD_LAYOUT" != /* ]]; then
+            echo '::error::OPENWRT_BUILD_LAYOUT must be an absolute runner path.'
+            exit 1
+          fi
+          # Empty Actions variables must not replace the builders' defaults.
+          sudo_args=()
+          for var in OPENWRT_GUI_ARTIFACT OPENWRT_GUI_MACOS_ARTIFACT OPENWRT_GUI_ANDROID_ARTIFACT; do
+            if [[ -n "${!var}" ]]; then
+              sudo_args+=("$var=${!var}")
+            else
+              unset "$var"
+            fi
+          done
+          label="actions-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          args=(--workspace "$BUILD_WORKSPACE" --config "$BUILD_LAYOUT" --profiles "$PROFILE")
+          python3 tools/build-release.py check "${args[@]}"
+          sudo -n "${sudo_args[@]}" python3 tools/build-release.py package "${args[@]}" --label "$label"
+          shopt -s nullglob
+          receipts=("$PWD/release"/*-"$label"-*/BUILD-RUN.json)
+          if (( ${#receipts[@]} != 1 )); then
+            echo '::error::Expected exactly one verified release from this run.'
+            exit 1
+          fi
+          directory=${receipts[0]%/*}
+          python3 - "${receipts[0]}" <<'PY'
+          import json
+          import os
+          from pathlib import Path
+          import sys
+
+          receipt = json.loads(Path(sys.argv[1]).read_text())
+          source = receipt['source']
+          if (receipt['state'] != 'verified' or source['source_dirty'] or
+                  source['source_commit'] != os.environ['GITHUB_SHA']):
+              raise SystemExit('The verified release must match the commit selected for this run.')
+          PY
+          (
+            cd -- "$directory"
+            checksums=(*.zip.sha256)
+            if (( ${#checksums[@]} == 0 )); then
+              echo '::error::Verified firmware SHA-256 files are missing.'
+              exit 1
+            fi
+            sha256sum --check --strict "${checksums[@]}"
+          )
+          printf 'directory=%s\n' "$directory" >> "$GITHUB_OUTPUT"
+
+      - name: Upload verified firmware
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: mu300-${{ inputs.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            ${{ steps.package.outputs.directory }}/*.zip
+            ${{ steps.package.outputs.directory }}/*.zip.sha256
+            ${{ steps.package.outputs.directory }}/BUILD-RUN.json
+          if-no-files-found: error
+          compression-level: 0

@@ -1,5 +1,5 @@
 name: Build firmware ZIP
-run-name: Firmware ZIP · ${{ inputs.profile }} · ${{ github.ref_name }}
+run-name: MU300 firmware ZIP · ${{ inputs.profile }} · ${{ github.ref_name }}
 
 on:
   workflow_dispatch:
@@ -7,103 +7,70 @@ on:
       profile:
         description: Firmware profile or all
         type: choice
-        default: all
+        default: mu300-7.2
         options:
-          - all
           - mu300-7.2
           - mu300-6.18
+          - all
 
 permissions:
   contents: read
 
 jobs:
-  package:
-    runs-on: [self-hosted, linux, openwrt-build]
+  build:
+    runs-on: ubuntu-24.04
     timeout-minutes: 360
+    strategy:
+      fail-fast: false
+      matrix:
+        profile: ${{ fromJSON(inputs.profile == 'all' && '["mu300-7.2","mu300-6.18"]' || format('[{0}]', toJSON(inputs.profile))) }}
     env:
-      PROFILE: ${{ inputs.profile }}
-      BUILD_REPO: ${{ vars.OPENWRT_BUILD_REPO }}
-      BUILD_WORKSPACE: ${{ vars.OPENWRT_BUILD_WORKSPACE }}
-      BUILD_LAYOUT: ${{ vars.OPENWRT_BUILD_LAYOUT }}
-      OPENWRT_GUI_ARTIFACT: ${{ vars.OPENWRT_GUI_ARTIFACT }}
-      OPENWRT_GUI_MACOS_ARTIFACT: ${{ vars.OPENWRT_GUI_MACOS_ARTIFACT }}
-      OPENWRT_GUI_ANDROID_ARTIFACT: ${{ vars.OPENWRT_GUI_ANDROID_ARTIFACT }}
+      PROFILE: ${{ matrix.profile }}
     steps:
-      - name: Assemble and verify the local release
-        id: package
-        shell: bash
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - name: Install build dependencies
         run: |
-          set -euo pipefail
-          if [[ "$BUILD_REPO" != /* || "$BUILD_WORKSPACE" != /* ]]; then
-            echo '::error::Set OPENWRT_BUILD_REPO and OPENWRT_BUILD_WORKSPACE to absolute runner paths.'
-            exit 1
-          fi
-          cd -- "$BUILD_REPO"
-          python3 - <<'PY'
-          import os
-          from pathlib import Path
-          import runpy
-
-          identify = runpy.run_path('tools/release-identity.py')['identify']
-          source = identify(Path.cwd(), 'firmware', '0')
-          if source['source_commit'] != os.environ['GITHUB_SHA'] or source['source_dirty']:
-              raise SystemExit('The prepared checkout must be clean and at the commit selected for this run.')
-          PY
-          BUILD_LAYOUT=${BUILD_LAYOUT:-"$PWD/tools/build-layout.json"}
-          if [[ "$BUILD_LAYOUT" != /* ]]; then
-            echo '::error::OPENWRT_BUILD_LAYOUT must be an absolute runner path.'
-            exit 1
-          fi
-          # Empty Actions variables must not replace the builders' defaults.
-          sudo_args=()
-          for var in OPENWRT_GUI_ARTIFACT OPENWRT_GUI_MACOS_ARTIFACT OPENWRT_GUI_ANDROID_ARTIFACT; do
-            if [[ -n "${!var}" ]]; then
-              sudo_args+=("$var=${!var}")
-            else
-              unset "$var"
-            fi
-          done
+          sudo apt-get update
+          sudo apt-get install -y gcc-aarch64-linux-gnu g++-aarch64-linux-gnu qemu-user-static binfmt-support e2fsprogs zstd
+          sudo update-binfmts --enable qemu-aarch64
+      - name: Build and verify firmware
+        id: firmware
+        run: |
+          workspace="$RUNNER_TEMP/mu300-build"
+          mkdir -p "$workspace"
+          args=(--workspace "$workspace" --profiles "$PROFILE")
+          sudo python3 tools/build-release.py run "${args[@]}" --label ci-build -- \
+            bash tools/ci-build.sh "$workspace" "$PROFILE"
+          sudo python3 tools/ci-prepare.py "$workspace" --installers
           label="actions-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
-          args=(--workspace "$BUILD_WORKSPACE" --config "$BUILD_LAYOUT" --profiles "$PROFILE")
-          python3 tools/build-release.py check "${args[@]}"
-          sudo -n "${sudo_args[@]}" python3 tools/build-release.py package "${args[@]}" --label "$label"
+          sudo OPENWRT_GUI_ARTIFACT="$workspace/installers/windows" \
+            OPENWRT_GUI_MACOS_ARTIFACT="$workspace/installers/macos-arm64" \
+            OPENWRT_GUI_ANDROID_ARTIFACT="$workspace/installers/android" \
+            python3 tools/build-release.py package "${args[@]}" --config "$workspace/hosted.json" \
+            --generic-device-runtime --label "$label"
           shopt -s nullglob
-          receipts=("$PWD/release"/*-"$label"-*/BUILD-RUN.json)
-          if (( ${#receipts[@]} != 1 )); then
-            echo '::error::Expected exactly one verified release from this run.'
-            exit 1
-          fi
-          directory=${receipts[0]%/*}
-          python3 - "${receipts[0]}" <<'PY'
-          import json
-          import os
-          from pathlib import Path
-          import sys
-
-          receipt = json.loads(Path(sys.argv[1]).read_text())
-          source = receipt['source']
-          if (receipt['state'] != 'verified' or source['source_dirty'] or
-                  source['source_commit'] != os.environ['GITHUB_SHA']):
-              raise SystemExit('The verified release must match the commit selected for this run.')
-          PY
-          (
-            cd -- "$directory"
-            checksums=(*.zip.sha256)
-            if (( ${#checksums[@]} == 0 )); then
-              echo '::error::Verified firmware SHA-256 files are missing.'
-              exit 1
-            fi
-            sha256sum --check --strict "${checksums[@]}"
-          )
+          releases=(release/*-"$label"-*/BUILD-RUN.json)
+          (( ${#releases[@]} == 1 ))
+          directory=${releases[0]%/*}
+          (cd "$directory" && sha256sum --check --strict ./*.zip.sha256)
           printf 'directory=%s\n' "$directory" >> "$GITHUB_OUTPUT"
-
       - name: Upload verified firmware
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: mu300-${{ inputs.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
+          name: mu300-${{ matrix.profile }}-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            ${{ steps.package.outputs.directory }}/*.zip
-            ${{ steps.package.outputs.directory }}/*.zip.sha256
-            ${{ steps.package.outputs.directory }}/BUILD-RUN.json
+            ${{ steps.firmware.outputs.directory }}/*.zip
+            ${{ steps.firmware.outputs.directory }}/*.zip.sha256
+            ${{ steps.firmware.outputs.directory }}/BUILD-RUN.json
           if-no-files-found: error
           compression-level: 0
+      - name: Upload build logs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure()
+        with:
+          name: mu300-${{ matrix.profile }}-logs
+          path: out/build-logs/
+          if-no-files-found: ignore

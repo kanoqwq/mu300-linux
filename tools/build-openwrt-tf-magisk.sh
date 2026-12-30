@@ -13,6 +13,7 @@ case $KERNEL in
     *) echo "unsupported kernel: $KERNEL (expected 6.18 or 7.2)" >&2; exit 1 ;;
 esac
 UO=${MU300_UPSTREAM_OUT:-$DEFAULT_UO}
+GENERIC_RUNTIME=${MU300_GENERIC_DEVICE_RUNTIME:-0}
 PLUGIN=${MU300_LUCI_PLUGIN_SRC:-$TOP/openwrt/luci-app-mu300}
 [ -s "$PLUGIN/Makefile" ] || { echo "standalone LuCI plugin missing: $PLUGIN (set MU300_LUCI_PLUGIN_SRC)" >&2; exit 1; }
 OUT=${1:-}
@@ -44,7 +45,7 @@ fi
 for f in dumps/boot_a.img dumps/misc-head.bin busybox tools/logdw/logdw; do
     [ -s "$IN/$f" ] || { echo "missing $IN/$f" >&2; exit 1; }
 done
-for f in firmware android-subset tools/bt-init/mu300-bt-init tools/keys/mu300-keys tools/atd-io/mu300-atd-io; do
+for f in tools/bt-init/mu300-bt-init tools/keys/mu300-keys tools/atd-io/mu300-atd-io; do
     [ -e "$IN/$f" ] || { echo "required device input missing: $IN/$f" >&2; exit 1; }
 done
 python3 "$TOP/tools/atd-io/artifact.py" check "$IN/tools/atd-io/mu300-atd-io"
@@ -55,9 +56,21 @@ file "$IN/tools/keys/mu300-keys" | grep -q 'ELF 64-bit.*ARM aarch64' || {
 grep -aq 'bq256xx-charger/online' "$IN/tools/keys/mu300-keys" || {
     echo 'mu300-keys is stale: rebuild tools/keys/mu300-keys.c with charger-event support' >&2; exit 1;
 }
-for f in wcn_bsp.ko sprd_wlan_combo.ko sprdbt_tty.ko mali_kbase.ko; do
-    [ -s "$IN/out/modules/$f" ] || { echo "missing $IN/out/modules/$f" >&2; exit 1; }
-done
+if [ "$GENERIC_RUNTIME" = 1 ]; then
+    boot_modules=$UO/modules
+    boot_order=$TOP/upstream/module-order.txt
+    set --
+else
+    for f in firmware android-subset; do
+        [ -d "$IN/$f" ] || { echo "required device input missing: $IN/$f" >&2; exit 1; }
+    done
+    for f in wcn_bsp.ko sprd_wlan_combo.ko sprdbt_tty.ko mali_kbase.ko; do
+        [ -s "$IN/out/modules/$f" ] || { echo "missing $IN/out/modules/$f" >&2; exit 1; }
+    done
+    boot_modules=$IN/out/modules
+    boot_order=$TOP/boot/module-order.txt
+    set -- --android-subset "$IN/android-subset"
+fi
 [ -s "$UO/Image" ] || { echo "missing Linux $KERNEL Image in $UO" >&2; exit 1; }
 python3 "$TOP/upstream/check-container-support.py" "$UO"
 grep -qx 'CONFIG_LEDS_AW9523B=y' "$UO/kernel.config" || {
@@ -206,10 +219,10 @@ python3 "$TOP/boot/build-boot-image.py" --generic-ramdisk --modules "$UO/modules
   --out "$GENERIC" >/dev/null
 python3 "$TOP/boot/build-boot-image.py" \
   --stock-boot "$IN/dumps/boot_a.img" --misc-head "$IN/dumps/misc-head.bin" \
-  --kernel "$WRAPPED" --append-ramdisk "$GENERIC" --modules "$IN/out/modules" \
+  --kernel "$WRAPPED" --append-ramdisk "$GENERIC" --modules "$boot_modules" --module-order "$boot_order" \
   --init "$TOP/boot/init" --busybox "$IN/busybox" --logdw "$IN/tools/logdw/logdw" \
   --ueventd-perms "$TOP/android-vendor/ueventd-perms.sh" \
-  --android-subset "$IN/android-subset" --root-target sd --out "$BOOT" >/dev/null
+  "$@" --root-target sd --out "$BOOT" >/dev/null
 
 STAGE=$(mktemp -d "$PACKAGE_WORK/tf-magisk-stage.XXXXXX")
 trap 'rm -rf "$STAGE"' EXIT
@@ -229,7 +242,11 @@ cp "$BOOT" "$STAGE/boot-linux.img"
 mkdir -p "$STAGE/kernel-evidence"
 cp "$UO/kernel.config" "$UO/modules.in-tree" "$UO/kernel.sha256" "$UO/modules.sha256" "$STAGE/kernel-evidence/"
 (cd "$STAGE" && sha256sum boot-linux.img | cut -d' ' -f1 > boot-linux.sha256)
-python3 "$TOP/tools/tf-payload-manifest.py" "$STAGE"
+if [ "$GENERIC_RUNTIME" = 1 ]; then
+    python3 "$TOP/tools/tf-payload-manifest.py" "$STAGE" --generic-device-runtime
+else
+    python3 "$TOP/tools/tf-payload-manifest.py" "$STAGE"
+fi
 chmod 755 "$STAGE"/*.sh "$STAGE/busybox"
 if [ "$DESKTOP" = 1 ]; then
     if [ -n "${MU300_DESKTOP_EXE:-}" ]; then
