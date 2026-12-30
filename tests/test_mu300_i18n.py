@@ -34,14 +34,23 @@ class DashboardI18n(unittest.TestCase):
             self.assertTrue((PACKAGE / f'htdocs/luci-static/resources/view/mu300/{name}.js').is_file())
 
     def test_global_menu_catalogs_are_complete(self):
-        menu = json.loads((PACKAGE / 'root/usr/share/luci/menu.d/luci-app-mu300.json').read_text(encoding='utf-8'))
-        titles = {item['title'] for item in menu.values()}
+        menus = PACKAGE / 'root/usr/share/luci/menu.d'
+        titles = set()
+        for name in ('luci-app-mu300.json', 'unisoc-euicc.json'):
+            menu = json.loads((menus / name).read_text(encoding='utf-8'))
+            titles.update(item['title'] for item in menu.values())
+
+        # The catalogs also contain page strings, including call alerts and SMS filters.
+        catalogs = {}
         for lang in ('en', 'tr'):
             po = (PACKAGE / f'po/{lang}/mu300.po').read_text(encoding='utf-8')
-            translated = dict(re.findall(r'msgid "([^"]+)"\s+msgstr "([^"]+)"', po))
-            self.assertEqual(set(translated), titles)
-            self.assertTrue(all(translated.values()))
+            entries = re.findall(r'msgid "([^"]+)"\s+msgstr "([^"]*)"', po)
+            catalogs[lang] = {msgid for msgid, _ in entries}
+            self.assertEqual(len(entries), len(catalogs[lang]), lang)
+            self.assertEqual(titles - catalogs[lang], set(), lang)
+            self.assertEqual([msgid for msgid, text in entries if not text.strip()], [], lang)
             self.assertTrue((PACKAGE / f'lmo/mu300.{lang}.lmo').is_file())
+        self.assertEqual(catalogs['en'], catalogs['tr'])
 
     @unittest.skipUnless(shutil.which('po2lmo'), 'po2lmo is needed to verify bundled catalogs')
     def test_global_menu_catalogs_match_po_sources(self):
@@ -203,8 +212,14 @@ if (M.translate('删除这条短信') !== '删除这条短信') throw Error('Chi
 
     def test_visible_chinese_literals_have_translations(self):
         literals = []
-        for name in ('home', 'at', 'locks', 'sms', 'forward', 'traffic', 'settings', 'apn'):
-            source = (PACKAGE / f'htdocs/luci-static/resources/view/mu300/{name}.js').read_text(encoding='utf-8')
+        resources = PACKAGE / 'htdocs/luci-static/resources'
+        views = ('home', 'at', 'locks', 'sms', 'forward', 'traffic', 'settings', 'apn',
+                 'device', 'sim', 'battery', 'boot', 'cpu', 'ttl')
+        modules = ('sim-pin', 'sim-radio', 'traffic-controls', 'traffic-csv')
+        files = [resources / f'view/mu300/{name}.js' for name in views]
+        files.extend(resources / f'mu300/{name}.js' for name in modules)
+        for path in files:
+            source = path.read_text(encoding='utf-8')
             for line in source.splitlines():
                 stripped = line.lstrip()
                 if stripped.startswith(('/*', '*', '//', '<!--')):

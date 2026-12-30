@@ -7,7 +7,11 @@ var unlock=rpc.declare({object:'mu300dash',method:'sim_pin_unlock',params:['slot
 var setPin=rpc.declare({object:'mu300dash',method:'sim_pin_set',params:['slot','enabled','pin'],nobatch:true,expect:{'':{}}});
 var changePin=rpc.declare({object:'mu300dash',method:'sim_pin_change',params:['slot','pin','new_pin'],nobatch:true,expect:{'':{}}});
 function node(tag,text,cls){var n=document.createElement(tag);if(text!=null)n.textContent=M.translate(text);if(cls)n.className=cls;return n;}
-function count(value){return value&&Number.isInteger(value.remaining)?value.remaining+(Number.isInteger(value.total)?' / '+value.total:'')+' '+M.translate('次'):M.translate('设备未提供');}
+function count(value){
+    if(!value||!Number.isInteger(value.remaining))return M.translate('设备未提供');
+    var n=value.remaining+(Number.isInteger(value.total)?' / '+value.total:'');
+    return M.translate('%s 次').replace('%s',n);
+}
 var CSS=`
 .mud-pin{padding:20px;min-width:0}
 .mud-pin .mud-pin-head{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
@@ -152,7 +156,9 @@ return baseclass.extend({
             var target=label||('SIM '+(Number(slot)+1));
             if(r.ok&&(r.state=='SIM PIN'||r.state=='SIM PUK')){
                 var kind=r.state=='SIM PUK'?'PUK':'PIN',remaining=r.retries&&(kind=='PUK'?r.retries.puk:r.retries.pin);
-                return target+' '+M.translate('需要')+' '+kind+' '+M.translate('解锁后才能使用')+(remaining?'，'+M.translate('剩余')+' '+count(remaining):'')+'。'+M.translate('请在下方“SIM 安全与解锁”中完成解锁。');
+                return target+' '+M.translate('需要 %s 解锁后才能使用').replace('%s',kind)
+                    +(remaining?M.translate('，剩余 %s').replace('%s',count(remaining)):'')
+                    +M.translate('。请在下方“SIM 安全与解锁”中完成解锁。');
             }
             if(r.error=='CME 10')return target+'：'+M.translate('无法读取 SIM，请检查卡是否插好，以及该卡射频是否已开启。');
             if(r.error=='CME 14')return target+'：'+M.translate('SIM 正在忙，请稍后重试。');
@@ -173,8 +179,8 @@ return baseclass.extend({
                     if(r.state!='SIM PIN'&&r.state!='SIM PUK')return;
                     if(notified[slot]===r.state)return;notified[slot]=r.state;
                     var kind=r.state=='SIM PUK'?'PUK':'PIN',remaining=r.retries&&(kind=='PUK'?r.retries.puk:r.retries.pin);
-                    var message='SIM '+(Number(slot)+1)+' 需要输入 '+kind+' 解锁后才能使用。';
-                    if(remaining)message+=' '+kind+' 剩余 '+count(remaining)+'。';
+                    var message='SIM '+(Number(slot)+1)+' '+M.translate('需要输入 %s 解锁后才能使用。').replace('%s',kind);
+                    if(remaining)message+=' '+kind+' '+M.translate('剩余 %s。').replace('%s',count(remaining));
                     return M.confirmBox('SIM 卡需要解锁',message,{okText:'确定',cancelText:'关闭'}).then(function(yes){
                         if(yes&&!disposed&&current===version&&options.active()&&String(options.selected())===slot)options.navigate();
                     });
