@@ -26,7 +26,7 @@ def main():
                     return Promise.resolve({});
                 }};
                 window.M=new Function('rpc','baseclass','L',common)(rpc,base,L);M.injectCss();M.confirmBox=()=>Promise.resolve(true);
-                window.v=new Function('view','M','L','R',home)(base,M,L,{});
+                window.v=new Function('view','M','L','R','Boot',home)(base,M,L,{},{bind(){}});
                 const root=v._root=document.querySelector('main');root.className='mud';root.innerHTML=v.html();v.wire(root);
                 window.show=(wifi)=>v.update({info:{wifi},cell:null});
                 show({available:1,up:0,pending:0});

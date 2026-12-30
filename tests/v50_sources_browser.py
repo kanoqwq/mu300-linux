@@ -1,4 +1,5 @@
 """Real SIM page: V50 board-specific sources, confirmations and theme/locale layout."""
+import argparse
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 
@@ -7,8 +8,12 @@ JS=TOP/'openwrt/luci-app-mu300/htdocs/luci-static/resources'
 COMMON=(JS/'mu300/common.js').read_text(encoding='utf-8')
 SIM=(JS/'view/mu300/sim.js').read_text(encoding='utf-8')
 
+parser=argparse.ArgumentParser()
+parser.add_argument('--browser')
+args=parser.parse_args()
+chrome=Path('C:/Program Files/Google/Chrome/Application/chrome.exe')
 with sync_playwright() as p:
-    browser=p.chromium.launch(headless=True,executable_path='C:/Program Files/Google/Chrome/Application/chrome.exe')
+    browser=p.chromium.launch(headless=True,executable_path=args.browser or (str(chrome) if chrome.exists() else None))
     count=0
     for theme in ('aurora','bootstrap'):
         for lang in ('zh-cn','en','tr'):
@@ -41,8 +46,10 @@ with sync_playwright() as p:
                         window.M=new Function('rpc','baseclass','L',common)(rpc,{extend:x=>x},L);
                         M.confirmBox=()=>Promise.resolve(confirmed);M.toast=()=>({close(){}});M.selectedDuringTest='0';
                         M.selectViewedSlot=s=>{M.selectedDuringTest=s;};
-                        window.view=new Function('view','rpc','poll','M','SimRadio',source)(
-                            {extend:x=>x},rpc,{add(){},remove(){}},M,{attach:()=>({refresh:()=>Promise.resolve(),dispose(){}})});
+                        const SimRadio={attach:()=>({refresh:()=>Promise.resolve(),dispose(){}})};
+                        const SimPin={attach:()=>({updateSources(){},dispose(){}}),explain:()=>Promise.resolve('')};
+                        window.view=new Function('view','rpc','poll','M','SimRadio','SimPin',source)(
+                            {extend:x=>x},rpc,{add(){},remove(){}},M,SimRadio,SimPin);
                         document.querySelector('#page').append(view.render([{slots:2},{ok:1,ready:true,actual_sim:0,saved_sim:0},{...physical}]));
                     }''',dict(common=COMMON,source=SIM,lang=lang,board=board,cards=cards))
                     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth'),(theme,lang,width,board)

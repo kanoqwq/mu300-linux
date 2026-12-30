@@ -18,7 +18,8 @@ def main():
                 page.set_content('<html><body><main></main></body></html>')
                 page.evaluate('''([common,device,lang])=>{
                     const base={extend:x=>x},L={env:{lang},resolveDefault:p=>p.catch(()=>({}))};
-                    window.NetworkPerformance={mount:()=>({dispose(){}})};window.NFC={mount:()=>({dispose(){}})};window.calls=[];window.reply={ok:1};window.gets=[];window.scans=[];
+                    const panel={mount:()=>({dispose(){}})};
+                    window.calls=[];window.reply={ok:1};window.gets=[];window.scans=[];
                     window.state={ok:1,role:'device',role_auto:0,host_supported:1,net_mode:'ncm',net_scope:'permanent',net_auto:0,net_current:'ncm',net_next:'ncm'};
                     const rpc={declare:o=>(...args)=>{
                         calls.push([o.method,args]);
@@ -28,7 +29,8 @@ def main():
                         return Promise.resolve({});
                     }};
                     window.M=new Function('rpc','baseclass','L',common)(rpc,base,L);
-                    window.v=new Function('view','M','L','Charge',device)(base,M,L,{mount(){}});
+                    window.v=new Function('view','M','L','NetworkPerformance','WifiSleep','NFC','Buttons',device)(
+                        base,M,L,panel,panel,panel,panel);
                     document.querySelector('main').appendChild(v.render(state));
                     // Only accelerate test timers, keeping production deadline logic.
                     const later=v.later;v.later=function(fn,ms){return later.call(this,fn,ms>=1500?120:Math.min(ms,30));};

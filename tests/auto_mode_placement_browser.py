@@ -4,14 +4,17 @@ from playwright.sync_api import sync_playwright
 import argparse,re
 
 TOP=Path(__file__).resolve().parents[2 if Path(__file__).parent.parent.name=='openwrt' else 1]
-ap=argparse.ArgumentParser();ap.add_argument('--peer',type=Path);args=ap.parse_args()
+ap=argparse.ArgumentParser()
+ap.add_argument('--peer',type=Path)
+ap.add_argument('--browser')
+args=ap.parse_args()
 apps=[]
 for repo in [TOP]+([args.peer] if args.peer else []):
     apps.extend(p for p in (repo/'openwrt/luci-app-t551m',repo/'openwrt/luci-app-mu300') if p.is_dir())
 chrome=Path('C:/Program Files/Google/Chrome/Application/chrome.exe')
 cases=0
 with sync_playwright() as p:
-    browser=p.chromium.launch(**({'executable_path':str(chrome)} if chrome.exists() else {}))
+    browser=p.chromium.launch(executable_path=args.browser or (str(chrome) if chrome.exists() else None))
     for app in apps:
         js=app/'htdocs/luci-static/resources'
         assert 'auto_work_mode' not in (js/'view/mu300/settings.js').read_text(encoding='utf-8')
@@ -54,8 +57,8 @@ with sync_playwright() as p:
                         M.waitLockJob=()=>Promise.resolve({ok:1,state:'done'});
                         M.callLockGet=()=>Promise.resolve(state);
                         const AutoMode=new Function('baseclass','rpc','M',sources[1])(base,rpc,M);
-                        window.view=new Function('view','M','L','R','poll','AutoMode',sources[2])(
-                            base,M,L,{poll:()=>()=>{}},{add(){},remove(){}},AutoMode);
+                        window.view=new Function('view','M','L','R','poll','AutoMode','Roaming',sources[2])(
+                            base,M,L,{poll:()=>()=>{}},{add(){},remove(){}},AutoMode,{mount:()=>({dispose(){}})});
                         view.note=(text,type)=>notes.push([text,type]);
                         view.refresh=function(){this.lastLock=state;this.paint();return Promise.resolve();};
                         view.loadServing=view.loadServingMeta=()=>Promise.resolve();
