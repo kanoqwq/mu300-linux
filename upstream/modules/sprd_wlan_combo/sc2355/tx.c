@@ -91,16 +91,8 @@ static void tx_flush_data_txlist(struct tx_mgmt *tx_mgmt)
 	while (!list_empty(data_list) && (cnt < 1000)) {
 		if (priv->hif.hw_type == SPRD_HW_SC2355_PCIE &&
 		    sprdwcn_bus_get_status() == WCN_BUS_DOWN) {
-			struct sprd_msg *pos_buf, *temp_buf;
-			unsigned long lockflag_txfree = 0;
-
-			spin_lock_irqsave(&tx_mgmt->xmit_msg_list.free_lock,
-					  lockflag_txfree);
-			list_for_each_entry_safe(pos_buf, temp_buf,
-						 data_list, list)
-				sc2355_dequeue_tofreelist_buf(tx_mgmt->hif, pos_buf);
-			spin_unlock_irqrestore(&tx_mgmt->xmit_msg_list.free_lock,
-					       lockflag_txfree);
+			/* MU300: the vendor's loop took free_lock again while it held it, and kept the credit */
+			sc2355_pcie_release_held(tx_mgmt);
 			goto out;
 		}
 #if (LINUX_VERSION_CODE >= KERNEL_VERSION(5, 15, 0))
@@ -1137,19 +1129,6 @@ void sc2355_free_cmd_buf(struct sprd_msg *msg, struct sprd_msg_list *list)
 	list_del(&msg->list);
 	spin_unlock_irqrestore(&list->complock, flags);
 	sprd_free_msg(msg, list);
-}
-
-void sc2355_dequeue_tofreelist_buf(struct sprd_hif *hif, struct sprd_msg *msg)
-{
-	spinlock_t *lock;	/*to lock qos list */
-
-	lock = &msg->xmit_msg_list->free_lock;
-	spin_lock_bh(lock);
-	if (hif->ops->free_msg_content)
-		hif->ops->free_msg_content(msg);
-	list_del(&msg->list);
-	sprd_free_msg(msg, msg->msglist);
-	spin_unlock_bh(lock);
 }
 
 void sc2355_flush_tx_qoslist(struct tx_mgmt *tx_mgmt, int mode,

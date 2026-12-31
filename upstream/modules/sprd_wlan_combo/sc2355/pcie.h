@@ -65,7 +65,9 @@ static inline void pcie_free_msg_content(struct sprd_msg *msg)
 		dev_kfree_skb(msg->skb);
 	if (msg->node)
 		pcie_free_tx_buf(msg->node);
-
+	/* MU300: the message is used again; a node left here was freed once more under another frame */
+	msg->skb = NULL;
+	msg->node = NULL;
 }
 
 int sc2355_tx_free_pcie_data(unsigned char *data, int len);

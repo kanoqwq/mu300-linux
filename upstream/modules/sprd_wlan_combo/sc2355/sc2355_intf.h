@@ -154,6 +154,8 @@ void sc2355_pcie_add_to_free_list(struct sprd_priv *priv,
 			     struct list_head *tx_list_head, int tx_count);
 struct sprd_hif *sc2355_get_hif(void);
 struct sprd_hif *sc2355_pcie_get_hif(void);
+struct tx_mgmt;
+void sc2355_pcie_release_held(struct tx_mgmt *tx_mgmt);
 void sc2355_rx_work_queue(struct work_struct *work);
 void sc2355_pcie_rx_work_queue(struct work_struct *work);
 void sc2355_handle_tx_return(struct sprd_hif *hif,
