@@ -104,12 +104,31 @@ voice_read() {
     case $raw in 0|1) printf '%s\n' "$raw" ;; *) return 1 ;; esac
 }
 
+# vonr_param: the "set nr param" number that changes the state reported by
+# "get nr synch_param",42. Measured per firmware build (not per generation):
+#   22C W25.15.3  34   F50; 45 answers OK without changing 42
+#   23A W25.24.1  45   U30 Air, both SIM slots; 34 answers OK without changing 42
+#   23A W26.25.1  --   neither 34 nor 45 changes 42; the correct number is unknown
+# Other builds (Pro 24A, M3, etc.) are unmeasured and keep 45, matching the
+# behavior before this change. Without a readable version, send nothing; after
+# a readback mismatch never try the other number, because OK does not say what
+# was written.
+vonr_param() {
+    case $(modem_version) in
+        *_22C_W[0-9]*) echo 34 ;;
+        *_W[0-9]*) echo 45 ;;
+        *) return 1 ;;
+    esac
+}
+
 voice_set() {
-    local kind=$1 val=$2 timeout=${3:-6} bit cmd reply status=0 got source
+    local kind=$1 val=$2 timeout=${3:-6} bit cmd param reply status=0 got source
     case $val in on) bit=1 ;; off) bit=0 ;; *) return 1 ;; esac
     case $kind in
         volte) cmd="AT+CAVIMS=$bit" ;;
-        vonr) cmd="AT+SP5GCMDS=\"set nr param\",45,$bit" ;;
+        vonr)
+            param=$(vonr_param) || { fail_apply '读不到基带版本，未发送设置'; return 1; }
+            cmd="AT+SP5GCMDS=\"set nr param\",$param,$bit" ;;
         *) return 1 ;;
     esac
     reply=$(lock_at "$cmd" "$timeout") || status=$?

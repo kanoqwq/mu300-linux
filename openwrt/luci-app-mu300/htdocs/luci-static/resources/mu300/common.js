@@ -504,6 +504,7 @@ var DASH_I18N = {
 	'设置保存失败': ['Could not save settings', 'Ayarlar kaydedilemedi'],
 	'无法读取当前 SIM 模式，未发送设置': ['Cannot read the current SIM mode; no settings sent', 'Mevcut SIM modu okunamıyor; ayar gönderilmedi'],
 	'无法读取当前小区锁定，未发送设置': ['Cannot read current cell locks; no settings sent', 'Mevcut hücre kilitleri okunamıyor; ayar gönderilmedi'],
+	'读不到基带版本，未发送设置': ['Cannot read the modem firmware version; no settings sent', 'Modem yazılım sürümü okunamıyor; ayar gönderilmedi'],
 	'模组回读与请求设置不一致，未保存': ['Modem readback does not match; setting not saved', 'Modem geri okuması eşleşmiyor; ayar kaydedilmedi'],
 	'设置已写入，但射频未恢复，请检查模组状态': ['Setting written, but radio did not recover; check the modem', 'Ayar yazıldı ancak radyo geri gelmedi; modemi denetleyin'],
 	'协议栈重启后设置不一致，未保存': ['Setting changed after the protocol restart; not saved', 'Protokol yeniden başlatılınca ayar değişti; kaydedilmedi'],

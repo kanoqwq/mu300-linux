@@ -41,6 +41,9 @@ reads={'AT+SPTESTMODE?':('SPTESTMODE','tm'), 'AT+SP5GRAN?':('SP5GRAN','gran'),
  'AT+CAVIMS?':('CAVIMS','volte'),
  'AT+SPENDC?':('ENDC','endc'), 'AT+SPLBAND=0':('SPLBAND','lte'),
  'AT+SPLBAND=3':('SPLBAND','nr'), 'AT+CFUN?':('CFUN','cfun')}
+if cmd=='AT+CGMR':
+ for line in s.get('cgmr', []): print(line)
+ print('OK'); sys.exit(0)
 if cmd in reads:
  if cmd=='AT+CAVIMS?' and s.get('no_voice_query'): print('ERROR'); sys.exit(1)
  if s.get('silent'): sys.exit(1)
@@ -56,8 +59,9 @@ if cmd in ('AT+SPFORCEFRQ=12,3','AT+SPFORCEFRQ=16,3'):
  print('+SPFORCEFRQ: '+tag+',3'+(''.join(','+x for x in cells))); print('OK'); sys.exit(0)
 if s.get('reject'): print('+CME ERROR: 3'); sys.exit(0)
 if s.get('reject_restart') and cmd.startswith('AT+SFUN='): print('ERROR'); sys.exit(0)
+vr_param='34' if any('_22C_W' in x for x in s.get('cgmr',[])) else '45'
 for prefix,key in [('AT+SPTESTMODE=','tm'),('AT+SP5GRAN=','gran'),('AT+SPENDC=','endc'),
- ('AT+CAVIMS=','volte'),('AT+SP5GCMDS="set nr param",45,','vonr'),
+ ('AT+CAVIMS=','volte'),('AT+SP5GCMDS="set nr param",%s,'%vr_param,'vonr'),
  ('AT+SPLBAND=1,','lte'),('AT+SPLBAND=2,','nr')]:
  if cmd.startswith(prefix) and not s.get('ignore'): s[key]=cmd[len(prefix):]
 if cmd.startswith('AT+SPTESTMODE=') and s.get('corrupt_mode_fields'): s['tm']=s['tm'].split(',')[0]+',134,0'
@@ -75,6 +79,10 @@ print('OK')
         self.extra = dict(MU300_AT=at, MU300_DASH_DIR=self.run,
                           UNISOC_APPLY_DIR=self.tmp / 'mutex', UNISOC_REPLAY_MARKER=self.tmp / 'marker')
         self.reset()
+
+    F50_FW = ['Platform Version: MOCORTM_V2_22C_W25.15.3_Debug', 'BASE  Version: 5G_MODEM_V2_22C_W25.15.3']
+    U30AIR_FW = ['Platform Version: MOCORTM_V2_23A_W25.24.1_Debug', 'BASE  Version: 5G_MODEM_V2_23A_W25.24.1']
+    PRO_FW = ['Platform Version: MOCORTM_V2_24A_W25.15.1_P13.16_Debug']
 
     def reset(self, **extra):
         state = dict(tm='134,128,1,0,0,0', gran='1', endc='1',
@@ -209,21 +217,37 @@ print('OK')
 
     def test_voice_switches_save_verified_state_and_do_not_cycle_radio(self):
         for shell in self.each_shell():
-            self.reset()
-            for kind, value in [('volte','off'), ('vonr','on')]:
-                result=self.apply(shell,kind,value)
-                self.assertEqual(result.returncode,0,result.stderr)
-                self.assertEqual((self.state/kind).read_text(),value)
-            current=json.loads((self.run/'lock.json').read_text())
-            self.assertNotIn('ims',current)
-            self.assertIs(current['volte']['enabled'],False)
-            self.assertEqual(current['volte']['source'],'modem')
-            self.assertIs(current['vonr']['enabled'],True)
-            trace=(self.tmp/'commands').read_text()
-            self.assertNotIn('SFUN',trace)
-            self.assertNotIn('ifup',trace)
-            self.assertNotIn('AT+IMSEN',trace)
-            self.assertNotIn('AT+CASIMS=',trace)
+            for fw, param in ((self.F50_FW, 34), (self.U30AIR_FW, 45), (self.PRO_FW, 45)):
+                with self.subTest(shell=shell, fw=fw[0]):
+                    self.reset(cgmr=fw)
+                    for kind, value in [('volte','off'), ('vonr','on')]:
+                        result=self.apply(shell,kind,value)
+                        self.assertEqual(result.returncode,0,result.stderr)
+                        self.assertEqual((self.state/kind).read_text(),value)
+                    current=json.loads((self.run/'lock.json').read_text())
+                    self.assertNotIn('ims',current)
+                    self.assertIs(current['volte']['enabled'],False)
+                    self.assertEqual(current['volte']['source'],'modem')
+                    self.assertIs(current['vonr']['enabled'],True)
+                    trace=(self.tmp/'commands').read_text()
+                    self.assertNotIn('SFUN',trace)
+                    self.assertNotIn('ifup',trace)
+                    self.assertNotIn('AT+IMSEN',trace)
+                    self.assertNotIn('AT+CASIMS=',trace)
+                    self.assertEqual([line for line in trace.splitlines() if 'set nr param' in line],
+                                     ['AT+SP5GCMDS="set nr param",%d,1' % param])
+
+    def test_vonr_is_not_sent_without_the_modem_version(self):
+        for shell in self.each_shell():
+            for extra in ({}, {'cgmr': ['Platform Version: unknown']}):
+                with self.subTest(shell=shell, extra=extra):
+                    self.reset(**extra)
+                    (self.state / 'vonr').unlink(missing_ok=True)
+                    result = self.apply(shell, 'vonr', 'on')
+                    self.assertNotEqual(result.returncode, 0)
+                    self.assertIn('读不到基带版本，未发送设置', result.stdout + result.stderr)
+                    self.assertFalse((self.state / 'vonr').exists())
+                    self.assertNotIn('set nr param', (self.tmp / 'commands').read_text())
 
     def test_non_voice_apply_keeps_both_live_voice_states(self):
         for shell in self.each_shell():
@@ -274,7 +298,7 @@ print('OK')
         for shell in self.each_shell():
             for kind, value, fault in [('volte','off','reject'),
                                        ('volte','off','ignore'),('vonr','on','ignore')]:
-                self.reset(**{fault:True})
+                self.reset(cgmr=self.U30AIR_FW, **{fault:True})
                 (self.state/kind).unlink(missing_ok=True)
                 result=self.apply(shell,kind,value)
                 self.assertNotEqual(result.returncode,0,(kind,fault))
@@ -283,18 +307,23 @@ print('OK')
 
     def test_voice_only_replay_is_early_once_and_never_restarts(self):
         for shell in self.each_shell():
-            self.reset()
-            for kind,value in [('ims','off'),('volte','off'),('vonr','on')]:
-                (self.state/kind).write_text(value)
-            result=self.replay(shell,'early')
-            self.assertEqual(result.returncode,0,result.stderr)
-            self.assertTrue((self.tmp/'marker').exists())
-            trace=(self.tmp/'commands').read_text()
-            self.assertEqual(trace.count('AT+CAVIMS=0'),1)
-            self.assertNotIn('SFUN',trace)
-            self.assertNotIn('AT+IMSEN',trace)
-            self.assertEqual(self.script(shell,self.lock,'replay','late',**self.extra).returncode,0)
-            self.assertEqual((self.tmp/'commands').read_text(),trace)
+            for fw, param in ((self.F50_FW, 34), (self.U30AIR_FW, 45)):
+                with self.subTest(shell=shell, param=param):
+                    self.reset(cgmr=fw)
+                    (self.tmp/'marker').unlink(missing_ok=True)
+                    for kind,value in [('ims','off'),('volte','off'),('vonr','on')]:
+                        (self.state/kind).write_text(value)
+                    result=self.replay(shell,'early')
+                    self.assertEqual(result.returncode,0,result.stderr)
+                    self.assertTrue((self.tmp/'marker').exists())
+                    trace=(self.tmp/'commands').read_text()
+                    self.assertEqual(trace.count('AT+CAVIMS=0'),1)
+                    self.assertEqual([line for line in trace.splitlines() if 'set nr param' in line],
+                                     ['AT+SP5GCMDS="set nr param",%d,1' % param])
+                    self.assertNotIn('SFUN',trace)
+                    self.assertNotIn('AT+IMSEN',trace)
+                    self.assertEqual(self.script(shell,self.lock,'replay','late',**self.extra).returncode,0)
+                    self.assertEqual((self.tmp/'commands').read_text(),trace)
 
     def test_failed_fresh_voice_query_never_falls_back_to_write_receipt(self):
         for shell in self.each_shell():
@@ -361,7 +390,7 @@ print('OK')
         for shell in self.each_shell():
             for kind in ('volte','vonr'):
                 with self.subTest(kind=kind):
-                    self.reset()
+                    self.reset(cgmr=self.U30AIR_FW)
                     path=self.state/kind;path.write_text('off')
                     (self.tmp/'marker').unlink(missing_ok=True)
                     env=dict(self.extra,UNISOC_AT_BIN=self.tmp/'fake-at',
