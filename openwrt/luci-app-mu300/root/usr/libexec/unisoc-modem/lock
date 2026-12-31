@@ -67,6 +67,14 @@ lock_at() {
     "$AT" -t "$timeout" "$cmd" 2>/dev/null
 }
 at() { lock_at "$1" "${2:-6}" | tr -d '\r'; }
+# modem_version: the modem's own firmware version text (MOCORTM_V2_23A_W25.24.1_Debug).
+# Prefer the live collector's identity so early boot replay needs no AT round trip.
+modem_version() {
+    local out
+    out=$(jsonfilter -i "$RUNDIR/cell.json" -e '@.ident.fw' 2>/dev/null)
+    [ -n "$out" ] || out=$(at 'AT+CGMR' 2 | grep -v '^OK' | head -n1)
+    printf '%s\n' "$out"
+}
 # Never WRITE bands the module does not support - the n79 lock (from the old
 # wrong capability decode) left the CP searching until it wedged. Supported
 # sets: NR from the cached SP5GCMDS caps (refreshed by every get), LTE fixed.
