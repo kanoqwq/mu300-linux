@@ -152,6 +152,8 @@ class Bluez:
                     self.notifying.discard(path)
                 if DEVICE in interfaces:
                     self.last_advertisement.pop(path, None)
+                if ADAPTER in interfaces:
+                    self.discovery.discard(path)   # its successor has the same path, and no scan of ours
                 for interface in interfaces:
                     self.objects.get(path, {}).pop(interface, None)
                 if not self.objects.get(path):

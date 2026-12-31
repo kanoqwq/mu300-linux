@@ -431,6 +431,323 @@ class AsyncTests(unittest.IsolatedAsyncioTestCase):
             if old is None:os.environ.pop('DBUS_SYSTEM_BUS_ADDRESS',None)
             else:os.environ['DBUS_SYSTEM_BUS_ADDRESS']=old
 
+class ChipResetTests(unittest.IsolatedAsyncioTestCase):
+    """The combo chip loses its power (a firmware assert, rebootwcn) with a controller attached. On a U30 Air
+    (2026-12-31) every command timed out from then on, while BlueZ went on showing the adapter powered."""
+    async def asyncSetUp(self):
+        self.tmp=tempfile.TemporaryDirectory()
+        self.gateway=g=Gateway(str(Path(self.tmp.name)/'conf'))
+        self.calls=[];self.running=False;self.stuck=False
+        g.starting=False
+        g.transport_service=self.service
+        g.attached=lambda:{a['id'] for a in g.bluez.snapshot()['adapters']}-{'hci1'}
+        self.note=Path(self.tmp.name)/'chip-reset'
+        note=patch('daemon.CHIP_RESET',str(self.note));note.start();self.addCleanup(note.stop)
+        g.activate=AsyncMock(side_effect=self.activated)
+
+    async def asyncTearDown(self):
+        self.gateway.catalog.close()
+        self.tmp.cleanup()
+
+    def changed(self, props):
+        self.gateway.bluez.signal(Message.new_signal(AD,PROPS,'PropertiesChanged','sa{sv}as',
+                                                     [ADAPTER,{k:Variant('b',v) for k,v in props.items()},[]]))
+
+    def activated(self):
+        self.changed({'Powered':True});self.gateway.error=''
+
+    async def service(self, action):
+        """procd's: "stop" returns before btattach has ended, "start" before the HCI is there; BlueZ tells later."""
+        if action=='running':return 0 if self.running else 1
+        self.calls.append(action)
+        later=asyncio.get_running_loop().call_later
+        if action=='stop':
+            self.running=False
+            if not self.stuck:later(.02,self.gateway.bluez.signal,Message.new_signal('/',MANAGER,'InterfacesRemoved','oas',[AD,[ADAPTER]]))
+        else:
+            self.running=True
+            later(.02,self.gateway.bluez.signal,Message.new_signal('/',MANAGER,'InterfacesAdded','oa{sa{sv}}',[AD,{ADAPTER:{'Powered':Variant('b',False)}}]))
+        return 0
+
+    async def switch_on(self):
+        self.gateway.job(self.gateway.power_on())
+        while self.gateway.status()['power_state']!='on':await asyncio.sleep(.01)
+        self.assertEqual(self.calls,['start']);self.calls.clear()
+
+    async def reset(self):
+        self.note.touch()
+        self.assertEqual(await self.gateway.dispatch({'action':'chip_reset'}),{'ok':True})
+        self.assertIsNotNone(self.gateway.reset_task)
+        while self.gateway.reset_task:await asyncio.sleep(.01)
+        self.assertFalse(self.note.exists())
+
+    def broadcasts(self, **sessions):
+        """Running broadcasts: id=(time limit, state)."""
+        g=self.gateway
+        g.advertising.profiles=[{'id':key} for key in sessions]
+        g.advertising.active={key:{'state':state,'object':SimpleNamespace(record={'id':key,'timeout':timeout}),
+            'path':'/'+key,'manager':AD,'bus':Mock()} for key,(timeout,state) in sessions.items()}
+        for path in (AD,):g.bluez.objects[path].setdefault('org.bluez.LEAdvertisingManager1',{})
+        g.bluez.call=AsyncMock();g.advertising.start=AsyncMock()
+
+    async def test_a_controller_that_was_on_is_attached_anew_and_comes_back_on(self):
+        await self.switch_on()
+        g=self.gateway
+        g.bluez.discovery.add(AD)
+        self.broadcasts(always=(0,'active'),timed=(60,'active'),failing=(0,'uncertain'))
+        await self.reset()
+        self.assertEqual(self.calls,['stop','start'])
+        self.assertEqual(g.status()['power_state'],'on')
+        self.assertEqual(g.status()['error'],'')
+        self.assertTrue(g.desired_on)
+        self.assertFalse(g.bluez.discovery,'a scan of the old adapter is not the new one\'s')
+        g.advertising.start.assert_awaited_once_with('always')
+        # and what the user could not do before: off, and on again
+        g.bluez.power=AsyncMock(side_effect=lambda on:self.changed({'Powered':on}))
+        self.assertEqual((await g.dispatch({'action':'power','enabled':False}))['power_state'],'off')
+
+    async def test_a_controller_that_was_off_is_detached_and_stays_off(self):
+        await self.switch_on()
+        self.gateway.bluez.power=AsyncMock(side_effect=lambda on:self.changed({'Powered':on}))
+        await self.gateway.dispatch({'action':'power','enabled':False})
+        await self.reset()
+        self.assertEqual(self.calls,['stop'])
+        self.assertEqual(self.gateway.status()['power_state'],'off')
+        # the next power-on sets the chip up again instead of taking the dead controller for ready
+        self.calls.clear();await self.switch_on()
+
+    async def test_without_an_attached_controller_nothing_is_started(self):
+        # an adapter of the user's own is on and in use: the reset is none of its business
+        g=self.gateway
+        g.bluez.objects={'/org/bluez/hci1':{ADAPTER:{'Powered':True}}};g.bluez.select('hci1')
+        g.desired_on=g.wanted=True;g.activation='on'
+        await self.reset()
+        self.assertEqual(self.calls,[])
+        g.activate.assert_not_awaited()
+        self.assertEqual(g.status()['power_state'],'on')
+        # nor with the board's controller attached beside it: that one is only taken off
+        self.running=True;g.bluez.objects[AD]={ADAPTER:{'Powered':False}}
+        await self.reset()
+        self.assertEqual(self.calls,['stop'])
+        g.activate.assert_not_awaited()
+        self.assertEqual(g.bluez.adapter,'hci1')
+
+    async def test_the_boards_controller_comes_back_beside_another_adapter(self):
+        await self.switch_on()
+        g=self.gateway
+        g.bluez.objects['/org/bluez/hci1']={ADAPTER:{'Powered':False}}
+        await self.reset()
+        self.assertEqual(self.calls,['stop','start'])
+        self.assertEqual(g.bluez.adapter,'hci0')
+        self.assertEqual(g.status()['power_state'],'on')
+        self.assertFalse(g.bluez.objects['/org/bluez/hci1'][ADAPTER]['Powered'])
+
+    async def test_a_switch_off_during_the_recovery_stands(self):
+        # a power-on is waiting for the controller, the chip is reset, and the user presses "off" before it is detached
+        g=self.gateway
+        g.bluez.power=AsyncMock()
+        async def lost():
+            while ADAPTER in g.bluez.objects.get(AD,{}):await g.bluez.state_changed.wait()
+            raise Invalid('bluetooth_adapter_removed')
+        g.activate.side_effect=lost
+        g.job(g.power_on())
+        while not g.activate.await_count:await asyncio.sleep(.005)
+        g.chip_reset()
+        while 'stop' not in self.calls:await asyncio.sleep(.002)
+        self.assertEqual((await g.dispatch({'action':'power','enabled':False}))['power_state'],'off')
+        while g.reset_task:await asyncio.sleep(.01)
+        self.assertEqual(self.calls,['start','stop'])
+        self.assertEqual(g.status()['power_state'],'off')
+        self.assertFalse(g.desired_on)
+
+    async def test_a_broadcast_stopped_or_deleted_during_the_recovery_stays_so(self):
+        await self.switch_on()
+        g=self.gateway
+        self.broadcasts(kept=(0,'active'),stopped=(0,'active'),gone=(0,'active'))
+        g.advertising.start=AsyncMock(side_effect=lambda key:(_ for _ in ()).throw(Invalid('advertising_profile_not_found')) if key=='gone' else None)
+        g.chip_reset()
+        while 'stop' not in self.calls:await asyncio.sleep(.002)
+        await g.dispatch({'action':'advertising_stop','id':'stopped'})
+        while g.reset_task:await asyncio.sleep(.01)
+        self.assertEqual([c.args for c in g.advertising.start.await_args_list],[('gone',),('kept',)])
+        self.assertEqual(g.status()['power_state'],'on')
+        self.assertEqual(g.status()['error'],'')
+        self.assertIsNone(g.advertising.resume)
+        # stopped once the adapter has gone, and before the new one is there
+        g.advertising.resume={'kept','late'};await g.advertising.stop('late');self.assertEqual(g.advertising.resume,{'kept'})
+        await g.advertising.close();self.assertEqual(g.advertising.resume,set())
+
+    async def test_a_reset_that_breaks_the_recovery_is_handled_itself(self):
+        # the second notice comes while the controller it kills is being powered on, and that then fails
+        await self.switch_on()
+        g=self.gateway
+        activate=g.activate.side_effect
+        def killed():
+            g.activate.side_effect=activate;g.chip_reset()
+            raise Invalid('bluetooth_power_transition_timed_out')
+        g.activate.side_effect=killed
+        await self.reset()
+        self.assertEqual(self.calls,['stop','start']*2)
+        self.assertEqual(g.status()['power_state'],'on')
+        self.assertEqual(g.status()['error'],'')
+
+    async def test_after_a_failed_recovery_the_next_power_on_starts_anew(self):
+        await self.switch_on()
+        g=self.gateway
+        activate=g.activate.side_effect
+        g.activate.side_effect=Invalid('bluetooth_power_transition_timed_out')
+        await self.reset()
+        self.assertEqual(self.calls,['stop','start','stop'])
+        self.assertEqual(g.status()['power_state'],'failed')
+        self.calls.clear();g.activate.side_effect=activate
+        await self.switch_on()
+
+    async def test_a_controller_attached_while_the_chip_was_reset_is_replaced(self):
+        # the power-on has not started btattach yet when the notice comes, and then "succeeds" with a dead controller
+        g=self.gateway
+        slow=asyncio.Event();service=g.transport_service
+        async def start(action):
+            if action=='start' and not self.calls:await slow.wait()
+            return await service(action)
+        g.transport_service=start
+        g.job(g.power_on())
+        await asyncio.sleep(.01)
+        g.chip_reset();await asyncio.sleep(.02)
+        self.assertEqual(self.calls,[],'the job that is under way is waited for')
+        slow.set()
+        while g.reset_task:await asyncio.sleep(.01)
+        self.assertEqual(self.calls,['start','stop','start'])
+        self.assertEqual(g.status()['power_state'],'on')
+
+    async def test_a_gateway_that_was_not_there_finds_the_note(self):
+        # wcn-reopen could not tell it (it was being restarted): BlueZ still shows the dead controller as powered
+        g=self.gateway
+        self.running=True;g.bluez.objects={AD:{ADAPTER:{'Powered':True}}};g.bluez.select('hci0')
+        g.bluez.start=AsyncMock();self.note.touch()
+        await g.initialize()
+        self.assertEqual(self.calls,['stop','start'])
+        self.assertEqual(g.status()['power_state'],'on')
+        self.assertFalse(self.note.exists())
+        self.calls.clear();await g.initialize();self.assertEqual(self.calls,[])
+
+    async def test_a_reset_while_the_gateway_starts(self):
+        # before it knows BlueZ's state: left as a note for itself; while it switches the controller on: after that
+        g=self.gateway
+        g.config['autostart']=True;g.starting=True
+        async def know():
+            self.assertEqual(await g.dispatch({'action':'chip_reset'}),{'ok':True})
+            self.assertIsNone(g.reset_task);self.assertTrue(self.note.exists())
+            self.running=True;g.bluez.objects={AD:{ADAPTER:{'Powered':True}}};g.bluez.select('hci0')
+        g.bluez.start=know
+        activate=g.activate.side_effect;active=[]
+        async def slow():
+            active.append(1);self.assertEqual(len(active),1,'two activations at once')
+            if len(self.calls)==2:g.chip_reset()
+            await asyncio.sleep(.05);activate();active.pop()
+        g.activate.side_effect=slow
+        await g.initialize()
+        self.assertEqual(self.calls[:2],['stop','start'])
+        while g.reset_task:await asyncio.sleep(.01)
+        self.assertEqual(self.calls,['stop','start']*2)
+        self.assertEqual(g.status()['power_state'],'on')
+
+    async def test_requests_waiting_for_the_dead_controller_do_not_block_it(self):
+        await self.switch_on()
+        g=self.gateway
+        async def dead(*_):
+            while ADAPTER in g.bluez.objects.get(AD,{}):await g.bluez.state_changed.wait()
+            raise Invalid('bluetooth_adapter_removed')
+        g.bluez.device_action=dead;g.bluez.stop_scan=dead
+        await g.dispatch({'action':'pair','device':MAC})   # a job
+        stop=asyncio.create_task(g.dispatch({'action':'scan','enabled':False}))   # holds the lock
+        await asyncio.sleep(.01);self.assertTrue(g.lock.locked())
+        await asyncio.wait_for(self.reset(),5)
+        with self.assertRaisesRegex(Invalid,'adapter_removed'):await stop
+        self.assertEqual(self.calls,['stop','start'])
+        self.assertEqual(g.status()['power_state'],'on')
+
+    async def test_a_power_on_under_way_is_done_again(self):
+        # the chip goes while btattach has just been started for it: that controller is dead from the beginning
+        g=self.gateway
+        activate=g.activate.side_effect
+        async def lost():
+            g.activate.side_effect=activate
+            reset=asyncio.create_task(self.reset())
+            while ADAPTER in g.bluez.objects.get(AD,{}):await g.bluez.state_changed.wait()
+            self.waiting=reset
+            raise Invalid('bluetooth_adapter_removed')
+        g.activate.side_effect=lost
+        g.job(g.power_on())
+        while g.reset_task is None:await asyncio.sleep(.01)
+        while g.reset_task:await asyncio.sleep(.01)
+        await self.waiting
+        self.assertEqual(self.calls,['start','stop','start'])
+        self.assertEqual(g.status()['power_state'],'on')
+        self.assertTrue(g.desired_on)
+
+    async def test_a_second_reset_meanwhile_is_not_lost(self):
+        await self.switch_on()
+        g=self.gateway
+        activate=g.activate.side_effect
+        def again():
+            g.activate.side_effect=activate;g.chip_reset();activate()
+        g.activate.side_effect=again
+        await self.reset()
+        self.assertEqual(self.calls,['stop','start']*2)
+        self.assertEqual(g.status()['power_state'],'on')
+
+    async def test_a_transport_that_will_not_go_is_reported(self):
+        await self.switch_on()
+        self.stuck=True
+        with patch('asyncio.wait_for',self.at_once(asyncio.wait_for)):await self.reset()
+        self.assertEqual(self.calls,['stop'])
+        self.assertEqual(self.gateway.status()['error'],'bluetooth_activation_failed')
+
+    @staticmethod
+    def at_once(real):
+        return lambda awaitable,timeout:real(awaitable,.05 if timeout==10 else timeout)
+
+    async def test_only_the_adapter_on_the_boards_tty_is_the_transports(self):
+        g=Gateway(str(Path(self.tmp.name)/'other'))
+        g.bluez.objects={'/org/bluez/hci'+n:{ADAPTER:{}} for n in '012'}
+        where={'/sys/class/bluetooth/hci0':'/sys/devices/virtual/tty/ttyBT0/hci0',
+               '/sys/class/bluetooth/hci1':'/sys/devices/platform/soc/usb1/1-1/1-1:1.0/bluetooth/hci1',
+               '/sys/class/bluetooth/hci2':'/sys/devices/platform/soc/usb1/1-1/1-1:1.0/ttyUSB0/tty/ttyUSB0/hci2'}
+        with patch('os.path.realpath',side_effect=where.__getitem__):self.assertEqual(g.attached(),{'hci0'})
+        g.catalog.close()
+
+
+class ServersWithClientsTests(unittest.IsolatedAsyncioTestCase):
+    """Since Python 3.12 Server.wait_closed() waits until the last connection has gone: a close that waited before it
+    closed its clients never returned while Home Assistant, or a serial link's client, was connected."""
+    async def test_the_proxy_closes_with_a_client_connected(self):
+        import proxy
+        class Session:
+            def __init__(self,owner,reader,writer):self.reader,self.writer=reader,writer
+            async def run(self):await self.reader.read()
+            async def close(self):self.writer.close()
+        p=proxy.Proxy(Mock())
+        with patch('proxy.Session',Session):
+            p.server=await asyncio.start_server(p.accept,'127.0.0.1',0)
+            reader,writer=await asyncio.open_connection(*p.server.sockets[0].getsockname())
+            while not p.clients:await asyncio.sleep(.01)
+            await asyncio.wait_for(p.close(),3)
+        self.assertEqual(await asyncio.wait_for(reader.read(),3),b'')
+        self.assertIsNone(p.server)
+        writer.close()
+
+    async def test_a_serial_link_ends_with_a_client_connected(self):
+        bridge=SerialBridge(lambda *_:None)
+        link={'fd':None,'process':None,'client':None}
+        link['server']=await asyncio.start_server(lambda r,w:bridge.client(MAC,link,r,w),'127.0.0.1',0)
+        reader,writer=await asyncio.open_connection(*link['server'].sockets[0].getsockname())
+        while not link['client']:await asyncio.sleep(.01)
+        await asyncio.wait_for(bridge.cleanup(link),3)
+        self.assertEqual(await asyncio.wait_for(reader.read(),3),b'')
+        self.assertIsNone(link['server'])
+        writer.close()
+
+
 class ClientDisconnectTests(unittest.IsolatedAsyncioTestCase):
     async def test_requester_that_left_before_the_reply_is_not_an_error(self):
         # U30 Air first boot: the requester closed first, drain() and then wait_closed() raised, and asyncio

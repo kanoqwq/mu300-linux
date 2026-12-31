@@ -69,8 +69,12 @@ class Proxy:
             if client.ready and client.free_subscribed:await client.send(81,payload)
 
     async def close(self):
-        if self.server:self.server.close();await self.server.wait_closed();self.server=None
+        server,self.server=self.server,None
+        if server:server.close()
         for client in list(self.clients):await client.close()
+        # after its clients: wait_closed() waits until the last connection has gone (Python 3.12)
+        if server:
+            with contextlib.suppress(asyncio.TimeoutError):await asyncio.wait_for(server.wait_closed(),5)
         if self.mdns:
             if self.info:await self.mdns.async_unregister_service(self.info)
             await self.mdns.async_close();self.mdns=None;self.info=None
@@ -304,4 +308,6 @@ class Session:
                 with contextlib.suppress(Invalid,OSError,asyncio.TimeoutError):await blue.device_action(mac,'disconnect')
                 self.proxy.owned.pop(mac,None)
         self.writer.close()
-        with contextlib.suppress(OSError):await self.writer.wait_closed()
+        try:await asyncio.wait_for(self.writer.wait_closed(),5)
+        except asyncio.TimeoutError:self.writer.transport.abort()   # a peer that reads nothing
+        except OSError:pass
