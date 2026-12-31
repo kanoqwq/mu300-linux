@@ -178,9 +178,15 @@ class SerialBridge:
     async def cleanup(self, link):
         if link['server']:
             link['server'].close()
-            await link['server'].wait_closed()
+        # its client first: wait_closed() waits until the last connection has gone (Python 3.12)
         if link['client']:
             link['client'].close()
+        if link['server']:
+            try:
+                await asyncio.wait_for(link['server'].wait_closed(), 5)
+            except asyncio.TimeoutError:
+                if link['client']:
+                    link['client'].transport.abort()
         if link['fd'] is not None:
             asyncio.get_running_loop().remove_reader(link['fd'])
             os.close(link['fd'])

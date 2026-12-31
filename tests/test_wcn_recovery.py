@@ -424,7 +424,29 @@ config_get() {
 '''
         script = script.replace('. /lib/functions.sh', fixture).replace('/sys/class/ieee80211', str(root))
         script = script.replace('/run/mu300-wcn-reopen.lock', str(self.tmp / 'lock'))
+        # Bluetooth, in the same chip: its gateway (when it runs) is told once Wi-Fi has been reopened, and also when
+        # there is no Wi-Fi to reopen
+        gateway = self.tmp / 'gateway'
+        script = script.replace('/run/unisoc-bluetooth', str(gateway))
+        self.stub('ubus', '[ -e "$STUBLOG/gateway/chip-reset" ] && echo "ubus $*" >> "$STUBLOG/wifi"\n'
+                  'printf \'{\\n\\t"ok": %s\\n}\\n\' "${ANSWER:-true}"')
+        self.stub('logger', 'echo "$*" >> "$STUBLOG/logged"')
+        told = 'ubus -t 10 call unisoc-bluetooth chip_reset {}'
         for shell in self.each_shell():
+            gateway.mkdir()
+            for disabled, wifi in (('0', ['down radio0', 'up radio0']), ('1', [])):
+                (self.tmp / 'wifi').unlink(missing_ok=True)
+                r = self.sh(shell, script, DISABLED=disabled)
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertEqual((self.tmp / 'wifi').read_text().splitlines(), wifi + [told])
+            # a gateway that is being restarted: rpcd's plugin answers "not ok" and exits 0; the note stays for it
+            said = lambda: [e for e in (self.tmp / 'logged').read_text().splitlines() if 'Bluetooth' in e]
+            self.assertEqual(said(), [])
+            self.assertEqual(self.sh(shell, script, ANSWER='false').returncode, 0)
+            self.assertEqual(len(said()), 1)
+            self.assertTrue((gateway / 'chip-reset').exists())
+            (self.tmp / 'logged').unlink()
+            shutil.rmtree(gateway)
             for binding in ('phy', 'path', 'unbound'):
                 for disabled in ('0', '1'):
                     (self.tmp / 'wifi').unlink(missing_ok=True)

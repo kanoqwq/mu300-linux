@@ -139,6 +139,7 @@ class Advertising:
         except FileNotFoundError:
             self.profiles = []
         self.active = {}
+        self.resume = None   # a set while the adapter is being replaced (the gateway's reattach)
 
     def snapshot(self):
         path = '/org/bluez/' + self.blue.adapter
@@ -224,9 +225,22 @@ class Advertising:
         for session in list(self.active.values()):
             props = self.blue.objects.get(session['manager'], {})
             if MANAGER not in props or not props.get(ADAPTER, {}).get('Powered'):
+                if self.resume is not None and session['state'] == 'active' and not session['object'].record['timeout']:
+                    self.resume.add(session['object'].record['id'])
                 self.released(session['object'], 'stopped')
 
+    async def restore(self):
+        """The broadcasts without a time limit that the adapter's going ended, on the new one."""
+        for key in sorted(self.resume or ()):
+            try:
+                await self.start(key)
+            except (Invalid, OSError, asyncio.TimeoutError):
+                self.emit('advertising', {'id': key, 'state': 'failed'})
+        self.resume = None
+
     async def stop(self, key):
+        if self.resume is not None:
+            self.resume.discard(key)
         session = self.active.get(key)
         if not session:
             return
@@ -238,5 +252,7 @@ class Advertising:
         self.released(session['object'], 'stopped')
 
     async def close(self):
+        if self.resume is not None:
+            self.resume.clear()
         for key in list(self.active):
             await self.stop(key)
