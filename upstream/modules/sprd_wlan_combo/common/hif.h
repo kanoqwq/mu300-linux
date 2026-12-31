@@ -15,6 +15,7 @@
 #include <linux/mutex.h>
 #include <linux/platform_device.h>
 #include <misc/marlin_platform.h>
+#include <misc/wcn_bus.h>
 
 #include "debug.h"
 #include "msg.h"
@@ -243,6 +244,8 @@ struct sprd_hif_ops {
 	int (*reset_self)(struct sprd_priv *priv);
 #endif
 	void (*tx_flush)(struct sprd_hif *hif, struct sprd_vif *vif);
+	/* MU300: the chip is off: take back the frames it still held */
+	void (*tx_release)(struct sprd_hif *hif);
 };
 
 void sprd_clean_work(struct sprd_priv *priv);
@@ -279,12 +282,27 @@ static inline void sprd_download_hw_param(struct sprd_hif *hif)
 		hif->ops->download_hw_param(hif->priv);
 }
 
+/*
+ * MU300: a chip that was switched off or reset never returns the frames it held. They kept their TX credit for good:
+ * Wi-Fi came back with less of it, or with none and then sent nothing, and a single one of them was enough to refuse
+ * the firmware's sleep from then on. Not while Bluetooth keeps the chip powered; the power state is cleared a little
+ * before the card is gone, so the bus has to be down as well.
+ */
+static inline void sprd_hif_release_held(struct sprd_hif *hif)
+{
+	if (hif->ops->tx_release && !marlin_get_power() && sprdwcn_bus_get_status() == WCN_BUS_DOWN)
+		hif->ops->tx_release(hif);
+}
+
 static inline int sprd_hif_power_on(struct sprd_hif *hif)
 {
 	atomic_add(1, &hif->power_cnt);
 
 	if (atomic_read(&hif->power_cnt) != 1)
 		return 0;
+
+	/* a reset switched the chip off without sprd_hif_power_off(), or a TX pass ended after it */
+	sprd_hif_release_held(hif);
 
 	if (start_marlin(MARLIN_WIFI)) {
 		atomic_sub(1, &hif->power_cnt);
@@ -337,6 +355,8 @@ static inline void sprd_hif_power_off(struct sprd_hif *hif)
 
 	if (stop_marlin(MARLIN_WIFI))
 		pr_err("stop_marlin failed!!\n");
+	/* here too: Bluetooth may power the chip on again before Wi-Fi does */
+	sprd_hif_release_held(hif);
 }
 
 static inline int sprd_hif_init(struct sprd_hif *hif)
