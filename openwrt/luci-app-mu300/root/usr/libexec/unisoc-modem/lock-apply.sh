@@ -105,13 +105,14 @@ voice_read() {
 }
 
 # vonr_param: the "set nr param" number that changes the state reported by
-# "get nr synch_param",42. It follows the modem firmware generation; the other
-# number answers OK without changing that readback:
-#   22C  34   F50 (MOCORTM_V2_22C_W25.15.3)
-#   23A  45   U30 Air (MOCORTM_V2_23A_W25.24.1), both SIM slots
-# Other generations (Pro 24A, M3) are unmeasured and keep 45. Without a readable
-# version, send nothing; after a readback mismatch never try the other number,
-# because OK does not say what was written.
+# "get nr synch_param",42. Measured per firmware build (not per generation):
+#   22C W25.15.3  34   F50; 45 answers OK without changing 42
+#   23A W25.24.1  45   U30 Air, both SIM slots; 34 answers OK without changing 42
+#   23A W26.25.1  --   neither 34 nor 45 changes 42; the correct number is unknown
+# Other builds (Pro 24A, M3, etc.) are unmeasured and keep 45, matching the
+# behavior before this change. Without a readable version, send nothing; after
+# a readback mismatch never try the other number, because OK does not say what
+# was written.
 vonr_param() {
     case $(modem_version) in
         *_22C_W[0-9]*) echo 34 ;;
