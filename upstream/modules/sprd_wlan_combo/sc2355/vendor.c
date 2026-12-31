@@ -615,8 +615,6 @@ static int vendor_softap_convert_para(struct sprd_vif *vif,
 			tlv->len = tmp->passwd_len;
 
 			memcpy(tlv->data, tmp->password, tmp->passwd_len);
-			pr_info("%s password: %s, len:%d\n", __func__,
-				tmp->password, tmp->passwd_len);
 			pos += (header_len + tmp->passwd_len);
 			data_len += (header_len + tmp->passwd_len);
 		}

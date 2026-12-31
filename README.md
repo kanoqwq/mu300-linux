@@ -5,6 +5,10 @@
 
 Local builds and packaging: [workspace and release workflow](docs/LOCAL-BUILD.zh-CN.md).
 
+> **WPA3 notice:** WPA3 / WPA2-WPA3 mixed works (clients join) but may cause
+> slow Wi-Fi speed; WPA2-PSK with PMF off is fastest. See
+> [WPA3/SAE notice](docs/WPA3-SAE-NOTICE-20261231.md).
+
 Maintainer notes: [stock behavior and new-device adaptation checklist](docs/NEW-DEVICE-STOCK-ADAPTATION.zh-CN.md),
 [U30 Air charge/power/recovery evidence](docs/U30AIR-STOCK-CHARGE-20261016.zh-CN.md).
 

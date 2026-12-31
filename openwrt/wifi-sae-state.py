@@ -22,7 +22,7 @@ def inspect(directory):
     for line in (directory / 'SHA256SUMS').read_text().splitlines():
         checksum, name = line.split()
         name = name.removeprefix('./')
-        if not re.fullmatch(r'(?:wpad-basic-mbedtls|hostapd-common|wifi-scripts)-[a-zA-Z0-9.~+-]+-r1001\.apk', name):
+        if not re.fullmatch(r'(?:wpad-basic-mbedtls|hostapd-common|wifi-scripts)-[a-zA-Z0-9.~+-]+-r1003\.apk', name):
             raise ValueError('Unexpected WPA3 APK: ' + name)
         if name in expected or not re.fullmatch(r'[a-f0-9]{64}', checksum):
             raise ValueError('Invalid WPA3 APK manifest')

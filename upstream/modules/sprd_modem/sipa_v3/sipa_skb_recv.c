@@ -861,7 +861,7 @@ int sipa_receiver_prepare_suspend(struct sipa_skb_receiver *receiver)
 	}
 
 	if (sipa_check_need_fill_cnt()) {
-		dev_err(receiver->dev, "task fill_recv %d\n",
+		dev_dbg(receiver->dev, "task fill_recv %d\n",
 			receiver->ep->id);
 		atomic_set(&receiver->check_suspend, 0);
 		wake_up(&receiver->fill_recv_waitq);

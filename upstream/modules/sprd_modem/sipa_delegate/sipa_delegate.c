@@ -45,7 +45,7 @@ static int sipa_dele_parse_dts_cfg(struct platform_device *pdev,
 						IORESOURCE_MEM,
 						"mem-base");
 	if (!resource) {
-		dev_err(&pdev->dev, "get resource failed for remote-base!\n");
+		dev_dbg(&pdev->dev, "get resource failed for remote-base!\n");
 		return -ENODEV;
 	}
 
@@ -98,7 +98,9 @@ static int sipa_dele_plat_drv_probe(struct platform_device *pdev_p)
 	memset(cfg, 0, sizeof(*cfg));
 
 	ret = sipa_dele_parse_dts_cfg(pdev_p, cfg);
-	if (ret)
+	if (ret == -ENODEV)
+		dev_dbg(dev, "dts parsing failed\n");
+	else if (ret)
 		dev_err(dev, "dts parsing failed\n");
 
 	create_params.pdev = dev;

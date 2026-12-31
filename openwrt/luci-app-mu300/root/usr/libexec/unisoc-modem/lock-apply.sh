@@ -109,7 +109,10 @@ voice_set() {
     case $val in on) bit=1 ;; off) bit=0 ;; *) return 1 ;; esac
     case $kind in
         volte) cmd="AT+CAVIMS=$bit" ;;
-        vonr) cmd="AT+SP5GCMDS=\"set nr param\",45,$bit" ;;
+        # F50 modem firmware MOCORTM_V2_22C_W25.15.3: param 34 controls the
+        # state returned by "get nr synch_param",42; param 45 answers OK but
+        # does not change that readback.
+        vonr) cmd="AT+SP5GCMDS=\"set nr param\",34,$bit" ;;
         *) return 1 ;;
     esac
     reply=$(lock_at "$cmd" "$timeout") || status=$?

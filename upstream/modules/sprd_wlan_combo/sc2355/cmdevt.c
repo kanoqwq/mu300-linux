@@ -381,6 +381,36 @@ static const char *cmdevt_err2str(s8 error)
 	return str;
 }
 
+/* Print-level only: two known-baseline rsp rejections log at debug
+ * (DOWNLOAD_INI with a status cmdevt_err2str() buckets as
+ * SPRD_CMD_STATUS_UNKNOWN_ERROR, POWER_SAVE with ARG_ERROR).
+ * Every other cmd/status keeps pr_err. */
+static bool cmdevt_rsp_print_is_debug(u8 cmd_id, s8 status)
+{
+	if (cmd_id == CMD_POWER_SAVE)
+		return status == SPRD_CMD_STATUS_ARG_ERROR;
+	if (cmd_id != CMD_DOWNLOAD_INI)
+		return false;
+	switch (status) {
+	case SPRD_CMD_STATUS_OK:
+	case SPRD_CMD_STATUS_ARG_ERROR:
+	case SPRD_CMD_STATUS_GET_RESULT_ERROR:
+	case SPRD_CMD_STATUS_EXEC_ERROR:
+	case SPRD_CMD_STATUS_MALLOC_ERROR:
+	case SPRD_CMD_STATUS_WIFIMODE_ERROR:
+	case SPRD_CMD_STATUS_ERROR:
+	case SPRD_CMD_STATUS_CONNOT_EXEC_ERROR:
+	case SPRD_CMD_STATUS_NOT_SUPPORT_ERROR:
+	case SPRD_CMD_STATUS_CRC_ERROR:
+	case SPRD_CMD_STATUS_INI_INDEX_ERROR:
+	case SPRD_CMD_STATUS_LENGTH_ERROR:
+	case SPRD_CMD_STATUS_OTHER_ERROR:
+		return false;
+	default:
+		return true;
+	}
+}
+
 static void cmdevt_set_cmd(struct sprd_cmd *cmd, struct sprd_cmd_hdr *hdr)
 {
 	u32 msec;
@@ -579,8 +609,13 @@ struct sprd_msg *sc2355_get_cmdbuf(struct sprd_priv *priv, struct sprd_vif *vif,
 	void *data = NULL;
 
 	if (!sprd_hif_is_on(&priv->hif)) {
-		pr_err("%s Drop command %s in case of power off\n",
-		       __func__, cmdevt_cmd2str(cmd_id));
+		/* SET_PARAM during boot power sequencing is expected. */
+		if (cmd_id == CMD_SET_PARAM)
+			pr_debug("%s Drop command %s in case of power off\n",
+				 __func__, cmdevt_cmd2str(cmd_id));
+		else
+			pr_err("%s Drop command %s in case of power off\n",
+			       __func__, cmdevt_cmd2str(cmd_id));
 
 		return NULL;
 	}
@@ -4194,9 +4229,16 @@ unsigned short sc2355_rx_rsp_process(struct sprd_priv *priv, u8 *msg)
 		pr_debug("ctx_id %d recv rsp[%s]\n",
 			hdr->common.mode, cmdevt_cmd2str(hdr->cmd_id));
 		if (unlikely(hdr->status != 0)) {
-			pr_err("%s ctx_id %d recv rsp[%s] status[%s]\n",
-			       __func__, hdr->common.mode,
-			       cmdevt_cmd2str(hdr->cmd_id), cmdevt_err2str(hdr->status));
+			if (cmdevt_rsp_print_is_debug(hdr->cmd_id, hdr->status))
+				pr_debug("%s ctx_id %d recv rsp[%s] status[%s]\n",
+					 __func__, hdr->common.mode,
+					 cmdevt_cmd2str(hdr->cmd_id),
+					 cmdevt_err2str(hdr->status));
+			else
+				pr_err("%s ctx_id %d recv rsp[%s] status[%s]\n",
+				       __func__, hdr->common.mode,
+				       cmdevt_cmd2str(hdr->cmd_id),
+				       cmdevt_err2str(hdr->status));
 			handle_flag = cmdevt_handle_rsp_status_err(hdr->cmd_id,
 								   hdr->status);
 			if (hdr->cmd_id == CMD_TX_MGMT) {

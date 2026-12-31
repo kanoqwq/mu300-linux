@@ -8,6 +8,7 @@ import ipaddress
 import errno
 import json
 import logging
+import logging.handlers
 import os
 from pathlib import Path
 import random
@@ -289,7 +290,15 @@ def snapshot():
 
 
 def main():
-    logging.basicConfig(level=logging.INFO, format='unisoc-ra-renew: %(message)s')
+    # Syslog priorities, not stderr: procd maps stderr to daemon.err, which
+    # mislabelled every info line as an error. Tracebacks still go to stderr.
+    try:
+        handler = logging.handlers.SysLogHandler(
+            address='/dev/log', facility=logging.handlers.SysLogHandler.LOG_DAEMON)
+    except OSError:
+        handler = logging.StreamHandler()
+    handler.setFormatter(logging.Formatter('unisoc-ra-renew: %(message)s'))
+    logging.basicConfig(level=logging.INFO, handlers=[handler])
     # Singleton in this network namespace, with no persistent lock/cache files.
     singleton = socket.socket(socket.AF_UNIX, socket.SOCK_DGRAM)
     singleton.bind('\0unisoc-ra-renew')

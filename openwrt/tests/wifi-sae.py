@@ -100,6 +100,8 @@ typedef unsigned char u8;
 #define WPA_CAPABILITY_MFPC 128
 #define WPA_DRIVER_FLAGS2_SAE_OFFLOAD_AP 1
 #define WLAN_EID_RSN 48
+#define WLAN_EID_VENDOR_SPECIFIC 221
+#define os_memcmp memcmp
 #define WLAN_AUTH_OPEN 0
 #define WLAN_AUTH_SAE 3
 #define SAE_ACCEPTED 3
@@ -119,6 +121,7 @@ struct sta_info { u8 addr[6];struct sae_data *sae;int auth_alg,vlan_id;void *wpa
 static const u8 *get_ie(const u8 *p,size_t len,int id) {
  for(size_t i=0;i+2<=len;) {size_t n=p[i+1]+2;if(n>len-i)return NULL;if(p[i]==id)return p+i;i+=n;}return NULL;
 }
+static const u8 *get_vendor_ie(const u8 *p,size_t len,uint32_t id) __attribute__((unused));
 static const u8 *get_vendor_ie(const u8 *p,size_t len,uint32_t id) {
  for(size_t i=0;i+2<=len;) {size_t n=p[i+1]+2;if(n>len-i)return NULL;
  if(p[i]==221 && n>=6 && (((uint32_t)p[i+2]<<24)|((uint32_t)p[i+3]<<16)|((uint32_t)p[i+4]<<8)|p[i+5])==id)return p+i;i+=n;}return NULL;
@@ -146,6 +149,20 @@ int main(void) {
  for(int n=0;n<54;n++)assert(unisoc_sae_import(&h,&sta,ie,2+n)<0);
  ie[3]=51;assert(unisoc_sae_import(&h,&sta,ie,56)<0);ie[3]=52;
  memcpy(ie+56,ie+2,54);assert(unisoc_sae_import(&h,&sta,ie,110)<0);
+ /* Non-terminal record: valid record followed by another IE. */
+ ie[56]=0;ie[57]=0;assert(unisoc_sae_import(&h,&sta,ie,58)<0);
+ /* Short duplicate marker after terminal record position. */
+ memcpy(ie+56,"\xdd\x04\x40\x45\xda\x04",6);
+ assert(unisoc_sae_import(&h,&sta,ie,62)<0);
+ /* Short marker prefix alone (len 2) also rejected, no PMKSA fallback. */
+ memcpy(ie+2,"\xdd\x02\x40\x45",4);
+ assert(unisoc_sae_import(&h,&sta,ie,6)<0);
+ memcpy(ie+2,"\xdd\x34\x40\x45\xda\x04",6);
+ /* PMKID cross-check: RSN list present but mismatched. */
+ parsed.num_pmkid=1;parsed.pmkid=ie+8;
+ assert(unisoc_sae_import(&h,&sta,ie,56)<0);
+ parsed.pmkid=ie+40;assert(unisoc_sae_import(&h,&sta,ie,56)==0);
+ parsed.num_pmkid=0;clear(&sta);
  parsed.capabilities=0;assert(unisoc_sae_import(&h,&sta,ie,56)<0);parsed.capabilities=128;
  f.drv_flags2=0;assert(unisoc_sae_import(&h,&sta,ie,56)<0);f.drv_flags2=1;
  alloc_fail=1;assert(unisoc_sae_import(&h,&sta,ie,56)<0);alloc_fail=0;
@@ -181,27 +198,58 @@ with tempfile.TemporaryDirectory(prefix='unisoc-sae-') as directory:
     shell = d / 'policy.sh'
     shell.write_text('''set -eu
 . "$1"
-auth_type="$2"; ieee80211w="$3"; sae_pwe="$4"; test_module="$5"
+auth_type="$2"; ieee80211w="$3"; sae_pwe="$4"; test_module="$5"; sae_groups="$6"
 phy=phy0; bss_conf=; N='|'
 readlink() { printf '%s\\n' "$test_module"; }
 append() { bss_conf="${bss_conf}${2}|"; }
 set_default() { eval "case \\"\\${$1-}\\" in '') $1=\\\"\\$2\\\" ;; esac"; }
 unisoc_sae_bss_options
-printf '%s/%s/%s' "$ieee80211w" "$sae_pwe" "$bss_conf"
+printf '%s/%s/%s/%s' "$ieee80211w" "$sae_pwe" "$sae_groups" "$bss_conf"
 ''')
-    cases = [('sae', '0', '', 'sprd_wlan_combo', '2/0/unisoc_sae=1|'),
-             ('sae', '1', '', 'sprd_wlan_combo', '2/0/unisoc_sae=1|'),
-             ('sae-missing', '', '', 'sprd_wlan_combo', '//'),
-             ('sae', '', '', 'sprd_wlan_combo', '/0/unisoc_sae=1|'),
-             ('psk-sae', '0', '', 'sprd_wlan_combo', '1/0/unisoc_sae=1|'),
-             ('psk-sae', '2', '1', 'sprd_wlan_combo', '2/1/unisoc_sae=1|'),
-             ('psk', '0', '', 'sprd_wlan_combo', '0//'),
-             ('sae', '0', '', 'mt76', '2//'),
-             ('psk-sae', '0', '', 'mt76', '1//')]
-    for auth, pmf, pwe, module, expected in cases:
+    cases = [('sae', '0', '', 'sprd_wlan_combo', '', '2/0/19/unisoc_sae=1|'),
+             ('sae', '1', '', 'sprd_wlan_combo', '', '2/0/19/unisoc_sae=1|'),
+             ('sae-missing', '', '', 'sprd_wlan_combo', '', '///'),
+             ('sae', '', '', 'sprd_wlan_combo', '', '/0/19/unisoc_sae=1|'),
+             ('psk-sae', '0', '', 'sprd_wlan_combo', '', '1/0/19/unisoc_sae=1|'),
+             ('psk-sae', '2', '1', 'sprd_wlan_combo', '19 20', '2/1/19 20/unisoc_sae=1|'),
+             ('psk', '0', '', 'sprd_wlan_combo', '', '0///'),
+             ('sae', '0', '', 'mt76', '', '2///'),
+             ('psk-sae', '0', '', 'mt76', '', '1///')]
+    for auth, pmf, pwe, module, groups, expected in cases:
         actual = subprocess.check_output(['sh', str(shell), str(WIFI / 'hostapd-unisoc.sh'),
-                                          auth, pmf, pwe, '/drivers/' + module], text=True)
+                                          auth, pmf, pwe, '/drivers/' + module, groups], text=True)
         assert actual == expected, (auth, pmf, actual, expected)
 
+    strip = d / 'strip.sh'
+    strip.write_text('''set -eu
+. "$1"
+auth_type="$2"; phy=phy0; wpa_key_mgmt="$3"; rsn_override_key_mgmt="$4"; test_module="$5"
+readlink() { printf '%s\\n' "$test_module"; }
+unisoc_strip_psk_sha256
+printf '%s|%s' "$wpa_key_mgmt" "$rsn_override_key_mgmt"
+''')
+    for auth,akm,rsn,mod,exp in [
+        ('psk-sae','SAE WPA-PSK WPA-PSK-SHA256','','/drivers/sprd_wlan_combo','SAE WPA-PSK|'),
+        ('psk','WPA-PSK WPA-PSK-SHA256','','/drivers/sprd_wlan_combo','WPA-PSK|'),
+        ('sae','SAE','','/drivers/sprd_wlan_combo','SAE|'),
+        ('psk','WPA-PSK','','/drivers/sprd_wlan_combo','WPA-PSK|'),
+        ('psk-sae','SAE WPA-PSK WPA-PSK-SHA256','SAE WPA-PSK-SHA256','/drivers/sprd_wlan_combo','SAE WPA-PSK|SAE'),
+        ('psk','WPA-PSK WPA-PSK-SHA256','','/drivers/mt76','WPA-PSK WPA-PSK-SHA256|'),
+        ('eap','WPA-EAP WPA-EAP-SHA256','','/drivers/sprd_wlan_combo','WPA-EAP WPA-EAP-SHA256|')]:
+        actual = subprocess.check_output(['sh',str(strip),str(WIFI/'hostapd-unisoc.sh'),auth,akm,rsn,mod],text=True)
+        assert actual == exp,(auth,actual,exp)
+
+# hostapd_parse_intlist terminates sae_groups with -1, not 0: the gate in
+# patch-hostapd-sae.py must test the real terminator or sae_groups=19
+# always fails (device-proven 2026-12-30).
+patch = (WIFI / 'patch-hostapd-sae.py').read_text()
+assert 'sae_groups[1] != -1' in patch
+assert 'sae_groups[1]))' not in patch
+def gate(groups):
+    return bool(groups) and groups[0] == 19 and groups[1] == -1
+assert gate([19, -1]) and not gate(None)
+assert not gate([19, 20, -1]) and not gate([20, -1]) and not gate([19, 0])
+
 print('PASS: SAE wire ABI, 1..63-byte passwords, capability/error paths, PMK/PMKID import, '
-      'all truncated indications, duplicate keys, PMF, PMKSA reuse, WPA2 transition and non-Unisoc isolation')
+      'all truncated indications, duplicate keys, PMF, PMKSA reuse, WPA2 transition, '
+      'non-Unisoc isolation and sae_groups -1 terminator gate')

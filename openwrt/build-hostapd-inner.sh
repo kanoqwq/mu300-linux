@@ -15,7 +15,7 @@ W=package/network/config/wifi-scripts
 grep -q 'PKG_SOURCE_VERSION:=ca266cc24d8705eb1a2a0857ad326e48b1408b20' "$H/Makefile"
 grep -q 'PKG_MIRROR_HASH:=59ac677093f524ff98588abd9f33805a336a6e929d6814222f0d784c854f2343' "$H/Makefile"
 # Keep APK upgrades from replacing just one half of the driver/daemon ABI.
-sed -i 's/^PKG_RELEASE:=.*/PKG_RELEASE:=1001/' "$H/Makefile" "$W/Makefile"
+sed -i 's/^PKG_RELEASE:=.*/PKG_RELEASE:=1003/' "$H/Makefile" "$W/Makefile"
 python3 /src/patch-hostapd-sae.py wifi "$W/files"
 python3 /src/patch-hostapd-sae.py reload "$H/files"
 # Preserve the rest of an existing cross-build configuration and its feeds.
@@ -49,7 +49,7 @@ make -j"$JOBS" "$W/compile" V=s
 stage=$(mktemp -d /out/.wifi-sae.XXXXXX)
 trap 'rm -rf "$stage"' EXIT
 for pkg in wpad-basic-mbedtls hostapd-common wifi-scripts; do
-    apk=$(find bin -type f -name "$pkg-*-r1001.apk")
+    apk=$(find bin -type f -name "$pkg-*-r1003.apk")
     [ -n "$apk" ] && [ "$(printf '%s\n' "$apk" | wc -l)" = 1 ] || {
         echo "Unisoc WPA3: expected exactly one $pkg APK" >&2; exit 1;
     }

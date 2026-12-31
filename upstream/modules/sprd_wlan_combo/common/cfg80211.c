@@ -1425,7 +1425,7 @@ int sprd_cfg80211_set_mac_acl(struct wiphy *wiphy, struct net_device *ndev,
 	int ret;
 
 	if (!acl || !acl->n_acl_entries) {
-		netdev_err(ndev, "%s no ACL data\n", __func__);
+		netdev_dbg(ndev, "%s no ACL data\n", __func__);
 		return 0;
 	}
 

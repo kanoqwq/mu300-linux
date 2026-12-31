@@ -46,14 +46,24 @@ def patch_source(root):
 	 * rather than advertise mechanisms the firmware cannot be configured for.
 	 */
 	if (hapd->conf->unisoc_sae &&
-	    (hapd->conf->wpa_key_mgmt & WPA_KEY_MGMT_SAE) &&
-	    (!(hapd->iface->drv_flags2 & WPA_DRIVER_FLAGS2_SAE_OFFLOAD_AP) ||
-	     (hapd->conf->sae_pwe != SAE_PWE_HUNT_AND_PECK &&
-	      hapd->conf->sae_pwe != SAE_PWE_FORCE_HUNT_AND_PECK) ||
-	     (hapd->conf->sae_groups &&
-	      (hapd->conf->sae_groups[0] != 19 || hapd->conf->sae_groups[1])))) {
-		wpa_printf(MSG_ERROR, "Unisoc SAE: requires firmware offload, hunting-and-pecking and group 19");
-		return -1;
+	    (hapd->conf->wpa_key_mgmt & WPA_KEY_MGMT_SAE)) {
+		/* sae_groups is -1-terminated (hostapd_parse_intlist). */
+		if (!(hapd->iface->drv_flags2 &
+		      WPA_DRIVER_FLAGS2_SAE_OFFLOAD_AP)) {
+			wpa_printf(MSG_ERROR, "Unisoc SAE: driver does not advertise SAE offload AP");
+			return -1;
+		}
+		if (hapd->conf->sae_pwe != SAE_PWE_HUNT_AND_PECK &&
+		    hapd->conf->sae_pwe != SAE_PWE_FORCE_HUNT_AND_PECK) {
+			wpa_printf(MSG_ERROR, "Unisoc SAE: requires hunting-and-pecking PWE");
+			return -1;
+		}
+		if (!hapd->conf->sae_groups ||
+		    hapd->conf->sae_groups[0] != 19 ||
+		    hapd->conf->sae_groups[1] != -1) {
+			wpa_printf(MSG_ERROR, "Unisoc SAE: requires SAE group 19 only");
+			return -1;
+		}
 	}
 	/* If SAE offload is enabled, provide password to lower layer for''')
 
@@ -70,6 +80,21 @@ def patch_wifi(root):
     replace(path, '\t[ -n "$spp_amsdu" ] && append bss_conf "spp_amsdu=$spp_amsdu" "$N"\n',
             '\t[ -n "$spp_amsdu" ] && append bss_conf "spp_amsdu=$spp_amsdu" "$N"\n'
             '\n\tunisoc_sae_bss_options\n')
+    # Wire sae_groups through shell generator: declare, retrieve, emit.
+    # Default (19) is set only by unisoc_sae_bss_options on sprd_wlan_combo.
+    replace(path, '\tconfig_add_int sae_pwe sae_track_password\n',
+            '\tconfig_add_int sae_pwe sae_track_password\n'
+            '\tconfig_add_string sae_groups\n')
+    replace(path, 'sae_require_mfp sae_pwe sae_track_password \\',
+            'sae_require_mfp sae_pwe sae_groups sae_track_password \\')
+    replace(path, '\t[ -n "$sae_pwe" ] && append bss_conf "sae_pwe=$sae_pwe" "$N"\n',
+            '\t[ -n "$sae_pwe" ] && append bss_conf "sae_pwe=$sae_pwe" "$N"\n'
+            '\t[ -n "$sae_groups" ] && append bss_conf "sae_groups=$sae_groups" "$N"\n')
+    # Strip WPA-PSK-SHA256 on SC2355 AP path (PR #237 device evidence).
+    replace(path, '\t\thostapd_append_wpa_key_mgmt\n'
+            '\t\t[ -n "$wpa_key_mgmt" ] && append bss_conf "wpa_key_mgmt=$wpa_key_mgmt" "$N"\n',
+            '\t\thostapd_append_wpa_key_mgmt\n\t\tunisoc_strip_psk_sha256\n'
+            '\t\t[ -n "$wpa_key_mgmt" ] && append bss_conf "wpa_key_mgmt=$wpa_key_mgmt" "$N"\n')
     (root / 'lib/netifd/hostapd-unisoc.sh').write_bytes(
         Path(__file__).with_name('hostapd-unisoc.sh').read_bytes())
     # OpenWrt 25.12 normally uses the ucode generator; the shell path above
@@ -79,13 +104,27 @@ def patch_wifi(root):
     replace(path, '\tconfig.wmm_enabled = 1;\n',
             '\tconfig.wmm_enabled = 1;\n'
             '\tconfig.uapsd_advertisement_enabled = 0; // Shared hotspot policy.\n')
-    replace(path, "import * as iface from 'wifi.iface';\n",
-            "import * as iface from 'wifi.iface';\n"
-            "import { configure as unisoc_sae_config } from 'wifi.unisoc-sae';\n")
+    # Upgrade the earlier single import in place; adding the combined
+    # import beside it duplicates the alias and ap.uc fails to compile.
+    combined = ("import { configure as unisoc_sae_config, "
+                "strip_psk_sha256 as unisoc_strip_psk_sha256 } "
+                "from 'wifi.unisoc-sae';\n")
+    old_import = "import { configure as unisoc_sae_config } from 'wifi.unisoc-sae';\n"
+    text = path.read_text(encoding='utf-8')
+    if combined in text:
+        pass
+    elif old_import in text:
+        replace(path, old_import, combined)
+    else:
+        replace(path, "import * as iface from 'wifi.iface';\n",
+                "import * as iface from 'wifi.iface';\n" + combined)
     replace(path, '\tiface_auth_type(config, data.config.band);',
             "\tunisoc_sae_config(config, fs.realpath(`/sys/class/ieee80211/${data.phy}/device/driver/module`));\n"
             "\tif (config.unisoc_sae)\n\t\tappend('unisoc_sae', config.unisoc_sae);\n"
             '\tiface_auth_type(config, data.config.band);')
+    replace(path, '\tiface.wpa_key_mgmt(config, data.config.band);\n',
+            '\tiface.wpa_key_mgmt(config, data.config.band);\n'
+            '\tunisoc_strip_psk_sha256(config);\n')
     (ucode / 'unisoc-sae.uc').write_bytes(
         Path(__file__).with_name('hostapd-unisoc.uc').read_bytes())
 

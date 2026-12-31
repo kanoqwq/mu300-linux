@@ -16,7 +16,8 @@ let lease_armed = false;
 let retry, deadline, lease;
 
 function close_peer() {
-    deadline.cancel();
+    // cancel() frees the callback; this timer must remain reusable.
+    deadline.set(-1);
     if (reader) { reader.delete(); reader = null; }
     if (peer) { peer.close(); peer = null; }
     buffer = '';
@@ -61,7 +62,8 @@ function subscriptions() {
         if (!lease_armed) { lease.set(AUTH_LEASE); lease_armed = true; }
         retry.set(0);
     } else {
-        close_peer(); retry.cancel(); lease.cancel(); lease_armed = false;
+        // cancel() frees the callback; these timers must remain reusable.
+        close_peer(); retry.set(-1); lease.set(-1); lease_armed = false;
     }
 }
 

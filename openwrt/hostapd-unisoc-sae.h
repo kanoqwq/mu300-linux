@@ -38,16 +38,41 @@ static int unisoc_sae_import(struct hostapd_data *hapd, struct sta_info *sta,
 	if (!(parsed.capabilities & WPA_CAPABILITY_MFPC))
 		return -1;
 
-	key_ie = get_vendor_ie(ies, ies_len, 0x4045da04);
+	/* #165 hardening: exactly one marker of any length, terminal record,
+	 * PMKID cross-check vs RSN list when present. Not provenance. */
+	{
+		const u8 *pos = ies;
+		int markers = 0;
+		key_ie = NULL;
+		while (ies + ies_len - pos >= 2 &&
+		       pos[1] <= ies + ies_len - pos - 2) {
+			static const u8 marker[4] = { 0x40, 0x45, 0xda, 0x04 };
+			size_t prefix = pos[1] < 4 ? pos[1] : 4;
+			if (pos[0] == WLAN_EID_VENDOR_SPECIFIC && prefix &&
+			    !os_memcmp(pos + 2, marker, prefix)) {
+				markers++;
+				key_ie = pos;
+			}
+			pos += 2 + pos[1];
+		}
+		if (markers > 1)
+			return -1;
+		if (markers == 1 &&
+		    (key_ie[1] != 4 + SAE_PMK_LEN + PMKID_LEN ||
+		     key_ie + 2 + key_ie[1] != ies + ies_len))
+			return -1;
+	}
 	if (key_ie) {
-		if (key_ie[1] != 4 + SAE_PMK_LEN + PMKID_LEN)
-			return -1;
-		if (get_vendor_ie(key_ie + key_ie[1] + 2,
-				  ies + ies_len - (key_ie + key_ie[1] + 2),
-				  0x4045da04))
-			return -1;
 		pmk = key_ie + 6;
 		pmkid = pmk + SAE_PMK_LEN;
+		if (parsed.num_pmkid > 0) {
+			for (i = 0; i < parsed.num_pmkid; i++)
+				if (!os_memcmp(parsed.pmkid + i * PMKID_LEN,
+					       pmkid, PMKID_LEN))
+					break;
+			if (i == parsed.num_pmkid)
+				return -1;
+		}
 	} else {
 		/* A real PMKSA reassociation can omit a fresh firmware key.
 		 * Never substitute the ordinary WPA2 PSK or a stale station key.
