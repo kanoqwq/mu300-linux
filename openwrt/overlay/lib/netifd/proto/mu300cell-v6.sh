@@ -81,6 +81,31 @@ v6_snapshot() {
 	printf '%s\n--route--\n%s\n' "$(current_v6)" "$(current_v6_route)"
 }
 
+departed_v6_addresses() {
+	local old=$1 new=$2
+	[ -n "$old" ] || return 0
+	awk '
+		$0 == "--new--" { phase = 1; in_route = 0; next }
+		$0 == "--route--" { in_route = 1; next }
+		in_route { next }
+		{
+			split($0, f, "|")
+			sub(/\/.*/, "", f[1])
+			if (f[1] == "") next
+			if (phase == 0) old[++n] = f[1]
+			else live[f[1]] = 1
+		}
+		END {
+			for (i = 1; i <= n; i++)
+				if (!(old[i] in live) && !seen[old[i]]++) print old[i]
+		}
+	' <<-EOF
+	$old
+	--new--
+	$new
+	EOF
+}
+
 report() {
 	local v6 route cidr addr prefix preferred valid gw
 	v6=$(current_v6)
@@ -149,6 +174,14 @@ context_active() {
 	return 2
 }
 
+flush_stale_conntrack() {
+	local ct_flush=${MU300_CT_FLUSH:-/opt/mu300/bin/ct-flush}
+	[ "$#" -gt 0 ] || return 0
+	"$ct_flush" "$@" 2>/dev/null ||
+		logger -t "$logtag" "could not flush conntrack for $* ($ct_flush)"
+	return 0
+}
+
 refresh_bearer() {
 	local reason=$1 old old_ip4 old_prefix4 old_dns1 old_dns2 state try kernel_addresses
 	old="$ip4/$prefix4 $dns1 $dns2"
@@ -193,11 +226,17 @@ refresh_bearer() {
 			logger -t "$logtag" "$reason: update failed; keeping previous snapshot for retry"
 			return 1
 		fi
-		local a
+		local a removed_v4=
 		for a in $kernel_addresses; do
-			[ -n "$ip4" ] && [ "$a" = "$ip4/$prefix4" ] ||
+			if [ -z "$ip4" ] || [ "$a" != "$ip4/$prefix4" ]; then
 				ip -4 addr del "$a" dev "$ifname" 2>/dev/null || true
+				removed_v4="$removed_v4 ${a%/*}"
+			fi
 		done
+		# Clear stale NAT/UDP conntrack entries pinned to the removed WAN IP
+		# so persistent tunnels (e.g. WireGuard/Tailscale) rebind cleanly.
+		# shellcheck disable=SC2086
+		[ -z "$removed_v4" ] || flush_stale_conntrack $removed_v4
 		logger -t "$logtag" "$reason: bearer updated to $ip4/$prefix4"
 	else
 		logger -t "$logtag" "$reason: bearer unchanged"
@@ -334,6 +373,9 @@ while :; do
 			now=$(v6_snapshot)
 			[ "$now" = "$last_v6" ] && continue
 			report || continue
+			departed_v6=$(departed_v6_addresses "$last_v6" "$now")
+			# shellcheck disable=SC2086
+			[ -z "$departed_v6" ] || flush_stale_conntrack $departed_v6
 			last_v6=$now
 			logger -t "$logtag" "IPv6 RA address/route state refreshed"
 			;;

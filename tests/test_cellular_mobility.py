@@ -24,6 +24,7 @@ class Mobility(ShellTest):
         self.calls = self.tmp / 'calls'
         self.stub('logger', 'echo "log $*" >>"$STUBLOG/calls"')
         self.stub('sleep', ':')  # exercise grace decisions without waiting six seconds
+        self.stub('ct-flush', 'echo "ct-flush $*" >>"$STUBLOG/calls"\nexit "${CT_FLUSH_FAIL:-0}"')
         self.stub('mu300-at', '''
 echo "at $MU300_AT_DIR $*" >>"$STUBLOG/calls"
 [ "${AT_FAIL:-0}" = 0 ] || exit 1
@@ -47,6 +48,7 @@ esac
 ip() { "$STUBLOG/stubs/ip" "$@"; }
 logger() { "$STUBLOG/stubs/logger" "$@"; }
 sleep() { "$STUBLOG/stubs/sleep" "$@"; }
+MU300_CT_FLUSH="$STUBLOG/stubs/ct-flush"
 proto_init_update() { echo "proto init $*" >>"$STUBLOG/calls"; }
 proto_set_keep() { echo "proto keep $*" >>"$STUBLOG/calls"; }
 proto_add_ipv4_address() { echo "proto address $*" >>"$STUBLOG/calls"; }
@@ -74,6 +76,7 @@ printf 'rc=%s ip=%s/%s dns=%s,%s\n' "$rc" "$ip4" "$prefix4" "$dns1" "$dns2"
             self.assertIn('rc=0 ip=10.0.0.2/8 dns=1.1.1.1,8.8.8.8', output)
             self.assertLess(calls.index('ip -4 addr add 10.0.0.2/8'), calls.index('proto update wan'))
             self.assertLess(calls.index('proto update wan'), calls.index('ip -4 addr del 10.0.0.1/8'))
+            self.assertLess(calls.index('ip -4 addr del 10.0.0.1/8'), calls.index('ct-flush 10.0.0.1'))
             self.assertIn('proto init sipa_eth0 1 1', calls)
             self.assertIn('proto keep 0', calls)
             self.assertIn('proto v6address 2408:1::2 64 30 60', calls)
@@ -258,6 +261,41 @@ proto_mu300cell_setup wan
                     self.assertNotEqual(r.returncode,0)
                     self.assertIn('error wan ATTACH_FAILED',calls)
                     self.assertNotIn('run wan',calls)
+
+    def test_departed_v6_addresses_ignores_lifetime_refresh_and_finds_removed_addrs(self):
+        for shell in self.each_shell():
+            code = self.functions + self.proto + '''
+old="2408:1::2/64|30|60
+2408:2::2/64|10|20
+--route--
+fe80::1|100"
+refreshed="2408:1::2/64|1800|3600
+2408:2::2/64|1800|3600
+--route--
+fe80::1|3600"
+renumbered="2408:2::2/64|1800|3600
+2408:3::2/64|1800|3600
+--route--
+fe80::1|3600"
+echo "refresh:[$(departed_v6_addresses "$old" "$refreshed")]"
+echo "renumber:[$(departed_v6_addresses "$old" "$renumbered")]"
+echo "empty:[$(departed_v6_addresses "$old" "--route--")]"
+'''
+            r = self.sh(shell, code)
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(r.stdout.splitlines(), [
+                'refresh:[]',
+                'renumber:[2408:1::2]',
+                'empty:[2408:1::2',
+                '2408:2::2]',
+            ])
+
+    def test_ct_flush_failure_logs_without_blocking_bearer_update(self):
+        for shell in self.each_shell():
+            output, calls = self.refresh(shell, CT_FLUSH_FAIL='1')
+            self.assertIn('rc=0 ip=10.0.0.2/8', output)
+            self.assertIn('ct-flush 10.0.0.1', calls)
+            self.assertIn('could not flush conntrack for 10.0.0.1', calls)
 
 
 class PendingEvent(ShellTest):
